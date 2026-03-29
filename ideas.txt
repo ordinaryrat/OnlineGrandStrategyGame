@@ -1,0 +1,21 @@
+Project Components:
+	- Full Lobby
+	- Account System (perhaps elo system but idk)
+	- Framework underwhich games can be played
+	- People can upload there games
+	
+Pages:
+We should have some sort of top bar. Pages home (main menu)/lobby/game creation/user section
+
+Login/Signup Screen --> Main menu page
+
+Main menu Page -->	Description/about/images
+					Go to Lobby
+					Go to Map creator
+
+
+(TODO)
+!!! Admin mode (managing users) !!!
+Perhaps max users on website (like idk 30 or something)
+
+onunload

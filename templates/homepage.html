@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
+	<script src="{{ url_for('static', filename='menu.js') }}"></script>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<head>
+		<title>Home Page</title>
+		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
+	</head>
+	<body>
+		<div id="navbarplaceholder"></div>
+	
+		<div id="centertext" class="topcentersection">
+			
+			<!-- This should change based on user being logged in/not -->
+			<div id="introsection" class="introsection">
+				<h2> Hello! Welcome to __! </h2>
+				<h3> This is a free game website with TODO</h3>
+			</div>
+			<br>
+			<br>
+			<div id="statsection" class="statsection">
+				<h2> <u> Current Stats </u> </h2>
+				<h3 id="statsectiontotalmembers" > Total Members: </h3>
+				<h3 id="statsectiontotalmaps" > Total Maps: </h3>
+				<h3 id="statsectiononlinemembers" > Currently Online Members: </h3>
+				<h3 id="statsectionongoinggames" > Currently Ongoing Games: </h3>
+			</div>
+		</div>
+		
+		<div id="footerplaceholder"></div>
+
+	</body>
+	<script>  
+		const account = getCookie("account");
+		loadElements(account);
+		
+		<!-- const load_in_html = fetch("parts/navbar.html"); -->
+		<!-- console.log(load_in_html); -->
+		<!-- document.getElementById("navbarplaceholder").innerHTML = load_in_html; -->
+		
+		
+		const intro_section = document.getElementById("introsection");
+		const stat_section = document.getElementById("statsection");
+		
+		const total_member_count = document.getElementById("statsectiontotalmembers");
+		const total_map_count = document.getElementById("statsectiontotalmaps");
+		const total_online_member_count = document.getElementById("statsectiononlinemembers");
+		const total_ongoing_game_count = document.getElementById("statsectionongoinggames");
+		
+		
+				
+		if (account != "") {
+			introsection.innerHTML = `<h2> Hello, ${account}! Welcome back to __! </h2>`;
+		}
+		
+		// Update Stat Section
+		updateStatSection();
+		const updateStatSectionInterval = setInterval(updateStatSection, 1000);
+		
+	</script>
+</html>

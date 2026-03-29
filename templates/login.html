@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
+	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
+	<script src="{{ url_for('static', filename='menu.js') }}"></script>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<head>
+		<title>Log In</title>
+		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
+	</head>
+	<body>
+		<div id="navbarplaceholder"> </div>
+	
+		<div id="footerplaceholder"> </div>
+		<script>
+			const account = getCookie("account");
+			loadElements(account);
+			
+			loginForm();
+		</script>
+	</body>
+</html>
