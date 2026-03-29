@@ -52,3 +52,18 @@ async function loadElements(account) {
 	response = await fetch('/parts/footer.html');
 	document.getElementById('footerplaceholder').innerHTML = await response.text();
 }
+
+async function updateAccountSection() {
+	const response = await fetch("/get_account_info", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json"
+		}
+	});
+	console.log(response);
+	var data = await response.json();
+	var account_creation_date = data.creation_date;
+	
+	document.getElementById("registrationdate").innerText = `Registration Date: ${account_creation_date}`;
+					
+}

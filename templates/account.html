@@ -23,7 +23,7 @@
 				</form>
 			</div>
 			<div class="offset100">
-				<h1 id="accounttext">h</h1> 
+				<h1 id="accounttext"></h1> 
 				<h2 id="registrationdate">Registration Date: </h2> 
 			</div>
 		</div>
@@ -32,7 +32,6 @@
 		<script>
 			const account = getCookie("account");
 			loadElements(account);
-			
 			
 			const account_section = document.getElementById("accountsection");
 			
@@ -52,6 +51,8 @@
 			});
 			
 			document.getElementById("accounttext").innerText = account;
+			
+			updateAccountSection();
 		</script>
 	</body>
 </html>

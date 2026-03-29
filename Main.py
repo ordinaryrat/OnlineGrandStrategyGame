@@ -82,6 +82,19 @@ def uploadProfilePicture():
     # data = request.json;
     # print(data);
 
+@app.route('/get_account_info', methods=['POST'])
+def getAccountInfo():
+    account = request.cookies.get('account');
+    
+    res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{account}\"");
+    res = res.fetchall();
+    response = res[0];
+    return {
+        "creation_date": response[3]
+    };
+    # data = request.json;
+    # print(data);
+
 @app.route('/submit_login', methods=['POST'])
 def submitLogin():
     data = request.json;
@@ -135,15 +148,6 @@ def getSiteStatistics():
         "user_count": current_online_users,
         "ongoing_games": 0
     };  #todo
-
-
-
-
-
-
-
-
-
 
 
 @app.route('/get_game_list', methods=['POST'])
