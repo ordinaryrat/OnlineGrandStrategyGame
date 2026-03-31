@@ -10,21 +10,26 @@
 		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
 	</head>
 	<body>
-		<div id="navbarplaceholder"> </div>
+		<div id="navbarplaceholder" class="tempnavbar"> </div>
 	
 		<div id="accountsection" class="largesintrosection">
 			<div>
 				<img id="accountpicturelarge" class="accountfullprofilepicture"></img>
 				<br>
-				<form id="uploadbanner" enctype="multipart/form-data" method="POST" action="\upload_profile_picture">
-					<input id="fileupload" name="myfile" type="file" />
-					<br>
-					<input id="updateprofilepicture" type="submit" value="Update Profile Picture"/>
-				</form>
+				<div class="offleft">
+					<form id="uploadbanner" enctype="multipart/form-data" method="POST" action="\upload_profile_picture">
+						<input id="fileupload" type="file" hidden>
+						<label for="fileupload" class="custom-button">Upload File</label>
+						<br>
+						<br>
+						<input class="button" id="updateprofilepicture" type="submit" value="Update Profile Picture"/>
+					</form>
+				</div>
 			</div>
 			<div class="offset100">
 				<h1 id="accounttext"></h1> 
 				<h2 id="registrationdate">Registration Date: </h2> 
+				<button id="changeaccountpassword"/>Change Account Password</button>
 			</div>
 		</div>
 			

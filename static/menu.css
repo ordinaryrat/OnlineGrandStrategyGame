@@ -2,6 +2,9 @@ body {
 	background-color: #dddddd;
 	font-family: verdana;
 }
+.tempnavbar {
+	height: 60px;
+}
 .navbar {
 	height: 60px;
 	display: flex;
@@ -20,6 +23,7 @@ body {
 	height: 60px;
 	width: 60px;
 	display: block;
+	transition: all 0.2s
 }
 .navbarpanel {
 	height: 60px;
@@ -36,6 +40,7 @@ body {
 	
 	color: white;
 	cursor: pointer;
+	transition: all 0.2s
 }
 .homeiconpanel:hover {
 	background-color: #777777;
@@ -76,8 +81,31 @@ footer {
 	bottom: 0px;
 	left: 0px;
 }
-
-
+.custom-button {
+    background-color: #dddddd;
+    padding: 10px;
+    cursor: pointer;
+    display: inline-block;
+	transition: all 0.2s;
+	box-shadow: 5px 5px 5px grey;
+}
+button, input {
+	background-color: #dddddd;
+    cursor: pointer;
+	transition: all 0.2s;
+	width: 100%;
+	border: 0px;
+	box-shadow: 4px 2px 2px grey;
+}
+button:hover {
+	background-color: #bbbbbb;
+}
+input:hover {
+	background-color: #bbbbbb;
+}
+.custom-button:hover {
+    background-color: #bbbbbb;
+}
 
 .largesintrosection {
 	height: 600px;
@@ -89,6 +117,7 @@ footer {
     transform: translateX(-50%);
 	border-radius: 30px;
 	display: flex;
+	/* transition: */
 	/* text-align: center; */
 }
 .topcentersection {
@@ -129,3 +158,20 @@ footer {
 	
 	left: 240px;
 }
+.offleft {
+	position: absolute;
+	left: 15px;
+}
+
+.lobbyholder {
+	height: 800px;
+	width: 80%;
+	left: 15px;
+	background-color: #777777;
+	border: 10px;
+	border-color: #000000;
+	border-radius: 15px;
+}
+/* body { */
+	/* height: 100px; */
+/* } */

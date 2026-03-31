@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, g
 from flask_socketio import SocketIO, emit
 import sqlite3
 from random import randint, choice
@@ -19,10 +19,6 @@ class Game:
     def convertToDict(self):
         return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "game": self.game, "currently_ongoing": self.currently_ongoing};
 
-connection = sqlite3.connect("Data.db");
-
-cur = connection.cursor();
-
 current_games = [];
 
 def processCookie(cookie):
@@ -36,6 +32,17 @@ def processCookie(cookie):
 app = Flask(__name__);
 socket_io = SocketIO(app);
 
+def getDatabase():
+    if "db" not in g:
+        g.db = sqlite3.connect("Data.db");
+    return g.db;
+
+@app.teardown_appcontext
+def closeDatabase(exception):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+        
 @app.route('/')
 def home():
     return render_template('homepage.html');
@@ -86,6 +93,9 @@ def uploadProfilePicture():
 def getAccountInfo():
     account = request.cookies.get('account');
     
+    connection = getDatabase()
+    cur = connection.cursor()
+    
     res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{account}\"");
     res = res.fetchall();
     response = res[0];
@@ -100,6 +110,9 @@ def submitLogin():
     data = request.json;
     username = data["username"];
     password = data["password"];
+    
+    connection = getDatabase()
+    cur = connection.cursor()
     
     res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\" AND \"Password\"=\"{password}\"");
     res = res.fetchall();
@@ -118,6 +131,9 @@ def signUp():
     data = request.json;
     username = data["username"];
     password = data["password"];
+    
+    connection = getDatabase()
+    cur = connection.cursor()
     
     res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\"");
     res = res.fetchall();
@@ -142,6 +158,10 @@ def signUp():
 
 @app.route('/get_site_statistics', methods=['POST'])
 def getSiteStatistics():
+    
+    connection = getDatabase()
+    cur = connection.cursor()
+    
     return {
         "member_count": len(cur.execute(f"SELECT * FROM Accounts;").fetchall()),
         "map_count": 0,
@@ -279,6 +299,9 @@ def makeProjectile():
 def refreshLeaderBoard():
     data = request.json;
     game = data["game"];
+    
+    connection = getDatabase()
+    cur = connection.cursor()
     
     return_data = [];
     if game == "mazegame":
