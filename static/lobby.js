@@ -130,6 +130,27 @@ async function logIn() {
 	window.location.href = "../";
 }
 
+async function loadMaps() {
+	response = await fetch("/get_maps_list", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json"
+		},
+	});
+			
+	data = await response.json();
+	
+	const game_select_list = document.getElementById("selectedgame");
+	
+	for (i = 0; i < data.maps.length; i++) {
+		const new_option = document.createElement("option");
+		
+		new_option.innerText = data.maps[i];
+		
+		game_select_list.appendChild(new_option);
+	}
+}
+
 async function refreshGameList() {
 	document.getElementById("gamelistpanel").innerHTML = "";
 	
@@ -196,8 +217,8 @@ async function createGame() {
 		body: JSON.stringify({
 			action: "clicked",
 			account: getCookie("account"),
-			game_name: document.getElementById("newgamename").value,
-			game_choice: document.getElementById("gamechoice").value
+			game_name: document.getElementById("gamename").value,
+			map_choice: document.getElementById("selectedgame").value
 		})
 	});
 	
@@ -224,6 +245,14 @@ async function goIntoGame(game_id) {
 			// account: getCookie("account")
 		// })
 	// );
+	
+	await fetch("/get_game_data", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json"
+		}
+	});
+	
 	window.location.href = "/ingame?game=" + game_id;
 }
 

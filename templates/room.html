@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
+	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
+	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
+	<script src="{{ url_for('static', filename='menu.js') }}"></script>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<head>
+		<title>Account</title>
+		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
+	</head>
+	<body>
+		<div id="navbarplaceholder" class="tempnavbar"> </div>
+		
+		<h2> Room </h2>
+		<br>
+		<button onclick="goIntoGame(game_id);">Go in game</button>
+		<br>
+		<div id="footerplaceholder"> </div>
+	
+		<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+		<script>
+			const account = getCookie("account");
+			loadElements(account);
+			
+			const params = new URLSearchParams(window.location.search);
+			const game_id = params.get("game");
+		</script>
+	</body>
+</html>

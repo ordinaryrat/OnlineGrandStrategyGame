@@ -3,23 +3,24 @@ from flask_socketio import SocketIO, emit
 import sqlite3
 from random import randint, choice
 from time import strftime
+from ast import literal_eval
 
 current_online_users = 1; # should rather be a list of online users. this is fine for now though.
 
 class Game:
-    def __init__(self, name, host, game_type):
+    def __init__(self, name, host, map_type):
         self.name = name;
         self.host = host;
         self.players = [];
-        self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
-        self.game = game_type;
+        self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
+        self.map_type = map_type;
         self.chat = [];
         self.currently_ongoing = False;
         
     def convertToDict(self):
-        return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "game": self.game, "currently_ongoing": self.currently_ongoing};
+        return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
-current_games = [];
+current_games = {};
 
 def processCookie(cookie):
     output = {};
@@ -67,6 +68,14 @@ def account():
 def maps():
     return render_template('maps.html');
 
+@app.route('/room')
+def room():
+    return render_template('room.html');
+
+@app.route('/ingame')
+def ingame():
+    return render_template('ingame.html');
+    
 @app.route('/parts/navbar.html')
 def getNavBar():
     return render_template('/parts/navbar.html');
@@ -75,6 +84,19 @@ def getNavBar():
 def getFooter():
     return render_template('/parts/footer.html');
 
+@app.route('/get_maps_list', methods=['POST'])
+def getMapsList():
+    connection = getDatabase();
+    cur = connection.cursor();
+
+    res = cur.execute(f"SELECT * FROM Maps");
+    res = res.fetchall();
+    
+    maps = [response[0] for response in res];
+    return {
+        "maps": maps
+    };
+    
 @app.route('/upload_profile_picture', methods=['POST'])
 def uploadProfilePicture():
     if 'myfile' not in request.files:
@@ -173,31 +195,42 @@ def getSiteStatistics():
 @app.route('/get_game_list', methods=['POST'])
 def getGameList():
     output_dict = {"games": []};
-    for game in current_games:
-        output_dict["games"].append(game.convertToDict());
+    for game_id in current_games.keys():
+        output_dict["games"].append(current_game[game_id].convertToDict());
     return output_dict;
 
 @app.route('/get_game_info', methods=['POST'])
 def getGameInfo():
     data = request.json;
     print(f"calling get info with :{data["game"]}");
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            # print(f"returning");
-            return_dict = {
-                "valid": True,
-                "name": current_games[i].name,
-                "host": current_games[i].host,
-                "players": current_games[i].players,
-                "id": current_games[i].game_id,
-                "game": current_games[i].game,
-            };
-            return return_dict;
-        i += 1;
-    return {
-        "valid": False
-    };
+    if data["game"] in current_games:
+        current_game = current_games[data["game"]];
+        return_dict = {
+            "valid": True,
+            "name": current_game.name,
+            "host": current_game.host,
+            "players": current_game.players,
+            "id": current_game.game_id,
+            "map": current_game.map_type,
+        };
+        return return_dict;
+    else:
+        return {
+            "valid": False
+        };
+
+@app.route('/get_game_data', methods=['POST'])
+def getGameData():
+    ''' This one will read actual game data in the folder and send it over '''
+    data = request.json;
+    print(f"calling get info with :{data["game"]}");
+    if data["game"] in current_games:
+        current_game = current_games[data["game"]];
+        # We want 
+    else:
+        return {
+            "valid": False
+        };
 
 @app.route('/create_game', methods=['POST'])
 def createGame():
@@ -213,8 +246,8 @@ def createGame():
                 "valid": False
             };
             
-    new_game = Game(name=data["game_name"], host=data["account"], game_type=data["game_choice"]);
-    current_games.append(new_game);
+    new_game = Game(name=data["game_name"], host=data["account"], map_type=data["map_choice"]);
+    current_games[new_game.game_id] = new_game;
     return {
         "valid": True,
         "new_game_id": new_game.game_id
@@ -314,26 +347,13 @@ def refreshLeaderBoard():
 @socket_io.on("join_game")
 def joinGame(data):
     global games
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            if data["account"] in current_games[i].players:
-                return
-            current_games[i].players.append(data["account"]);
-            break;
-        i += 1;
-    if i != len(current_games):
-        if current_games[i].game == "blockgame":
-            current_games[i].colors.append(f"#{choice(hex_values)}{choice(hex_values)}{choice(hex_values)}{choice(hex_values)}{choice(hex_values)}{choice(hex_values)}");
-            current_games[i].scores.append(0);
-            current_games[i].turn_order.append(data["account"]);
-        if current_games[i].game == "realtimegame":
-            current_games[i].positions_x.append(randint(0, 1000) * -1);
-            current_games[i].positions_y.append(randint(0, 1000) * -1);
-        if current_games[i].game == "mazegame":
-            current_games[i].completed_levels.append(0);
-        emit("update_game", {"game": data["game"], "new_player_list": current_games[i].players}, broadcast=True);
-
+    if data["game"] not in current_games:
+        return;
+    if data["account"] in current_game[data["game"]].players:
+        return
+    else:
+        current_games[i].players.append(data["account"]);
+        
 @socket_io.on("send_chat_message")
 def sendChatMessage(data):
     global games

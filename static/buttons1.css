@@ -1,0 +1,25 @@
+.custom-button {
+    background-color: #dddddd;
+    padding: 10px;
+    cursor: pointer;
+    display: inline-block;
+	transition: all 0.2s;
+	box-shadow: 5px 5px 5px grey;
+}
+button, input {
+	background-color: #dddddd;
+    cursor: pointer;
+	transition: all 0.2s;
+	width: 100%;
+	border: 0px;
+	box-shadow: 4px 2px 2px grey;
+}
+button:hover {
+	background-color: #bbbbbb;
+}
+input:hover {
+	background-color: #bbbbbb;
+}
+.custom-button:hover {
+    background-color: #bbbbbb;
+}

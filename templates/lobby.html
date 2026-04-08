@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
@@ -13,13 +14,41 @@
 		<div id="navbarplaceholder" class="tempnavbar"> </div>
 		
 		<h2> Lobby </h2>
+		<br>
+		<button>Refresh Games List</button>
+		<br>
 		<div class="lobbyholder"> </div>
-			
+		
+		<h3 id="hostgametext"> Host Game </h3>
+		<div id="hostgame">
+			<label for="gamename"> Game Name: </label>
+			<input id="gamename" type="text"> </input>
+			<br>
+			<label for="selectedgame"> Map: </label>
+			<select id="selectedgame"> 
+				<!-- Placeholder until maps are gotton -->
+			</select>
+		</div>
+		
+		<br>
+		<button onclick="createGame();">Host</button>
+		
 		<div id="footerplaceholder"> </div>
 	
+		<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 		<script>
+			const socket = io();
 			const account = getCookie("account");
 			loadElements(account);
+			
+			if (account == "") {
+				document.getElementById("hostgame").innerHTML = "";
+				document.getElementById("hostgametext").innerHTML = "Sign in to host a game";
+			} else {
+				document.getElementById("gamename").value = `${account}'s Game`;
+				
+				loadMaps();
+			}
 		</script>
 	</body>
 </html>
