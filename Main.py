@@ -240,11 +240,10 @@ def createGame():
         return {
             "valid": False
         };
-    for game in current_games:
-        if data["game_name"] == game.name:
-            return {
-                "valid": False
-            };
+    if data["game_name"] in list(current_games.values()):
+        return {
+            "valid": False
+        };
             
     new_game = Game(name=data["game_name"], host=data["account"], map_type=data["map_choice"]);
     current_games[new_game.game_id] = new_game;
@@ -252,6 +251,44 @@ def createGame():
         "valid": True,
         "new_game_id": new_game.game_id
     };
+
+@app.route('/get_init_game_data', methods=['POST'])
+def startGame():
+    data = request.json;
+    
+    game = current_games[data["game"]];
+    
+    # We want to send over tile positions. owners, image folder. possibly also starting triggered stuff and units
+    
+    connection = getDatabase();
+    cur = connection.cursor();
+    
+    game_select = cur.execute(f"SELECT * FROM Maps WHERE \"Title\" == \"{game.map_type}\"").fetchall()[0];
+    
+    folder = game_select[4];
+    positions = [];
+    
+    with open(f"static\\games\\{folder}\\map.txt") as positions_file:
+        data = literal_eval(positions_file.read());
+        positions = data["positions"];
+        map_size = data["map_size"];
+        colors = data["colors"];
+        background_color = data["background_color"];
+        
+    with open(f"static\\games\\{folder}\\init.txt") as init_file:
+        data = literal_eval(init_file.read());
+        owners = data["owners"];
+        
+    data_dict = {
+        "game_id": game.game_id,
+        "folder": folder,
+        "map_size": map_size,
+        "positions": positions,
+        "owners": owners,
+        "colors": colors,
+        "background_color": background_color
+    };
+    return data_dict;
 
 @app.route('/get_game_chat', methods=['POST'])
 def getGameChat():
@@ -349,11 +386,13 @@ def joinGame(data):
     global games
     if data["game"] not in current_games:
         return;
-    if data["account"] in current_game[data["game"]].players:
+    if data["account"] in current_games[data["game"]].players:
         return
     else:
-        current_games[i].players.append(data["account"]);
-        
+        current_games[data["game"]].players.append(data["account"]);
+    # Needs to emit this  can check old version in repository
+    emit("join_game", {}, broadcast=True);
+    
 @socket_io.on("send_chat_message")
 def sendChatMessage(data):
     global games
@@ -390,13 +429,14 @@ def leaveGame(data):
 @socket_io.on("start_game")
 def startGame(data):
     global games
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            current_games[i].currently_ongoing = True;
-            break;
-        i += 1;
-    emit("start_game", {"game": data["game"]}, broadcast=True);
+    
+    game_id = data["game"];
+    if game_id not in current_games:
+        return;
+        
+    current_games[game_id].currently_ongoing = True;
+    
+    emit("start_game", {"game": game_id}, broadcast=True);
 
 @socket_io.on("kick_player")
 def kickPlayer(data):

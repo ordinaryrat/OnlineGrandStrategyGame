@@ -16,10 +16,13 @@
 		<div id="navbarplaceholder" class="tempnavbar"> </div>
 		
 		<br>
-		<div id="gameholder"> </div>
+		<div id="gameholder" class="gameholder"> 
+			<div id="tiles"> </div>
+			<div id="units"> </div>
+		</div>
+		<div id="test"> </div>
 		<br>
 		<div id="footerplaceholder"> </div>
-	
 		<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 		<script>
 			const account = getCookie("account");
@@ -28,7 +31,13 @@
 			const params = new URLSearchParams(window.location.search);
 			const game_id = params.get("game");
 			
-			const game_window_holder = document.getElementById("gameholder");
+			const game_div = document.getElementById("gameholder");
+			const tiles_section = document.getElementById("tiles");
+			const units_section = document.getElementById("units");
+			
+			var tiles_images = [];
+			
+			<!-- var game_drawer = game_canvas.getContext('2d'); -->
 			
 			loadGame(game_id);
 		</script>

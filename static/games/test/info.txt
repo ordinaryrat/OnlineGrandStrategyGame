@@ -1,0 +1,7 @@
+# We want to store information here that must be immediatetly accessable
+# So like core game parameters. But unique enough that should not be stored in sql.
+# For now we can just do player countries.
+
+{
+	"countries": ["Red", "Green", "Yellow"]	
+}

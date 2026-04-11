@@ -15,17 +15,24 @@
 		
 		<h2> Room </h2>
 		<br>
-		<button onclick="goIntoGame(game_id);">Go in game</button>
+		
+		<!-- This button should only be availabe for hosts! -->
+		<button onclick="startGame(game_id);">Go in game</button>
 		<br>
 		<div id="footerplaceholder"> </div>
 	
 		<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 		<script>
+			const socket = io();
 			const account = getCookie("account");
 			loadElements(account);
 			
 			const params = new URLSearchParams(window.location.search);
 			const game_id = params.get("game");
+			
+			socket.on("start_game", (data) => {
+				window.location.href = "../ingame?game=" + game_id;
+			});
 		</script>
 	</body>
 </html>

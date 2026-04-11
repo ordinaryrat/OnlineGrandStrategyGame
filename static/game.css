@@ -1,0 +1,12 @@
+.gameholder {
+    background-color: #000000;
+	
+	border: 1px;
+	width: 100px;
+	height: 100px;
+	left: 20px;
+	top: 80px;
+}
+.ignorepointerevents {
+	pointer-events: none;
+}

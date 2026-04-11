@@ -450,3 +450,15 @@ async function inputHandler(event, clicked) {
 		// move_key[3] = clicked;
 	// }
 }
+
+async function startGame(game) {
+	
+	
+	socket.emit("start_game", 
+		({
+			game: game_id,
+			account: getCookie("account")
+		})
+	);
+	// Server should send a socket request that gets all players into a game when it is done initializing
+}
