@@ -8,6 +8,7 @@
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
 		<title>Account</title>
 		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
@@ -16,9 +17,17 @@
 		<div id="navbarplaceholder" class="tempnavbar"> </div>
 		
 		<br>
-		<div id="gameholder" class="gameholder"> 
-			<div id="tiles"> </div>
-			<div id="units"> </div>
+		<div class="container">
+			<div id="gameholder" class="gameholder"> 
+				<div id="tiles"> </div>
+				<div id="units"> </div>
+			</div>
+			<div id="rightbar" class="rightbar">
+				<div id="minimap" class="minimap">
+					<div id="maplocationbox" class="maplocationbox"></div>
+				</div>
+				<h2 id="countryplayingtext" class="offleft">
+			</div>
 		</div>
 		<div id="test"> </div>
 		<br>
@@ -34,12 +43,45 @@
 			const game_div = document.getElementById("gameholder");
 			const tiles_section = document.getElementById("tiles");
 			const units_section = document.getElementById("units");
+			const right_bar = document.getElementById("rightbar");
+			const mini_map = document.getElementById("minimap");
+			const map_location_box = document.getElementById("maplocationbox");
+			
 			
 			var tiles_images = [];
+			var unit_images = {}; // a bit weird here. this one stores the actual data
+			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
+			var units_per_id = [];
 			
 			<!-- var game_drawer = game_canvas.getContext('2d'); -->
+			var map_minimap_scale;
+			var scroll_mini_map = false;
+			var map_size;
+			
+			var countries;
+			var players_countries;
+			var current_country;
+			
+			var current_turn;
+			
+			const country_playing_text = document.getElementById("countryplayingtext")
+			
+			const socket = io();
 			
 			loadGame(game_id);
+			
+			window.onresize = function() { initializeMinimap() };
+			window.onmouseup = function() { scroll_mini_map = false; };
+			
+			socket.on("game_update", (data) => {
+				if (data.game != game_id) {
+					return;
+				}
+				if (data.update_type == "endmove") { 
+					current_turn = data.new_turn;
+					refreshTurnSection();
+				}
+			});
 		</script>
 	</body>
 </html>

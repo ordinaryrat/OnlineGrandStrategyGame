@@ -6,7 +6,6 @@ from time import strftime
 from ast import literal_eval
 
 current_online_users = 1; # should rather be a list of online users. this is fine for now though.
-
 class Game:
     def __init__(self, name, host, map_type):
         self.name = name;
@@ -16,6 +15,14 @@ class Game:
         self.map_type = map_type;
         self.chat = [];
         self.currently_ongoing = False;
+        self.units = {};
+        self.unit_locations = {}; # holds a dictionary of tiles and corresponding units + ids
+        self.owners = {};
+        self.centers = {};
+        self.turn_order = [];
+        self.current_turn = 0;
+        
+        self.country_players = {}; # keys are player accounts, values are respective countries
         
     def convertToDict(self):
         return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
@@ -268,25 +275,62 @@ def startGame():
     folder = game_select[4];
     positions = [];
     
+    # In the future this will all be python compiled
     with open(f"static\\games\\{folder}\\map.txt") as positions_file:
         data = literal_eval(positions_file.read());
+        tiles = data["tiles"];
         positions = data["positions"];
         map_size = data["map_size"];
-        colors = data["colors"];
+        centers = data["centers"];
         background_color = data["background_color"];
         
     with open(f"static\\games\\{folder}\\init.txt") as init_file:
         data = literal_eval(init_file.read());
         owners = data["owners"];
+        units = data["units"];
+        game.turn_order = data["turnorder"];
+    
+    with open(f"static\\games\\{folder}\\countries.txt") as countries_file:
+        data = literal_eval(countries_file.read());
+        countries = data["countries"];
         
+    units_per_tile = {};
+    units_per_id = {};
+    for tile in tiles:
+        units_per_tile[tile] = {};
+    for i, unit in enumerate(units):
+        unit_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
+        unit_dict = {"id": unit_id, "location": unit["location"], "owner": unit["owner"], "type": unit["unit_type"], "quantity": unit["quantity"]};
+
+        units_per_tile[tiles[unit["location"]]][unit_id] = unit_dict;
+        units_per_id[unit_id] = unit_dict;
+        units[i]["id"] = unit_id;
+    
+    
+    # TODO Temporary (just setitng the players in order)
+    players_and_countries = {};
+    for index, country in enumerate(countries.keys()):
+        if index >= len(game.players):
+            break;
+        players_and_countries[game.players[index]] = country;
+    
+    game.units = units_per_id;
+    game.unit_locations = units_per_tile;
+    game.owners = owners;
     data_dict = {
         "game_id": game.game_id,
         "folder": folder,
         "map_size": map_size,
         "positions": positions,
+        "centers": centers,
         "owners": owners,
-        "colors": colors,
-        "background_color": background_color
+        "units": units,
+        "units_per_id": units_per_id,
+        "units_per_tile": units_per_tile,
+        "background_color": background_color,
+        "countries": countries,
+        "players_and_countries": players_and_countries,
+        "current_turn": game.turn_order[game.current_turn]
     };
     return data_dict;
 
@@ -303,66 +347,6 @@ def getGameChat():
         i += 1;
     return {
         "valid": False
-    };
-    
-@app.route('/get_object_positions', methods=['POST'])
-def getObjectPositions():
-    global current_games
-    data = request.json;
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            current_game = current_games[i];
-        i += 1;
-    if current_game == len(current_games):
-        return {
-            "valid": False
-        };
-    current_game.positions_x[current_game.players.index(data["account"])] = data["current_x_pos"];
-    current_game.positions_y[current_game.players.index(data["account"])] = data["current_y_pos"];
-    
-    if data["do_projectile_motion"]:
-        for projectile in range(len(current_game.projectiles)):
-            current_game.positions_x[len(current_game.players) + projectile] += current_game.projectile_directions[projectile][0];
-            current_game.positions_y[len(current_game.players) + projectile] += current_game.projectile_directions[projectile][1];
-            
-    return {
-        "valid": True,
-        "players": current_game.players,
-        "projectiles": current_game.projectiles,
-        "positions_x": current_game.positions_x,
-        "positions_y": current_game.positions_y
-    };
-
-@app.route('/make_projectile', methods=['POST'])
-def makeProjectile():
-    data = request.json;
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            current_game = current_games[i];
-        i += 1;
-    
-    projectile_tag = str(randint(11, 99)) + str(randint(11, 99)) + str(randint(11, 99));
-    projectile_originator = data["account"];
-    
-    current_game.projectiles.append(projectile_tag);
-    print(f"Making projectile: {projectile_tag}");
-    current_game.positions_x.append(data["pos_x"]);
-    current_game.positions_y.append(data["pos_y"]);
-    
-    center_point = 402;
-    print(data["mouse_x"], data["mouse_y"]);
-    vector_magnitude = ((data["mouse_x"] - center_point)**2 + (data["mouse_y"] - center_point)**2)**0.5;
-    print(vector_magnitude);
-    unit_vector = (-5 * (data["mouse_x"] - center_point)/vector_magnitude, -5 * (data["mouse_y"] - center_point)/vector_magnitude);
-    
-    print(unit_vector);
-        
-    current_game.projectile_directions.append(unit_vector);
-    
-    return {
-        "valid": True
     };
 
 @app.route('/get_leaderboard', methods=['POST'])
@@ -443,7 +427,7 @@ def kickPlayer(data):
     emit("player_kicked", {"player": data["account"]}, broadcast=True);
     
 @socket_io.on("parameter_change")
-def parameter_change(data):
+def parameterChange(data):
     global games
     i = 0;
     while i < len(current_games):
@@ -455,6 +439,18 @@ def parameter_change(data):
     for_para = "";
 
     emit("parameter_update", {"game": data["game"], "parameter": data["parameter"], "new_value": data["new_value"], "for": for_para, "host": current_game.host}, broadcast=True);
+
+@socket_io.on("move_made")
+def moveMade(data):
+    global games
+    game = current_games[data["game"]];
+    
+    print("here");
+    if data["type"] == "move":
+        pass;
+    elif data["type"] == "endmove":
+        game.current_turn += 1;
+        emit("game_update", {"game": data["game"], "update_type": "endmove", "new_turn": game.turn_order[game.current_turn]}, broadcast=True);
 
 if __name__ == '__main__':
     socket_io.run(app, debug=True)

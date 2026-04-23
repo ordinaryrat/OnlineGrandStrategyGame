@@ -1,5 +1,30 @@
 # Stores initial tile owners, initial units, productions
 
 {
-	"owners": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	"owners": ["Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans"],
+	"units": [
+		{
+			"owner": "Nationalists",
+			"location": 3,
+			"unit_type": "Infantry",
+			"quantity": 1,
+		}
+	],
+	"turnorder": [
+		{
+			"for": "Nationalists",
+			"type": "combat",
+			"name": "Combat Nationalist Turn"
+		},
+		{
+			"for": "Nationalists",
+			"type": "non-combat",
+			"name": "Non-Combat Nationalist Turn"
+		},
+		{
+			"for": "Republicans",
+			"type": "non-combat",
+			"name": "Non-Combat Republicans Turn"
+		}
+	]
 }

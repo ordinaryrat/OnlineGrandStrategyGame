@@ -1,0 +1,10 @@
+{
+	"countries": {
+		"Nationalists": {
+			"color": (222, 191, 9)
+		}, 
+		"Republicans": {
+			"color": (99, 11, 87)
+		},
+	}
+}

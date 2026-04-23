@@ -49,8 +49,8 @@ async function loadElements(account) {
 		login_frame.href = "\account"
 	}
 	
-	response = await fetch('/parts/footer.html');
-	document.getElementById('footerplaceholder').innerHTML = await response.text();
+	// response = await fetch('/parts/footer.html');
+	// document.getElementById('footerplaceholder').innerHTML = await response.text();
 }
 
 async function updateAccountSection() {

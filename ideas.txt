@@ -19,3 +19,32 @@ Main menu Page -->	Description/about/images
 Perhaps max users on website (like idk 30 or something)
 
 onunload
+
+
+Programming language.
+
+Technically every block can be processed.
+
+Like:
+{
+	type: "Unit";
+	...;
+},
+{
+	type: "Unit";
+	...;
+}
+
+However by doing:
+type: "Unit" [
+	{
+		..;
+	},
+	{
+		..;
+	}
+]
+
+These now automatically have type: "Unit"
+
+Turn Types:

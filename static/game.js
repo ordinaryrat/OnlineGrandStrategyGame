@@ -1,5 +1,36 @@
+async function makeMove(type, content) {
+	socket.emit("move_made", 
+		({
+			game: game_id,
+			account: account,
+			type: type,
+			details: content
+		})
+	);
+}
+function refreshTurnSection() {
+	country_playing_text.innerText = current_turn["name"];
+	if (current_turn["for"] == current_country) {
+		if (!document.getElementById("endsectionturnbutton")) {
+			var end_section_turn_button = document.createElement("button");
+			end_section_turn_button.id = "endsectionturnbutton";
+			end_section_turn_button.innerText = "END";
+			end_section_turn_button.onclick = function() {
+				makeMove("endmove");
+			};
+			
+			
+			right_bar.appendChild(end_section_turn_button);
+		}
+	} else {
+		var end_section_turn_button = document.getElementById("endsectionturnbutton");
+		if (end_section_turn_button) {
+			end_section_turn_button.remove();
+		}
+	}
+}
+
 async function loadGame(game_id) {
-	console.log("Load Game called");
 	const response = await fetch("/get_init_game_data", {
 		method: "POST",
 		headers: {
@@ -12,27 +43,30 @@ async function loadGame(game_id) {
 	// console.log(response);
 	var data = await response.json();
 	
+	map_size = data.map_size;
 	// data.folder --> folder where game info is held
 	// data.positions --> list containing positions of each tile
 	// We might (will) need tile names
 	
 	// console.log(data.map_size);
-	
-	game_div.style.width = `${data.map_size[0]}px`;
-	game_div.style.height = `${data.map_size[1]}px`;
+
 	game_div.style.position = "absolute";
 	game_div.style.backgroundColor = data.background_color;
 	
+	centers = data.centers;
 	
 	const tile_positions = data.positions;
 	tile_images = new Array(data.positions.length);
 	const tile_owners = data.owners;
-	const colors = data.colors;
+	countries = data.countries;
+	players_countries = data.players_and_countries;
+	
 	for (i = 0; i < tile_positions.length; i++) {
 		const this_tile = new Image();
 		const [x, y] = tile_positions[i];
-		var tile_color = colors[tile_owners[i]];
-		console.log(`From here: tilecolor: ${tile_color}`);
+		
+		const tile_owner = tile_owners[i];
+		const tile_color = countries[tile_owner]["color"];
 		const id = i;
 		
 		this_tile.onload = function() {
@@ -43,6 +77,8 @@ async function loadGame(game_id) {
 			tile_image.style.left = `${x}px`;
 			tile_image.style.top = `${y}px`;
 			tile_image.style.position = "absolute";
+			
+			tile_image.classList.add("ignorepointerevents")
 			
 			tile_image.setAttribute("role", "button");
 			tile_image.id = `${id}`;
@@ -58,15 +94,98 @@ async function loadGame(game_id) {
 	relief_image.style.position = "absolute";
 	// relief_image.style.left = "20px";
 	// relief_image.style.top = "80px";
-	relief_image.style.zIndex = "1";
+	relief_image.style.zIndex = "2";
 	relief_image.classList.add("ignorepointerevents");
 	game_div.appendChild(relief_image);
 	
-	game_div.addEventListener('click', (e) => {	
-		const clickX = (e.pageX - 20);
-		const clickY = (e.pageY - 80);
+	units_per_id = data.units_per_id;
+	
+	console.log(data.units);
+	for (unit in data.units) {
+		unit = data.units[unit];
+		const unit_image = document.createElement("img");
+		unit_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
+		console.log(unit);
+		if (!(unit.unit_type in unit_images)) {
+			// Might as well get the hovered ones from here as well
+			const unit_data_image = new Image();
+			
+			unit_data_image.onload = function() {
+				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
+				unit_images[unit.unit_type] = unit_image_data;
+				hovered_unit_images[unit.unit_type] = hovered_source;
+			}
+			
+			unit_data_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
+		}
 		
-		// Should go through other panels first
+		
+		unit_image.style.left = `${centers[unit.location][0]}px`;
+		unit_image.style.top = `${centers[unit.location][1]}px`;
+		unit_image.style.position = "absolute";
+		unit_image.style.zIndex = "3";
+		
+		unit_image.id = unit.id; // THIS IS VERY IMPORTANT TODO (to have remove units and stuff)
+		
+		units_section.appendChild(unit_image);
+		
+		unit_image.addEventListener('mouseenter', (e) => {	
+			const unit_here = e.currentTarget;
+			unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["type"]];
+		});
+		unit_image.addEventListener('mouseleave', (e) => {	
+			const unit_here = e.currentTarget;
+			unit_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
+		});
+	}
+
+	game_div.addEventListener('click', (e) => {	
+		// console.log(game_div.scrollTop);
+		const clickX = game_div.scrollLeft + (e.pageX - 20);
+		const clickY = game_div.scrollTop + (e.pageY - 80);
+		
+		// console.log(clickX);
+		// console.log(clickY);
+		var got_click = false;
+		const units = units_section.children;
+		
+		for (i = 0; i < units.length; i += 1) {
+			const unit_id = units[i].id;
+			const unit_data = units_per_id[unit_id];
+			
+			const unit_image = unit_images[unit_data.type];
+			
+			const unit_x = parseInt(units[i].style.left);
+			const unit_y = parseInt(units[i].style.top);
+			
+			if (clickX < unit_x || clickY < unit_y) {
+				continue;
+			}
+			if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
+				continue;
+			}
+			
+			const x_pos = clickX - unit_x;
+			const y_pos = clickY - unit_y;
+			
+			if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
+				continue;
+			}
+			
+			if (tile_owners[unit_id]) {
+				tile_owners[unit_id] = 0;
+			} else {
+				tile_owners[unit_id] = 1;
+			}
+			console.log(unit_id);
+			got_click = true;
+			break;
+		}
+		
+		if (got_click) {
+			return;
+		}
+		
 		const tiles = tiles_section.children;
 		
 		for (i = 0; i < tiles.length; i += 1) {
@@ -104,9 +223,52 @@ async function loadGame(game_id) {
 		
 		
 	});
+	mini_map.onmousedown = function() { scroll_mini_map = true; };
+	
+	mini_map.onmousemove = (e) => {
+		if (scroll_mini_map) {			
+			const mini_map_rect = mini_map.getBoundingClientRect();
+			
+			const relative_click_x_pos = e.clientX - mini_map_rect.left;
+			const relative_click_y_pos = e.clientY - mini_map_rect.top;
+			
+			// console.log(relative_click_x_pos);
+			// console.log(relative_click_y_pos);
+			
+			game_div.scrollLeft = relative_click_x_pos / map_minimap_scale; 
+			game_div.scrollTop = relative_click_y_pos / map_minimap_scale;
+		}
+	};
+	initializeMinimap();
+	
+	current_turn = data.current_turn;
+	
+	// We may need to have options at some points for having multiple countries for one player
+	current_country = players_countries[account];
+	
+	refreshTurnSection();
+}
+function initializeMinimap() {
+	// Minimap must have correct dimensions.
+	map_minimap_scale = (right_bar.offsetWidth * 0.75)/Math.max(map_size[0], map_size[1]);
+	// Main constraint is width of interface div. assuming maps won't be so vertically large that they exceed the height but not the width.
+	
+	mini_map.style.width = `${Math.round(map_size[0] * map_minimap_scale)}px`;
+	mini_map.style.height = `${Math.round(map_size[1] * map_minimap_scale)}px`;
+	
+	map_location_box.style.width = `${game_div.offsetWidth * map_minimap_scale}px`;
+	console.log(game_div.offsetHeight);
+	map_location_box.style.height = `${game_div.offsetHeight * map_minimap_scale}px`;
+	map_location_box.style.left = "0px";
+	map_location_box.style.top = "0px";
+	
+	game_div.onscroll = function(){
+		map_location_box.style.left = `${game_div.scrollLeft * map_minimap_scale}px`;
+		map_location_box.style.top = `${game_div.scrollTop * map_minimap_scale}px`;
+	};
 }
 
-function getDataTileColor(image, color) {	
+function getDataTileColor(image, color, modifier=-1) {	
 	// This only needs to be done since the image may have opacity
 	// Apparently getImageData has width, height parameters
 	var temp_canvas = document.createElement("canvas");
@@ -129,13 +291,23 @@ function getDataTileColor(image, color) {
 	// console.log(canvas_image.data);
 	var image_data = canvas_image.data;
 	
-	for (l = 0; l < image_data.length; l+= 4) {
-		if (image_data[l + 3] != 0) {
-			image_data[l] = color[0];
-			image_data[l + 1] = color[1];
-			image_data[l + 2] = color[2];			
+	if (modifier != -1) {
+		for (l = 0; l < image_data.length; l+= 4) {
+			if (image_data[l + 3] != 0) {
+				image_data[l] = Math.min(image_data[l] + modifier, 255);
+				image_data[l + 1] = Math.min(image_data[l + 1] + modifier, 255);
+				image_data[l + 2] = Math.min(image_data[l + 2] + modifier, 255);			
+			}
 		}
-		// Don't need to worry about transparency for now at least
+	} else {
+		for (l = 0; l < image_data.length; l+= 4) {
+			if (image_data[l + 3] != 0) {
+				image_data[l] = color[0];
+				image_data[l + 1] = color[1];
+				image_data[l + 2] = color[2];			
+			}
+			// Don't need to worry about transparency for now at least
+		}
 	}
 	// console.log(image_data);
 	// console.log(canvas_image);
