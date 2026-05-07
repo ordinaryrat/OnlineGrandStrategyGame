@@ -277,7 +277,7 @@ def startGame():
     positions = [];
     
     # In the future this will all be python compiled
-    with open(f"static\\games\\{folder}\\map.txt") as positions_file:
+    with open(f"static/games/{folder}/map.txt") as positions_file:
         data = literal_eval(positions_file.read());
         tiles = data["tiles"];
         positions = data["positions"];
@@ -285,13 +285,13 @@ def startGame():
         centers = data["centers"];
         background_color = data["background_color"];
         
-    with open(f"static\\games\\{folder}\\init.txt") as init_file:
+    with open(f"static/games/{folder}/init.txt") as init_file:
         data = literal_eval(init_file.read());
         owners = data["owners"];
         units = data["units"];
         game.turn_order = data["turnorder"];
     
-    with open(f"static\\games\\{folder}\\countries.txt") as countries_file:
+    with open(f"static/games/{folder}/countries.txt") as countries_file:
         data = literal_eval(countries_file.read());
         countries = data["countries"];
         
