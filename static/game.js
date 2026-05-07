@@ -57,9 +57,11 @@ async function loadGame(game_id) {
 	
 	const tile_positions = data.positions;
 	tile_images = new Array(data.positions.length);
-	const tile_owners = data.owners;
+	tile_owners = data.owners;
 	countries = data.countries;
 	players_countries = data.players_and_countries;
+	
+	tile_names = data.tiles;
 	
 	for (i = 0; i < tile_positions.length; i++) {
 		const this_tile = new Image();
@@ -125,13 +127,17 @@ async function loadGame(game_id) {
 		unit_image.style.position = "absolute";
 		unit_image.style.zIndex = "3";
 		
-		unit_image.id = unit.id; // THIS IS VERY IMPORTANT TODO (to have remove units and stuff)
+		unit_image.id = unit.id;
 		
 		units_section.appendChild(unit_image);
 		
 		unit_image.addEventListener('mouseenter', (e) => {	
-			const unit_here = e.currentTarget;
-			unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["type"]];
+			if (current_turn["for"] == current_country) {
+				const unit_here = e.currentTarget;
+				if (current_country == units_per_id[unit_here.id]["owner"]) { 
+					unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["type"]];
+				}
+			}
 		});
 		unit_image.addEventListener('mouseleave', (e) => {	
 			const unit_here = e.currentTarget;
@@ -147,41 +153,47 @@ async function loadGame(game_id) {
 		// console.log(clickX);
 		// console.log(clickY);
 		var got_click = false;
-		const units = units_section.children;
 		
-		for (i = 0; i < units.length; i += 1) {
-			const unit_id = units[i].id;
-			const unit_data = units_per_id[unit_id];
+		// Should not be clickable on units, if its not your turn
+		if (current_turn["for"] == current_country) {		
+			const units = units_section.children;
 			
-			const unit_image = unit_images[unit_data.type];
-			
-			const unit_x = parseInt(units[i].style.left);
-			const unit_y = parseInt(units[i].style.top);
-			
-			if (clickX < unit_x || clickY < unit_y) {
-				continue;
+			for (i = 0; i < units.length; i += 1) {
+				const unit_id = units[i].id;
+				const unit_data = units_per_id[unit_id];
+				
+				const unit_image = unit_images[unit_data.type];
+				
+				const unit_x = parseInt(units[i].style.left);
+				const unit_y = parseInt(units[i].style.top);
+				
+				if (clickX < unit_x || clickY < unit_y) {
+					continue;
+				}
+				if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
+					continue;
+				}
+				
+				const x_pos = clickX - unit_x;
+				const y_pos = clickY - unit_y;
+				
+				if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
+					continue;
+				}
+				
+				if (tile_owners[unit_id]) {
+					tile_owners[unit_id] = 0;
+				} else {
+					tile_owners[unit_id] = 1;
+				}
+				console.log(unit_id);
+				got_click = true;
+				
+				selected_unit = unit_id;
+				break;
 			}
-			if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
-				continue;
-			}
-			
-			const x_pos = clickX - unit_x;
-			const y_pos = clickY - unit_y;
-			
-			if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
-				continue;
-			}
-			
-			if (tile_owners[unit_id]) {
-				tile_owners[unit_id] = 0;
-			} else {
-				tile_owners[unit_id] = 1;
-			}
-			console.log(unit_id);
-			got_click = true;
-			break;
+				
 		}
-		
 		if (got_click) {
 			return;
 		}
@@ -210,14 +222,11 @@ async function loadGame(game_id) {
 				continue;
 			}
 			
-			if (tile_owners[tile_id]) {
-				tile_owners[tile_id] = 0;
-			} else {
-				tile_owners[tile_id] = 1;
-			}
-			tile_color = colors[tile_owners[tile_id]];
-			var response = getDataTileColor(tile_image, tile_color);
-			tiles[i].src = response[1];
+			// Selects the tile here!
+			if (selected_unit != -1) { 
+				makeMove("move", {"unit": selected_unit, "from": tile_names[units_per_id[selected_unit]["location"]],"to": tile_names[tile_id]});
+			}			
+			
 			break;
 		}
 		

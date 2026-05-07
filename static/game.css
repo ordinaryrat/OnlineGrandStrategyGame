@@ -3,26 +3,39 @@
 	
 	border: 1px;
 	max-width: 75%;
-	max-height: 90%;
 	width: 75%;
-	height: 90%;
-	left: 20px;
-	top: 80px;
+	left: 5px;
+	top: 65px;
+	bottom: 50px;
 	overflow: scroll;
 }
 .rightbar {
     background-color: #222222;
 	
 	border: 1px;
-	height: 200px;
 	
 	position: absolute;
-	right: 5px;
+	right: 10px;
+	
 	left: 75%;
-	margin-left: 25px;
-	top: 80px;
-	height: 90%;
+	
+	top: 65px;
+	bottom: 50px;
+	margin-left: 10px;
 }
+
+.bottombar {
+    background-color: #222222;
+	
+	border: 1px;
+	height: 40px;
+	
+	position: absolute;
+	left: 5px;
+	right: 10px;
+	bottom: 5px;
+}
+
 .minimap {
 	background-color: #FFFFFF;
 	position: relative;

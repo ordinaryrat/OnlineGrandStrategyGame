@@ -11,6 +11,7 @@ class Game:
         self.name = name;
         self.host = host;
         self.players = [];
+        self.tiles = [];
         self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
         self.map_type = map_type;
         self.chat = [];
@@ -297,12 +298,12 @@ def startGame():
     units_per_tile = {};
     units_per_id = {};
     for tile in tiles:
-        units_per_tile[tile] = {};
+        units_per_tile[tile] = [];
     for i, unit in enumerate(units):
         unit_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
         unit_dict = {"id": unit_id, "location": unit["location"], "owner": unit["owner"], "type": unit["unit_type"], "quantity": unit["quantity"]};
 
-        units_per_tile[tiles[unit["location"]]][unit_id] = unit_dict;
+        units_per_tile[tiles[unit["location"]]].append(unit_id);
         units_per_id[unit_id] = unit_dict;
         units[i]["id"] = unit_id;
     
@@ -317,8 +318,10 @@ def startGame():
     game.units = units_per_id;
     game.unit_locations = units_per_tile;
     game.owners = owners;
+    game.tiles = tiles;
     data_dict = {
         "game_id": game.game_id,
+        "tiles": tiles,
         "folder": folder,
         "map_size": map_size,
         "positions": positions,
@@ -444,10 +447,22 @@ def parameterChange(data):
 def moveMade(data):
     global games
     game = current_games[data["game"]];
+    content = data["details"];
+    
     
     print("here");
     if data["type"] == "move":
-        pass;
+        game.owners[game.tiles.index(content["to"])] = game.units[content["unit"]]["owner"];
+        
+        # Taking ownership is here
+        emit("game_update", {"game": data["game"], "update_type": "ownerchange", "newowner": game.units[content["unit"]]["owner"], "tile": content["to"]}, broadcast=True);
+        
+        print(game.unit_locations)
+        game.unit_locations[content["from"]].remove(content["unit"]);
+        game.unit_locations[content["to"]].append(content["unit"]);
+        
+        emit("game_update", {"game": data["game"], "update_type": "move", "unit": content["unit"], "from": content["from"], "to": content["to"]}, broadcast=True);
+
     elif data["type"] == "endmove":
         game.current_turn += 1;
         emit("game_update", {"game": data["game"], "update_type": "endmove", "new_turn": game.turn_order[game.current_turn]}, broadcast=True);

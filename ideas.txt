@@ -48,3 +48,51 @@ type: "Unit" [
 These now automatically have type: "Unit"
 
 Turn Types:
+
+tile_color = colors[tile_owners[tile_id]];
+var response = getDataTileColor(tile_image, tile_color);
+tiles[i].src = response[1];
+
+
+TODO:
+
+--- General --- 
+-> Make lists into dictionaries
+
+--- Front End ---
+-> Unit Selected Highlighted
+-> Arrow to tiles when unit Selected
+-> Tile info on hover
+-> Unit info on hover
+-> Battles
+
+Battles can appear in a new window
+
+--- Back End ---
+-> Programming language
+
+type: "vehicle", class: "car", speed: 50
+type: "vehicle", class: "car", speed: 35
+type: "vehicle", class: "truck", speed: 45
+type: "vehicle", class: "cart", speed: 10
+type: "boat", class: "small ship", speed: 80
+type: "boat", class: "big ship", speed: 30
+type: "plane", class: "passenger", speed: 500
+
+-->
+
+type: "vehicle" {
+	class: "car" {
+		( speed: 50 )
+		( speed: 35 )
+	}
+}
+
+type: "boat" {
+	( class: "small ship", speed: 80 )
+	( class: "big ship", speed: 30 )
+}
+( type: "plane", class: "passenger", speed: 500 )
+
+
+add scaling (should be easy with built in methods)

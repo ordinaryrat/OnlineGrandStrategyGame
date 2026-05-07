@@ -148,12 +148,15 @@ footer {
 }
 
 .lobbyholder {
-	height: 600px;
 	width: 800px;
 	background-color: #777777;
 	border: 3px solid #000000;
 	border-color: #000000;
 	border-radius: 15px;
+	position: relative;
+	/* bottom: 80px; */
+	top: 0px;
+	height: 550px;
 }
 /* body { */
 	/* height: 100px; */

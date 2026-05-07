@@ -28,6 +28,9 @@
 				</div>
 				<h2 id="countryplayingtext" class="offleft">
 			</div>
+			<div id="bottombar" class="bottombar">
+				
+			</div>
 		</div>
 		<div id="test"> </div>
 		<br>
@@ -47,8 +50,10 @@
 			const mini_map = document.getElementById("minimap");
 			const map_location_box = document.getElementById("maplocationbox");
 			
+			var tile_owners = [];
+			var tile_images = [];
 			
-			var tiles_images = [];
+			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
 			var units_per_id = [];
@@ -61,6 +66,7 @@
 			var countries;
 			var players_countries;
 			var current_country;
+			var selected_unit = -1;
 			
 			var current_turn;
 			
@@ -80,6 +86,26 @@
 				if (data.update_type == "endmove") { 
 					current_turn = data.new_turn;
 					refreshTurnSection();
+				}
+				else if (data.update_type == "ownerchange") {
+					// TODO convert the lists to dicts
+					const tile_index = tile_names.indexOf(data.tile);
+					tile_owners[tile_index] = data.newowner;
+					
+					console.log(tile_index);
+					console.log(tile_images);
+					
+					var tile_color = countries[data.newowner]["color"];
+					var response = getDataTileColor(tile_images[tile_index], tile_color);
+					const this_tile = document.getElementById(tile_index);
+					this_tile.src = response[1];
+				}
+				else if (data.update_type == "move") { 
+					const tile_index = tile_names.indexOf(data.to);
+					units_per_id[data.unit]["location"] = tile_index;
+					var move_unit = document.getElementById(data.unit);
+					move_unit.style.left = `${centers[tile_index][0]}px`;
+					move_unit.style.top = `${centers[tile_index][1]}px`;
 				}
 			});
 		</script>
