@@ -25,6 +25,11 @@
 			"for": "Republicans",
 			"type": "non-combat",
 			"name": "Non-Combat Republicans Turn"
+		},
+		{
+			"for": "",
+			"type": "endturn",
+			"name": "End Turn"
 		}
 	]
 }

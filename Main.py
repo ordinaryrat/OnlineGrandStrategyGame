@@ -12,17 +12,22 @@ class Game:
         self.host = host;
         self.players = [];
         self.tiles = [];
+        self.tile_data = {};
         self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
         self.map_type = map_type;
         self.chat = [];
         self.currently_ongoing = False;
+        self.units_data = {};
         self.units = {};
         self.unit_locations = {}; # holds a dictionary of tiles and corresponding units + ids
         self.owners = {};
         self.centers = {};
         self.turn_order = [];
         self.current_turn = 0;
-        
+            
+        self.countries = [];
+        self.country_data = {};
+            
         self.country_players = {}; # keys are player accounts, values are respective countries
         
     def convertToDict(self):
@@ -123,7 +128,7 @@ def uploadProfilePicture():
 def getAccountInfo():
     account = request.cookies.get('account');
     
-    connection = getDatabase()
+    connection = getDatabase();
     cur = connection.cursor()
     
     res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{account}\"");
@@ -280,11 +285,16 @@ def startGame():
     with open(f"static/games/{folder}/map.txt") as positions_file:
         data = literal_eval(positions_file.read());
         tiles = data["tiles"];
+        tile_values = data["tile_values"];
         positions = data["positions"];
         map_size = data["map_size"];
         centers = data["centers"];
         background_color = data["background_color"];
-        
+    
+    tile_data = {};
+    for tile in range(len(tiles)):
+        tile_data[tiles[tile]] = {"value": tile_values[tile]};
+    
     with open(f"static/games/{folder}/init.txt") as init_file:
         data = literal_eval(init_file.read());
         owners = data["owners"];
@@ -293,10 +303,18 @@ def startGame():
     
     with open(f"static/games/{folder}/countries.txt") as countries_file:
         data = literal_eval(countries_file.read());
-        countries = data["countries"];
-        
+        countries = list(data["countries"].keys());
+        country_data = data["countries"];
+    
+    units_data = {};
+    
+    with open(f"static/games/{folder}/units.txt") as units_file:
+        data = literal_eval(units_file.read());
+        units_data = data["Unit Data"];
+    
     units_per_tile = {};
     units_per_id = {};
+    
     for tile in tiles:
         units_per_tile[tile] = [];
     for i, unit in enumerate(units):
@@ -310,28 +328,37 @@ def startGame():
     
     # TODO Temporary (just setitng the players in order)
     players_and_countries = {};
-    for index, country in enumerate(countries.keys()):
+    for index, country in enumerate(countries):
         if index >= len(game.players):
             break;
         players_and_countries[game.players[index]] = country;
     
     game.units = units_per_id;
+    game.units_template_data = units_data;
     game.unit_locations = units_per_tile;
     game.owners = owners;
     game.tiles = tiles;
+    game.tile_data = tile_data;
+    game.countries = countries;
+    game.country_data = country_data;
+    
     data_dict = {
+        "name": game.name,
         "game_id": game.game_id,
         "tiles": tiles,
+        "tile_data": tile_data,
         "folder": folder,
         "map_size": map_size,
         "positions": positions,
         "centers": centers,
         "owners": owners,
         "units": units,
+        "units_template_data": units_data,
         "units_per_id": units_per_id,
         "units_per_tile": units_per_tile,
         "background_color": background_color,
         "countries": countries,
+        "country_data": country_data,
         "players_and_countries": players_and_countries,
         "current_turn": game.turn_order[game.current_turn]
     };

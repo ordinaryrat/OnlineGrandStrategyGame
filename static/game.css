@@ -9,6 +9,9 @@
 	bottom: 50px;
 	overflow: scroll;
 }
+.whitetext {
+	color: #FFFFFF;
+}
 .rightbar {
     background-color: #222222;
 	
@@ -28,14 +31,57 @@
     background-color: #222222;
 	
 	border: 1px;
-	height: 40px;
+	height: 30px;
 	
 	position: absolute;
 	left: 5px;
+	right: 85px;
+	bottom: 5px;
+	
+	text-align: flex;
+	display: flex;
+	justify-content: flex;
+	align-items: center;
+	
+	
+	padding: 5px;
+}
+.flagsection {
+    background-color: #222222;
+	
+	border: 1px;
+	height: 40px;
+	
+	position: absolute;
+	width: 70px;
 	right: 10px;
 	bottom: 5px;
+	
+	text-align: center;
+	display: flex;
+	justify-content: center;
+	align-items: center;
 }
-
+.tilevaluediv {
+	text-align: flex;
+	
+	display: flex;
+	
+	justify-content: flex;
+	align-items: center;
+	padding-left: 50px;
+}
+.regvaluediv {
+	text-align: flex;
+	
+	display: flex;
+	
+	justify-content: flex;
+	align-items: center;
+}
+.horizontalcontainer {
+	justify-content: flex;
+}
 .minimap {
 	background-color: #FFFFFF;
 	position: relative;
@@ -65,4 +111,14 @@
 	left: 10px;
 	bottom: 10px;
 	position: relative;
+}
+.gamecanvasclass {
+	border: 1px;
+	max-width: 75%;
+	width: 75%;
+	left: 5px;
+	top: 65px;
+	bottom: 50px;
+	position: absolute;
+	pointer-events: none;
 }

@@ -28,6 +28,9 @@ function refreshTurnSection() {
 			end_section_turn_button.remove();
 		}
 	}
+	flag_section.innerHTML = "";
+	const this_flag = country_flag_images[current_turn["for"]].cloneNode(true);
+	flag_section.appendChild(this_flag);
 }
 
 async function loadGame(game_id) {
@@ -42,9 +45,12 @@ async function loadGame(game_id) {
 	});
 	// console.log(response);
 	var data = await response.json();
+	document.title = data.name + " - AAOnline";
+	
+	game_folder = data.folder;
 	
 	map_size = data.map_size;
-	// data.folder --> folder where game info is held
+	// game_folder --> folder where game info is held
 	// data.positions --> list containing positions of each tile
 	// We might (will) need tile names
 	
@@ -55,11 +61,20 @@ async function loadGame(game_id) {
 	
 	centers = data.centers;
 	
+	tile_data = data.tile_data;
+	
+	game_canvas.width = game_div.clientWidth;
+	game_canvas.height = game_div.clientHeight;
+	
 	const tile_positions = data.positions;
 	tile_images = new Array(data.positions.length);
 	tile_owners = data.owners;
 	countries = data.countries;
+	country_data = data.country_data;
 	players_countries = data.players_and_countries;
+	units_template_data = data.units_template_data;
+	
+	countries.forEach(loadFlagImage);
 	
 	tile_names = data.tiles;
 	
@@ -68,7 +83,7 @@ async function loadGame(game_id) {
 		const [x, y] = tile_positions[i];
 		
 		const tile_owner = tile_owners[i];
-		const tile_color = countries[tile_owner]["color"];
+		const tile_color = country_data[tile_owner]["color"];
 		const id = i;
 		
 		this_tile.onload = function() {
@@ -88,11 +103,11 @@ async function loadGame(game_id) {
 			
 			tile_images[id] = tile_data;
 		};
-		this_tile.src = `static/games/${data.folder}/tiles/${i}.png`;
+		this_tile.src = `static/games/${game_folder}/tiles/${i}.png`;
 	}
 	// console.log("here");
 	const relief_image = document.createElement("img");
-	relief_image.src = `static/games/${data.folder}/relief.png`;
+	relief_image.src = `static/games/${game_folder}/relief.png`;
 	relief_image.style.position = "absolute";
 	// relief_image.style.left = "20px";
 	// relief_image.style.top = "80px";
@@ -106,7 +121,7 @@ async function loadGame(game_id) {
 	for (unit in data.units) {
 		unit = data.units[unit];
 		const unit_image = document.createElement("img");
-		unit_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
+		unit_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
 		console.log(unit);
 		if (!(unit.unit_type in unit_images)) {
 			// Might as well get the hovered ones from here as well
@@ -118,7 +133,7 @@ async function loadGame(game_id) {
 				hovered_unit_images[unit.unit_type] = hovered_source;
 			}
 			
-			unit_data_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
+			unit_data_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
 		}
 		
 		
@@ -129,26 +144,184 @@ async function loadGame(game_id) {
 		
 		unit_image.id = unit.id;
 		
+		const template_here = units_template_data[unit.unit_type];
+		
+		units_data[unit.id] = {"movement_points": template_here["Movement"], "hit_points": template_here["HitPoints"]};
+		
+		
 		units_section.appendChild(unit_image);
 		
-		unit_image.addEventListener('mouseenter', (e) => {	
-			if (current_turn["for"] == current_country) {
-				const unit_here = e.currentTarget;
-				if (current_country == units_per_id[unit_here.id]["owner"]) { 
-					unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["type"]];
-				}
-			}
-		});
-		unit_image.addEventListener('mouseleave', (e) => {	
-			const unit_here = e.currentTarget;
-			unit_image.src = `static/games/${data.folder}/units/${unit.owner}/${unit.unit_type}.png`;
-		});
+		// unit_image.addEventListener('mouseenter', (e) => {	
+			// if (current_turn["for"] == current_country) {
+				// const unit_here = e.currentTarget;
+				// if (current_country == units_per_id[unit_here.id]["owner"]) { 
+					// unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["type"]];
+				// }
+			// }
+		// });
+		// unit_image.addEventListener('mouseleave', (e) => {	
+			// const unit_here = e.currentTarget;
+			// unit_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
+		// });
 	}
 
+	game_div.addEventListener('mousemove', (e) => {	
+	
+		const clickX = game_div.scrollLeft + (e.pageX - 5);
+		const clickY = game_div.scrollTop + (e.pageY - 65);
+		
+		if (clickX < 0 || clickY < 0) {
+			return;
+		}
+		var got_click = false;
+		
+		// Should not be clickable on units, if its not your turn
+		if (current_turn["for"] == current_country) {		
+			const units = units_section.children;
+			
+			for (i = 0; i < units.length; i += 1) {
+				const unit_id = units[i].id;
+				const unit_data = units_per_id[unit_id];
+				
+				const unit_image = unit_images[unit_data.type];
+				
+				const unit_x = parseInt(units[i].style.left);
+				const unit_y = parseInt(units[i].style.top);
+				
+				const unhovered_unit_source = `static/games/${game_folder}/units/${units_per_id[unit_id]["owner"]}/${units_per_id[unit_id]["type"]}.png`;
+				
+				if (clickX < unit_x || clickY < unit_y) {
+					if (unit_id != selected_unit) {
+						units[i].src = unhovered_unit_source;
+					}
+					continue;
+				}
+				if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
+					if (unit_id != selected_unit) {
+						units[i].src = unhovered_unit_source;
+					}
+					continue;
+				}
+				
+				const x_pos = clickX - unit_x;
+				const y_pos = clickY - unit_y;
+				
+				if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
+					if (unit_id != selected_unit) {
+						units[i].src = unhovered_unit_source;
+					}
+					if (unit_id != selected_unit) {
+						units[i].src = unhovered_unit_source;
+					}
+					continue;
+				}
+				
+				if (tile_owners[unit_id]) {
+					tile_owners[unit_id] = 0;
+				} else {
+					tile_owners[unit_id] = 1;
+				}
+				console.log(unit_id);
+				got_click = true;
+					
+				if (current_turn["for"] == current_country) {
+					if (current_country == units_per_id[unit_id]["owner"]) { 
+						units[i].src = hovered_unit_images[units_per_id[unit_id]["type"]];
+					}
+				}
+				unit_info_div.style.display = "flex";
+				
+				const unit_type_name = units_per_id[unit_id]["type"];
+				unit_label_text.innerText = unit_type_name;
+				
+				unit_icon_image.innerHTML = "";
+				
+				const unit_image_for_icon = new Image();
+				unit_image_for_icon.src = `static/games/${game_folder}/units/${units_per_id[unit_id]["owner"]}/${unit_type_name}.png`;
+				unit_image_for_icon.width = 45;
+				unit_image_for_icon.width = 27;
+				
+				unit_icon_image.appendChild(unit_image_for_icon);
+				
+				unit_current_owner_text.innerText = units_per_id[unit_id]["owner"];
+				unit_current_owner_flag.innerHTML = "";
+				unit_current_owner_flag.appendChild(country_flag_images[units_per_id[unit_id]["owner"]]);
+				
+				unit_stats_text.innerText = `(${units_template_data[unit_type_name]["Attack"]} ATT, ${units_template_data[unit_type_name]["Defense"]} DEF, ${units_data[unit_id]["hit_points"]}/${units_template_data[unit_type_name]["HitPoints"]} HIT, ${units_data[unit_id]["movement_points"]}/${units_template_data[unit_type_name]["Movement"]} MOV)`;
+				
+				tile_info_div.style.display = "none";
+				break;
+			}
+				
+		}
+		if (got_click) {
+			return;
+		}
+		const tiles = tiles_section.children;
+		
+		var got_any = false;
+		for (i = 0; i < tiles.length; i += 1) {
+			var tile_id = parseInt(tiles[i].id);
+			
+			const tile_image = tile_images[tile_id];
+			
+			const tile_x = parseInt(tiles[i].style.left);
+			const tile_y = parseInt(tiles[i].style.top);
+			
+			if (clickX < tile_x || clickY < tile_y) {
+				continue;
+			}
+			if (clickX > tile_x + tile_image.width || clickY > tile_y + tile_image.height) {
+				continue;
+			}
+			
+			const x_pos = clickX - tile_x;
+			const y_pos = clickY - tile_y;
+			
+			if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0 || 4 * (x_pos + (y_pos * tile_image.width)) + 3 > tile_image.data.length) {
+				continue;
+			}
+			tile_info_div.style.display = "flex";
+
+			tile_hovered_text.innerText = tile_names[tile_id];
+			tile_value_text.innerText = tile_data[tile_names[tile_id]]["value"]
+			tile_current_owner_text.innerText = tile_owners[tile_id];
+			tile_current_owner_flag.innerHTML = "";
+			tile_current_owner_flag.appendChild(country_flag_images[tile_owners[tile_id]]);
+			
+			tile_value_div.style.display = "flex";
+			tile_current_owner_div.style.display = "flex";
+			tile_info_div.style.display = "flex";
+			unit_info_div.style.display = "none";
+			got_any = true;
+			
+			if (selected_unit != -1 && units_per_id[selected_unit]["location"] != tile_id) {
+				const this_scaling = game_canvas.width / game_canvas.clientWidth;
+				ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
+				ctx.beginPath();
+				ctx.moveTo(this_scaling * ((centers[units_per_id[selected_unit]["location"]][0]) - game_div.scrollLeft), this_scaling * ((centers[units_per_id[selected_unit]["location"]][1]) - game_div.scrollTop));
+				ctx.lineTo(this_scaling * (((centers[tile_id][0]) - game_div.scrollLeft)),this_scaling * ((centers[tile_id][1]) - game_div.scrollTop));
+				console.log(`FROM: ${(centers[units_per_id[selected_unit]["location"]][0]) - game_div.scrollLeft}, ${(centers[units_per_id[selected_unit]["location"]][1]) - game_div.scrollTop}, TO: ${((centers[tile_id][0]) - game_div.scrollLeft)}, ${(centers[tile_id][1]) - game_div.scrollTop}`);
+				ctx.lineWidth = 10;
+				ctx.strokeStyle = "red";
+				ctx.stroke();
+			}
+			
+			break;
+		}
+		
+		if (!got_any) {
+			tile_hovered_text.innerText = "None";
+			tile_value_div.style.display = "none";
+			tile_current_owner_div.style.display = "none";
+			tile_info_div.style.display = "flex";
+			unit_info_div.style.display = "none";
+		}
+	});
 	game_div.addEventListener('click', (e) => {	
 		// console.log(game_div.scrollTop);
-		const clickX = game_div.scrollLeft + (e.pageX - 20);
-		const clickY = game_div.scrollTop + (e.pageY - 80);
+		const clickX = game_div.scrollLeft + (e.pageX - 5);
+		const clickY = game_div.scrollTop + (e.pageY - 65);
 		
 		// console.log(clickX);
 		// console.log(clickY);
@@ -189,7 +362,11 @@ async function loadGame(game_id) {
 				console.log(unit_id);
 				got_click = true;
 				
-				selected_unit = unit_id;
+				if (selected_unit == unit_id) {
+					selected_unit = -1;
+				} else {
+					selected_unit = unit_id;
+				}
 				break;
 			}
 				
@@ -257,6 +434,15 @@ async function loadGame(game_id) {
 	
 	refreshTurnSection();
 }
+
+function loadFlagImage(country) {
+	const new_flag_image = new Image();
+	new_flag_image.src = `static/games/${game_folder}/flags/${country_data[country]["flag"]}`;
+	new_flag_image.width = 45;
+	new_flag_image.height = 27;
+	country_flag_images[country] = new_flag_image;
+}
+
 function initializeMinimap() {
 	// Minimap must have correct dimensions.
 	map_minimap_scale = (right_bar.offsetWidth * 0.75)/Math.max(map_size[0], map_size[1]);

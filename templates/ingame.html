@@ -10,7 +10,7 @@
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
-		<title>Account</title>
+		<title>Ingame</title>
 		<link rel="icon" type="image/x-icon" href="/static/media/favicon.ico">
 	</head>
 	<body>
@@ -18,10 +18,11 @@
 		
 		<br>
 		<div class="container">
-			<div id="gameholder" class="gameholder"> 
+			<div id="gameholder" class="gameholder"> 	
 				<div id="tiles"> </div>
 				<div id="units"> </div>
 			</div>
+			<canvas id="gamecanvas" class="gamecanvasclass"> </canvas>
 			<div id="rightbar" class="rightbar">
 				<div id="minimap" class="minimap">
 					<div id="maplocationbox" class="maplocationbox"></div>
@@ -29,8 +30,33 @@
 				<h2 id="countryplayingtext" class="offleft">
 			</div>
 			<div id="bottombar" class="bottombar">
-				
-			</div>
+				<div id="unitinfodiv" class="horizontalcontainer"> 
+					<div id="uniticonname"  class="regvaluediv"> 
+						<div id="uniticonimage"> </div>
+						<h2 id="unitlabeltext" class="whitetext"> </h2>
+					</div>
+					<div id="unitstatstextdiv"class="tilevaluediv"> 
+						<h3 id="unitstatstext" class="whitetext"> </h2>
+					</div>
+					<div id="unitcurrentowner" class="tilevaluediv"> 	
+						<div id="unitcurrentownerflag"> </div>
+						<h3 id="unitcurrentownertext" class="whitetext"> 0 </h2>
+					</div>
+				</div>
+				<div id="tileinfodiv" class="horizontalcontainer">
+					<h2 class="whitetext" id="tilehoveredtext"> None </h2>
+					<div id="tilevaluediv" class="tilevaluediv"> 
+						<img id="tilevalueimage" src="/static/media/Defaults/ProductionUnitIcon.png">
+						<h3 id="tilevaluetext" class="whitetext"> 0 </h2>
+					</div>
+					<div id="tilecurrentownerdiv" class="tilevaluediv"> 	
+						<div id="tilecurrentownerflag"> </div>
+						<h3 id="tilecurrentownertext" class="whitetext"> 0 </h2>
+					</div>
+				</div>
+			</div> 
+			<div id="flagsection" class="flagsection">
+			</div> 
 		</div>
 		<div id="test"> </div>
 		<br>
@@ -58,19 +84,45 @@
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
 			var units_per_id = [];
 			
-			<!-- var game_drawer = game_canvas.getContext('2d'); -->
+			var tile_data = {};
+			
 			var map_minimap_scale;
 			var scroll_mini_map = false;
 			var map_size;
 			
+			var game_folder;
 			var countries;
 			var players_countries;
 			var current_country;
 			var selected_unit = -1;
 			
+			var country_flag_images = {};
 			var current_turn;
+			var units_data = {}; // stores individual unit info (probably just movement and hitpoints)
+			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
 			
-			const country_playing_text = document.getElementById("countryplayingtext")
+			const country_playing_text = document.getElementById("countryplayingtext");
+			const tile_hovered_text = document.getElementById("tilehoveredtext");
+			const tile_info_div = document.getElementById("tileinfodiv");
+			const tile_value_div = document.getElementById("tilevaluediv");
+			const tile_current_owner_div = document.getElementById("tilecurrentownerdiv");
+			
+			const tile_value_image = document.getElementById("tilevalueimage"); // Marking this in case user's game has a replacement image
+			const tile_value_text = document.getElementById("tilevaluetext");
+			const tile_current_owner_flag = document.getElementById("tilecurrentownerflag");
+			const tile_current_owner_text = document.getElementById("tilecurrentownertext");
+			
+			const unit_info_div = document.getElementById("unitinfodiv");
+			const unit_icon_image = document.getElementById("uniticonimage");
+			const unit_label_text = document.getElementById("unitlabeltext");
+			const unit_stats_text = document.getElementById("unitstatstext");
+			const unit_current_owner_flag = document.getElementById("unitcurrentownerflag");
+			const unit_current_owner_text = document.getElementById("unitcurrentownertext");
+			
+			const flag_section = document.getElementById("flagsection");
+			
+			const game_canvas = document.getElementById("gamecanvas");
+			const ctx = game_canvas.getContext("2d");
 			
 			const socket = io();
 			

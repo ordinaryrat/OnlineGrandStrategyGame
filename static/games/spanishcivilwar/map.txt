@@ -4,7 +4,10 @@
 	"map_size": (1419, 1232),
 	"background_color": "#000000",
 	"tiles": [
-		"La Coruña", "Pontevedra", "Orense", "Lugo", "Huelva", "Caceres", "Badajoz", "Asturias", "Salamanca", "Leon", "Zamora", "Sevilla", "Cadiz", "Avila", "Malaga", "Cordoba", "Toledo", "Valladolid", "Palencia", "Ciudad Real", "Cantabria", "Segovia", "Getafe", "Jaen", "Granada", "Burgos", "Madrid", "Soria", "Guadalajara", "Alava", "Cuenca", "Almeria", "Albacete", "Navarra", "Murcia", "Zaragoza", "Teruel", "Valencia", "Huesca", "Alicante", "Castellon", "Tarragona", "Lleida", "Barcelona", "Girona"
+		"La Coruna", "Pontevedra", "Orense", "Lugo", "Huelva", "Caceres", "Badajoz", "Asturias", "Salamanca", "Leon", "Zamora", "Sevilla", "Cadiz", "Avila", "Malaga", "Cordoba", "Toledo", "Valladolid", "Palencia", "Ciudad Real", "Cantabria", "Segovia", "Getafe", "Jaen", "Granada", "Burgos", "Madrid", "Soria", "Guadalajara", "Alava", "Cuenca", "Almeria", "Albacete", "Navarra", "Murcia", "Zaragoza", "Teruel", "Valencia", "Huesca", "Alicante", "Castellon", "Tarragona", "Lleida", "Barcelona", "Girona"
+	],	
+	"tile_values": [
+		1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 	],
 	"centers": [
 		(186, 186), 

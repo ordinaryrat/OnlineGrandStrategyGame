@@ -1,0 +1,16 @@
+{
+    "Unit Data": {
+        "Militia": {
+            "Attack": 1,
+            "Defense": 1,
+            "HitPoints": 1,
+            "Movement": 1,
+        },
+        "Infantry": {
+            "Attack": 1,
+            "Defense": 2,
+            "HitPoints": 1,
+            "Movement": 1,
+        }
+    }
+}
