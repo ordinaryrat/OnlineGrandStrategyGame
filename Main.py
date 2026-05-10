@@ -25,6 +25,8 @@ class Game:
         self.turn_order = [];
         self.current_turn = 0;
             
+        self.connections = [];
+        
         self.countries = [];
         self.country_data = {};
             
@@ -289,6 +291,7 @@ def startGame():
         positions = data["positions"];
         map_size = data["map_size"];
         centers = data["centers"];
+        connections = data["connections"];
         background_color = data["background_color"];
     
     tile_data = {};
@@ -340,6 +343,7 @@ def startGame():
     game.tiles = tiles;
     game.tile_data = tile_data;
     game.countries = countries;
+    game.connections = connections;
     game.country_data = country_data;
     
     data_dict = {
@@ -351,6 +355,7 @@ def startGame():
         "map_size": map_size,
         "positions": positions,
         "centers": centers,
+        "connections": connections,
         "owners": owners,
         "units": units,
         "units_template_data": units_data,

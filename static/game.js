@@ -60,6 +60,7 @@ async function loadGame(game_id) {
 	game_div.style.backgroundColor = data.background_color;
 	
 	centers = data.centers;
+	connections = data.connections;
 	
 	tile_data = data.tile_data;
 	
@@ -250,6 +251,7 @@ async function loadGame(game_id) {
 				unit_stats_text.innerText = `(${units_template_data[unit_type_name]["Attack"]} ATT, ${units_template_data[unit_type_name]["Defense"]} DEF, ${units_data[unit_id]["hit_points"]}/${units_template_data[unit_type_name]["HitPoints"]} HIT, ${units_data[unit_id]["movement_points"]}/${units_template_data[unit_type_name]["Movement"]} MOV)`;
 				
 				tile_info_div.style.display = "none";
+				tile_move_div.style.display = "none";
 				break;
 			}
 				
@@ -281,31 +283,74 @@ async function loadGame(game_id) {
 			if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0 || 4 * (x_pos + (y_pos * tile_image.width)) + 3 > tile_image.data.length) {
 				continue;
 			}
-			tile_info_div.style.display = "flex";
-
-			tile_hovered_text.innerText = tile_names[tile_id];
-			tile_value_text.innerText = tile_data[tile_names[tile_id]]["value"]
-			tile_current_owner_text.innerText = tile_owners[tile_id];
-			tile_current_owner_flag.innerHTML = "";
-			tile_current_owner_flag.appendChild(country_flag_images[tile_owners[tile_id]]);
 			
-			tile_value_div.style.display = "flex";
-			tile_current_owner_div.style.display = "flex";
-			tile_info_div.style.display = "flex";
-			unit_info_div.style.display = "none";
-			got_any = true;
-			
-			if (selected_unit != -1 && units_per_id[selected_unit]["location"] != tile_id) {
-				const this_scaling = game_canvas.width / game_canvas.clientWidth;
+			if (selected_unit != -1) {
 				ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
-				ctx.beginPath();
-				ctx.moveTo(this_scaling * ((centers[units_per_id[selected_unit]["location"]][0]) - game_div.scrollLeft), this_scaling * ((centers[units_per_id[selected_unit]["location"]][1]) - game_div.scrollTop));
-				ctx.lineTo(this_scaling * (((centers[tile_id][0]) - game_div.scrollLeft)),this_scaling * ((centers[tile_id][1]) - game_div.scrollTop));
-				console.log(`FROM: ${(centers[units_per_id[selected_unit]["location"]][0]) - game_div.scrollLeft}, ${(centers[units_per_id[selected_unit]["location"]][1]) - game_div.scrollTop}, TO: ${((centers[tile_id][0]) - game_div.scrollLeft)}, ${(centers[tile_id][1]) - game_div.scrollTop}`);
-				ctx.lineWidth = 10;
-				ctx.strokeStyle = "red";
-				ctx.stroke();
+				if (units_per_id[selected_unit]["location"] != tile_id) { 
+				
+					const this_scaling = game_canvas.width / game_canvas.clientWidth;
+					const start_x = this_scaling * (centers[units_per_id[selected_unit]["location"]][0] - game_div.scrollLeft);
+					const start_y = this_scaling * (centers[units_per_id[selected_unit]["location"]][1] - game_div.scrollTop);
+
+					const end_x = this_scaling * (centers[tile_id][0] - game_div.scrollLeft);
+					const end_y = this_scaling * (centers[tile_id][1] - game_div.scrollTop);
+					
+					ctx.lineWidth = 5;
+					ctx.strokeStyle = "red";
+					
+					
+					ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
+					ctx.beginPath();
+					ctx.moveTo(start_x, start_y);
+					ctx.lineTo(end_x, end_y);
+					ctx.stroke();
+					
+					// Draw Arrow
+					const theta = Math.atan2(end_y - start_y, end_x - start_x);
+					const edge_length = 10;
+					const x1 = end_x - edge_length * Math.cos(theta - Math.PI / 4);
+					const y1 = end_y - edge_length * Math.sin(theta - Math.PI / 4);
+
+					const x2 = end_x - edge_length * Math.cos(theta + Math.PI / 4);
+					const y2 = end_y - edge_length * Math.sin(theta + Math.PI / 4);
+										
+					ctx.moveTo(end_x, end_y);
+
+					ctx.lineTo(x1, y1);
+					ctx.lineTo(x2, y2);
+
+					ctx.lineTo(end_x, end_y);
+					ctx.closePath();
+					ctx.stroke();
+					ctx.fillStyle = "red";
+					ctx.fill();
+				}
+				
+				tile_move_div.style.display = "flex";
+
+				tile_move_to_text.innerText = "to " + tile_names[tile_id];
+				tile_move_cost_text.innerText = "Movement Cost: " + 0;
+				tile_move_unit_left_text.innerText = "Movement Left: " + 0 + "/" + 0;
+				
+				tile_info_div.style.display = "none";
+				unit_info_div.style.display = "none";
+				
+			} else {
+				tile_info_div.style.display = "flex";
+
+				tile_hovered_text.innerText = tile_names[tile_id];
+				tile_value_text.innerText = tile_data[tile_names[tile_id]]["value"]
+				tile_current_owner_text.innerText = tile_owners[tile_id];
+				tile_current_owner_flag.innerHTML = "";
+				tile_current_owner_flag.appendChild(country_flag_images[tile_owners[tile_id]]);
+				
+				tile_value_div.style.display = "flex";
+				tile_current_owner_div.style.display = "flex";
+				tile_info_div.style.display = "flex";
+				unit_info_div.style.display = "none";
+				tile_move_div.style.display = "none";
 			}
+			got_any = true;
 			
 			break;
 		}
@@ -316,6 +361,7 @@ async function loadGame(game_id) {
 			tile_current_owner_div.style.display = "none";
 			tile_info_div.style.display = "flex";
 			unit_info_div.style.display = "none";
+			tile_move_div.style.display = "none";
 		}
 	});
 	game_div.addEventListener('click', (e) => {	
@@ -364,6 +410,7 @@ async function loadGame(game_id) {
 				
 				if (selected_unit == unit_id) {
 					selected_unit = -1;
+					ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 				} else {
 					selected_unit = unit_id;
 				}

@@ -105,10 +105,11 @@ Bottom bar should also say the amount of movement points left.
 1. Make way of storing movement points ✅
 2. Add mention of unit movement points to bottom bar ✅
 3. When unit is selected, remains highlighted ✅
-4. Add arrow from tile center to mouse position when unit is selected (probably using mousemove event)
+4. Add arrow from tile center to mouse position when unit is selected (probably using mousemove event) ✅
 5. Add way of checking if currently selected tile is valid. 
 6. Movement only allowed if currently selected tile is valid
 7. When unit is selected, bottom bar should display info related to this (for now just movement points after move to tile and movement cost of path)
 
+Need to add path!
 
 I want to be able to have multiple units on a tile, of the same type and not. I can select multiple units at once with shift. The minimum movement points are used.
