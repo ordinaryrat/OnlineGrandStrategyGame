@@ -329,7 +329,7 @@ def startGame():
         units[i]["id"] = unit_id;
     
     
-    # TODO Temporary (just setitng the players in order)
+    # TODO Temporary (just setting the players in order)
     players_and_countries = {};
     for index, country in enumerate(countries):
         if index >= len(game.players):
