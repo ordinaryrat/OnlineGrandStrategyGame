@@ -94,7 +94,11 @@
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
-			var units_per_id = [];
+			
+			var army_images = {}; // contains actual DOC img elements
+			var armies_per_tile = [];
+			var armies_per_id = {};
+			var units_per_id = {};
 			
 			var tile_data = {};
 			
@@ -115,7 +119,6 @@
 			
 			var country_flag_images = {};
 			var current_turn;
-			var units_data = {}; // stores individual unit info (probably just movement and hitpoints)
 			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
 			
 			const country_playing_text = document.getElementById("countryplayingtext");

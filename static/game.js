@@ -172,40 +172,49 @@ async function loadGame(game_id) {
 	game_div.appendChild(relief_image);
 	
 	units_per_id = data.units_per_id;
+	armies_per_id = data.armies_per_id;
+	armies_per_tile = data.armies_per_tile;
 	
-	console.log(data.units);
-	for (unit in data.units) {
-		unit = data.units[unit];
-		const unit_image = document.createElement("img");
-		unit_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
-		console.log(unit);
-		if (!(unit.unit_type in unit_images)) {
+	for (var army_id in armies_per_id) {
+		const army = armies_per_id[army_id];
+		const army_div = document.createElement("div");
+		const army_image = document.createElement("img");
+		const army_unit_count = document.createElement("h5");
+		
+		army_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
+		
+		if (!(army.unit_type in unit_images)) {
 			// Might as well get the hovered ones from here as well
 			const unit_data_image = new Image();
 			
 			unit_data_image.onload = function() {
 				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
-				unit_images[unit.unit_type] = unit_image_data;
-				hovered_unit_images[unit.unit_type] = hovered_source;
+				unit_images[army.unit_type] = unit_image_data;
+				hovered_unit_images[army.unit_type] = hovered_source;
+				army_unit_count.style.position = "absolute";
+				army_unit_count.style.left = `${unit_image_data.width/2}px`;
+				army_unit_count.style.top = `${(unit_image_data.height/2) - 10}px`;
+				
 			}
 			
-			unit_data_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
+			unit_data_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
 		}
 		
+		army_unit_count.style.color = "#FFFFFF";
+		army_unit_count.style.fontWeight = "bold";
+		army_unit_count.innerText = army.unit_ids.length;
 		
-		unit_image.style.left = `${centers[unit.location][0]}px`;
-		unit_image.style.top = `${centers[unit.location][1]}px`;
-		unit_image.style.position = "absolute";
-		unit_image.style.zIndex = "3";
+		army_div.style.left = `${centers[army.location][0]}px`;
+		army_div.style.top = `${centers[army.location][1]}px`;
+		army_div.style.position = "absolute";
+		army_div.style.zIndex = "3";
 		
-		unit_image.id = unit.id;
+		army_div.id = army_id;
 		
-		const template_here = units_template_data[unit.unit_type];
-		
-		units_data[unit.id] = {"movement_points": template_here["Movement"], "hit_points": template_here["HitPoints"]};
-		
-		
-		units_section.appendChild(unit_image);
+		army_images[army_id] = army_image;
+		army_div.appendChild(army_image);
+		army_div.appendChild(army_unit_count);
+		units_section.appendChild(army_div);
 		
 		// unit_image.addEventListener('mouseenter', (e) => {	
 			// if (current_turn["for"] == current_country) {
@@ -238,94 +247,37 @@ async function loadGame(game_id) {
 		
 		// Should not be clickable on units, if its not your turn
 		if (current_turn["for"] == current_country) {		
-			const units = units_section.children;
-			
-			for (i = 0; i < units.length; i += 1) {
-				const unit_id = units[i].id;
-				const unit_data = units_per_id[unit_id];
-				
-				const unit_image = unit_images[unit_data.type];
-				
-				const unit_x = parseInt(units[i].style.left);
-				const unit_y = parseInt(units[i].style.top);
-				
-				if (clickX < unit_x || clickY < unit_y) {
-					continue;
-				}
-				if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
-					continue;
-				}
-				
-				const x_pos = clickX - unit_x;
-				const y_pos = clickY - unit_y;
-				
-				if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
-					continue;
-				}
-				
-				if (tile_owners[unit_id]) {
-					tile_owners[unit_id] = 0;
-				} else {
-					tile_owners[unit_id] = 1;
-				}
-				console.log(unit_id);
+			const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
+			if (mouse_touching_army != -1) {
 				got_click = true;
 				
-				if (selected_unit == unit_id) {
+				if (selected_unit == mouse_touching_army) {
 					selected_unit = -1;
 					ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 				} else {
-					selected_unit = unit_id;
+					selected_unit = mouse_touching_army;
 				}
-				break;
-			}
-				
+			}				
 		}
 		if (got_click) {
 			return;
 		}
-		
-		const tiles = tiles_section.children;
-		
-		for (i = 0; i < tiles.length; i += 1) {
-			const tile_id = parseInt(tiles[i].id);
+		const tile_selected = getCollisionWithTiles(clickX, clickY);
+		if (tile_selected != -1 && selected_unit != -1) {
+			const start_tile = armies_per_id[selected_unit]["location"];
+			const end_tile = tile_selected;
+			const path = aStarSearch(start_tile, end_tile);
 			
-			const tile_image = tile_images[tile_id];
-			
-			const tile_x = parseInt(tiles[i].style.left);
-			const tile_y = parseInt(tiles[i].style.top);
-			
-			if (clickX < tile_x || clickY < tile_y) {
-				continue;
-			}
-			if (clickX > tile_x + tile_image.width || clickY > tile_y + tile_image.height) {
-				continue;
-			}
-			
-			const x_pos = clickX - tile_x;
-			const y_pos = clickY - tile_y;
-			
-			if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0) {
-				continue;
-			}
-			
-			// Selects the tile here!
-			if (selected_unit != -1) { 
-				const start_tile = units_per_id[selected_unit]["location"];
-				const end_tile = tile_id;
-				const path = aStarSearch(start_tile, end_tile);
-				
-				const selected_units_movement_here = units_data[selected_unit]["movement_points"]; // should be min of group instead
-				if (!(selected_units_movement_here < path.length - 1)) {
-					makeMove("move", {"unit": selected_unit, "from": tile_names[units_per_id[selected_unit]["location"]],"to": tile_names[tile_id]});
-					units_data[selected_unit]["movement_points"] -= path.length - 1;
-				}
-			}			
-			
-			break;
+//			const selected_units_movement_here = getArmyLowestMovement(selected_unit); // should be min of group instead
+//			
+//			if (!(selected_units_movement_here < path.length - 1)) {
+//				makeMove("move", {"unit": selected_unit, "from": tile_names[units_per_id[selected_unit]["location"]],"to": tile_names[tile_id]});
+//				units_per_id[selected_unit]["movement_points"] -= path.length - 1;
+//			}
+//			selected_unit = -1;
+//			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
+//			mapRespondToMouse(-1);
 		}
-		
-		
 	});
 	mini_map.onmousedown = function() { scroll_mini_map = true; };
 	
@@ -353,6 +305,79 @@ async function loadGame(game_id) {
 	refreshTurnSection();
 }
 
+function getCollisionWithTiles(clickX, clickY) {
+	const tiles = tiles_section.children;
+	
+	for (i = 0; i < tiles.length; i += 1) {
+		const tile_id = parseInt(tiles[i].id);
+		
+		const tile_image = tile_images[tile_id];
+		
+		const tile_x = parseInt(tiles[i].style.left);
+		const tile_y = parseInt(tiles[i].style.top);
+		
+		if (clickX < tile_x || clickY < tile_y) {
+			continue;
+		}
+		if (clickX > tile_x + tile_image.width || clickY > tile_y + tile_image.height) {
+			continue;
+		}
+		
+		const x_pos = clickX - tile_x;
+		const y_pos = clickY - tile_y;
+		
+		if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0) {
+			continue;
+		}
+		return tile_id;
+	}
+	return -1;
+}
+function getCollisionWithUnits(clickX, clickY) {
+	const armies = units_section.children; // These are all divs.
+	
+	for (i = 0; i < armies.length; i += 1) {
+		const army_id = armies[i].id;
+		const army_data = armies_per_id[army_id];
+		
+		const unit_image = unit_images[army_data.unit_type];
+		
+		const army_x = parseInt(armies[i].style.left);
+		const army_y = parseInt(armies[i].style.top);
+		
+		if (clickX < army_x || clickY < army_y) {
+			continue;
+		}
+		if (clickX > army_x + unit_image.width || clickY > army_y + unit_image.height) {
+			continue;
+		}
+
+		
+		const x_pos = clickX - army_x;
+		const y_pos = clickY - army_y;
+		
+		if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
+			continue;
+		}
+		return army_id;
+	}
+	return -1;
+}
+
+function getArmyLowestMovement(army_id) {
+	if (armies_per_id[army_id]["unit_ids"].length == 0) { // This really should never be the case anyways though
+		return 0;
+	}
+	var min_movement = units_per_id[armies_per_id[army_id]["unit_ids"][0]]["movement_points"];
+	for (var i = 1; i < armies_per_id[selected_unit]["unit_ids"]; i++) {
+		const movement_val = units_per_id[armies_per_id[army_id]["unit_ids"][i]]["movement_points"];
+		if (min_movement > movement_val) {
+			min_movement = movement_val;
+		}
+	}
+	return min_movement;
+}
+
 function mapRespondToMouse(e) {
 	var clickX;
 	var clickY;
@@ -369,127 +394,78 @@ function mapRespondToMouse(e) {
 	if (clickX < 0 || clickY < 0) {
 		return;
 	}
-	var got_click = false;
+	var got_collision = false;
 	
-	// Should not be clickable on units, if its not your turn
-	if (current_turn["for"] == current_country) {		
-		const units = units_section.children;
-		
-		for (i = 0; i < units.length; i += 1) {
-			const unit_id = units[i].id;
-			const unit_data = units_per_id[unit_id];
-			
-			const unit_image = unit_images[unit_data.type];
-			
-			const unit_x = parseInt(units[i].style.left);
-			const unit_y = parseInt(units[i].style.top);
-			
-			const unhovered_unit_source = `static/games/${game_folder}/units/${units_per_id[unit_id]["owner"]}/${units_per_id[unit_id]["type"]}.png`;
-			
-			if (clickX < unit_x || clickY < unit_y) {
-				if (unit_id != selected_unit) {
-					units[i].src = unhovered_unit_source;
-				}
-				continue;
+	const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
+	if (mouse_touching_army != -1) {
+		got_collision = true;
+		console.log(mouse_touching_army);
+		if (current_turn["for"] == current_country) {
+			if (current_country == armies_per_id[mouse_touching_army]["owner"]) { 
+				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["unit_type"]];
 			}
-			if (clickX > unit_x + unit_image.width || clickY > unit_y + unit_image.height) {
-
-				if (unit_id != selected_unit) {
-					units[i].src = unhovered_unit_source;
-				}
-				continue;
-			}
-
-			
-			const x_pos = clickX - unit_x;
-			const y_pos = clickY - unit_y;
-			
-			if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
-				if (unit_id != selected_unit) {
-					units[i].src = unhovered_unit_source;
-				}
-				if (unit_id != selected_unit) {
-					units[i].src = unhovered_unit_source;
-				}
-				continue;
-			}
-			
-			if (tile_owners[unit_id]) {
-
-				tile_owners[unit_id] = 0;
-			} else {
-				tile_owners[unit_id] = 1;
-			}
-			console.log(unit_id);
-			got_click = true;
-				
-			if (current_turn["for"] == current_country) {
-				if (current_country == units_per_id[unit_id]["owner"]) { 
-					units[i].src = hovered_unit_images[units_per_id[unit_id]["type"]];
-				}
-			}
-			unit_info_div.style.display = "flex";
-			
-			const unit_type_name = units_per_id[unit_id]["type"];
-			unit_label_text.innerText = unit_type_name;
-			
-			unit_icon_image.innerHTML = "";
-			
-			const unit_image_for_icon = new Image();
-			unit_image_for_icon.src = `static/games/${game_folder}/units/${units_per_id[unit_id]["owner"]}/${unit_type_name}.png`;
-			unit_image_for_icon.width = 45;
-			unit_image_for_icon.width = 27;
-			
-			unit_icon_image.appendChild(unit_image_for_icon);
-			
-			unit_current_owner_text.innerText = units_per_id[unit_id]["owner"];
-			unit_current_owner_flag.innerHTML = "";
-			unit_current_owner_flag.appendChild(country_flag_images[units_per_id[unit_id]["owner"]]);
-			
-			unit_stats_text.innerText = `(${units_template_data[unit_type_name]["Attack"]} ATT, ${units_template_data[unit_type_name]["Defense"]} DEF, ${units_data[unit_id]["hit_points"]}/${units_template_data[unit_type_name]["HitPoints"]} HIT, ${units_data[unit_id]["movement_points"]}/${units_template_data[unit_type_name]["Movement"]} MOV)`;
-
-			
-			tile_info_div.style.display = "none";
-			tile_move_div.style.display = "none";
-			break;
 		}
-			
+		unit_info_div.style.display = "flex";
+		
+		const unit_type_name = armies_per_id[mouse_touching_army]["unit_type"];
+		unit_label_text.innerText = unit_type_name;
+		
+		unit_icon_image.innerHTML = "";
+		
+		const unit_image_for_icon = new Image();
+		unit_image_for_icon.src = `static/games/${game_folder}/units/${armies_per_id[mouse_touching_army]["owner"]}/${unit_type_name}.png`;
+		unit_image_for_icon.width = 45;
+		unit_image_for_icon.width = 27;
+		
+		unit_icon_image.appendChild(unit_image_for_icon);
+		
+		unit_current_owner_text.innerText = armies_per_id[mouse_touching_army]["owner"];
+		unit_current_owner_flag.innerHTML = "";
+		unit_current_owner_flag.appendChild(country_flag_images[armies_per_id[mouse_touching_army]["owner"]]);
+		
+		unit_stats_text.innerText = `(${units_template_data[unit_type_name]["Attack"]} ATT, ${units_template_data[unit_type_name]["Defense"]} DEF, ${armies_per_id[mouse_touching_army]["hitpoints"]}/${units_template_data[unit_type_name]["HitPoints"]} HIT, ${units_template_data[unit_type_name]["Movement"]} MOV)`;
+		
+		// ${armies_per_id[mouse_touching_army]["movement_points"]}/ 
+		// Movement points are not stored in the army since individual units have that trait. Perhaps average movement points or min movement points. Either way though does not give the full picture and could be misleading.
+
+		
+		tile_info_div.style.display = "none";
+		tile_move_div.style.display = "none";
 	}
-	if (got_click) {
+	const armies = units_section.children;
+	for (var i = 0; i < armies.length; i++) {
+		const army = armies[i];
+		const unhovered_unit_source = `static/games/${game_folder}/units/${armies_per_id[army.id]["owner"]}/${armies_per_id[army.id]["unit_type"]}.png`;
+		
+		if (army.id != selected_unit && army.id != mouse_touching_army && army_images[army.id].src != unhovered_unit_source) {
+			army_images[army.id].src = unhovered_unit_source;
+		}
+	}
+	if (got_collision) {
 		return;
 	}
 	const tiles = tiles_section.children;
 	
 	var got_any = false;
-	for (i = 0; i < tiles.length; i += 1) {
-		var tile_id = parseInt(tiles[i].id);
-		
-		const tile_image = tile_images[tile_id];
-		
-		const tile_x = parseInt(tiles[i].style.left);
-		const tile_y = parseInt(tiles[i].style.top);
-		
-		if (clickX < tile_x || clickY < tile_y) {
-
-			continue;
-		}
-		if (clickX > tile_x + tile_image.width || clickY > tile_y + tile_image.height) {
-			continue;
-		}
-		
-		const x_pos = clickX - tile_x;
-		const y_pos = clickY - tile_y;
-		
-		if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0 || 4 * (x_pos + (y_pos * tile_image.width)) + 3 > tile_image.data.length) {
-			continue;
-		}
-		
-		if (selected_unit != -1 && units_per_id[selected_unit]["location"] != tile_id) {
+	const tile_id = getCollisionWithTiles(clickX, clickY);
+	if (tile_id != -1) {
+		if (selected_unit != -1 && armies_per_id[selected_unit]["location"] != tile_id) {
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
-			const start_tile = units_per_id[selected_unit]["location"];
+			const start_tile = armies_per_id[selected_unit]["location"];
 			const end_tile = tile_id;
 			
 			const path = aStarSearch(start_tile, end_tile);
+			
+			var error_in_path = false;
+			tile_move_possible_error.style.display = "none";
+			
+			const selected_units_movement_here = getArmyLowestMovement(selected_unit);
+			
+			if (selected_units_movement_here < path.length - 1) {
+				tile_move_possible_error.innerText = "Error: Not enough movement points!";
+				tile_move_possible_error.style.display = "flex";
+				error_in_path = true;
+			}
 			
 			if (path.length != 0) {
 				for (var i = 0; i < path.length - 1; i++) {
@@ -508,26 +484,49 @@ function mapRespondToMouse(e) {
 					ctx.moveTo(start_x, start_y);
 					ctx.lineTo(end_x, end_y);
 					ctx.stroke();
+					if (i == path.length - 2) {
+						const theta = Math.atan2(end_y - start_y, end_x - start_x);
 					
-					// Draw Arrow
-					const theta = Math.atan2(end_y - start_y, end_x - start_x);
-					const edge_length = 10;
-					const x1 = end_x - edge_length * Math.cos(theta - Math.PI / 4);
-					const y1 = end_y - edge_length * Math.sin(theta - Math.PI / 4);
+						const edge_length = 10;
+						const x1 = end_x - edge_length * Math.cos(theta - Math.PI / 4);
+						const y1 = end_y - edge_length * Math.sin(theta - Math.PI / 4);
 
-					const x2 = end_x - edge_length * Math.cos(theta + Math.PI / 4);
-					const y2 = end_y - edge_length * Math.sin(theta + Math.PI / 4);
+						const x2 = end_x - edge_length * Math.cos(theta + Math.PI / 4);
+						const y2 = end_y - edge_length * Math.sin(theta + Math.PI / 4);
+									
+						ctx.moveTo(end_x, end_y);
+
+						if (error_in_path ) {
+						
+							const x3 = end_x - edge_length * Math.cos(theta - Math.PI * 3/4);
+							const y3 = end_y - edge_length * Math.sin(theta - Math.PI * 3/4);
+
+							const x4 = end_x - edge_length * Math.cos(theta + Math.PI * 3/4);
+							const y4 = end_y - edge_length * Math.sin(theta + Math.PI * 3/4);
+							
+							ctx.lineTo(x1, y1);
+							ctx.moveTo(end_x, end_y);
+							ctx.lineTo(x2, y2);
+							ctx.moveTo(end_x, end_y);
+							ctx.lineTo(x3, y3);
+							ctx.moveTo(end_x, end_y);
+							ctx.lineTo(x4, y4);
+							ctx.closePath();
+							ctx.stroke();
+							ctx.fillStyle = "red";
 										
-					ctx.moveTo(end_x, end_y);
+						} else {
+							// Draw Arrow		
+							ctx.lineTo(x1, y1);
+							ctx.lineTo(x2, y2);
+							ctx.lineTo(end_x, end_y);
 
-					ctx.lineTo(x1, y1);
-					ctx.lineTo(x2, y2);
-
-					ctx.lineTo(end_x, end_y);
-					ctx.closePath();
-					ctx.stroke();
-					ctx.fillStyle = "red";
-					ctx.fill();
+							ctx.closePath();
+							ctx.stroke();
+							ctx.fillStyle = "red";
+							ctx.fill();
+						}
+					}
 				}
 			}
 					
@@ -536,17 +535,11 @@ function mapRespondToMouse(e) {
 			tile_move_to_text.innerText = "to " + tile_names[tile_id];
 			tile_move_cost_text.innerText = "Movement Cost: " + (path.length - 1);
 			
-			const selected_units_movement_here = units_data[selected_unit]["movement_points"];
 			tile_move_unit_left_text.innerText = "Movement Left: " + (selected_units_movement_here - (path.length - 1)) + "/" + 1; // will need to be adjusted when we do multiple units
 			
 			tile_info_div.style.display = "none";
 			unit_info_div.style.display = "none";
 			
-			tile_move_possible_error.style.display = "none";
-			if (selected_units_movement_here < path.length - 1) {
-				tile_move_possible_error.innerText = "Error: Not enough movement points!";
-				tile_move_possible_error.style.display = "flex";
-			}
 			
 		} else {
 			if (selected_unit != -1) {
@@ -568,8 +561,6 @@ function mapRespondToMouse(e) {
 			tile_move_div.style.display = "none";
 		}
 		got_any = true;
-		
-		break;
 	}
 	
 	if (!got_any) {
