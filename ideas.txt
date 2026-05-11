@@ -113,7 +113,13 @@ Bottom bar should also say the amount of movement points left.
 We need to add path finding. We will use a-star. 
 Heuristic is actual distance between start and end tiles. When a tile is chosen, the distance from start to that tile is added to the heuristic. ✅ (5/10)
 
+When unit is clicked to make an invalid move or to make a move its deselected.
 
 I want to be able to have multiple units on a tile, of the same type and not. I can select multiple units at once with shift. The minimum movement points are used.
+
+1. Allow multiple units of one type on a tile.
+2. Allow multiple types of units on a tile.
+3. Allow selection of multiple units.
+4. Allow movement of multiple units.
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
