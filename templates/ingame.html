@@ -62,6 +62,9 @@
 					<div id="tilemovementcostdisplay2" class="tilevaluediv"> 
 						<h3 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
 					</div>
+					<div id="tilemovementcostdisplay3" class="tilevaluediv"> 
+						<h3 id="thismovepossibleerror" style="color: #FF0000;"></h3>
+					</div>
 				</div>
 			</div> 
 			<div id="flagsection" class="flagsection">
@@ -107,6 +110,9 @@
 			var current_country;
 			var selected_unit = -1;
 			
+			var current_mouse_x;
+			var current_mouse_y;
+			
 			var country_flag_images = {};
 			var current_turn;
 			var units_data = {}; // stores individual unit info (probably just movement and hitpoints)
@@ -134,6 +140,7 @@
 			const tile_move_to_text = document.getElementById("tilemovetotext");
 			const tile_move_cost_text = document.getElementById("tilemovecosttext");
 			const tile_move_unit_left_text = document.getElementById("tilemoveunitlefttext");
+			const tile_move_possible_error = document.getElementById("thismovepossibleerror");
 			
 			const flag_section = document.getElementById("flagsection");
 			

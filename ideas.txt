@@ -102,14 +102,18 @@ BACKLOG:
 I want to be able to select a unit. It remains highlighted. There is an arrow from the tiles original position. The unit is carried with the mouse pointer. When over a tile it says whether this move is valid or not on the bottom with an indication on the arrow.
 Bottom bar should also say the amount of movement points left.
 
-1. Make way of storing movement points ✅
-2. Add mention of unit movement points to bottom bar ✅
-3. When unit is selected, remains highlighted ✅
-4. Add arrow from tile center to mouse position when unit is selected (probably using mousemove event) ✅
-5. Add way of checking if currently selected tile is valid. 
-6. Movement only allowed if currently selected tile is valid
-7. When unit is selected, bottom bar should display info related to this (for now just movement points after move to tile and movement cost of path)
+1. Make way of storing movement points ✅ (5/08)
+2. Add mention of unit movement points to bottom bar ✅ (5/08)
+3. When unit is selected, remains highlighted ✅ (5/08)
+4. Add arrow from tile center to mouse position when unit is selected (probably using mousemove event) ✅ (5/09)
+5. Add way of checking if currently selected tile is valid. ✅ (5/10)
+6. Movement only allowed if currently selected tile is valid. ✅ (5/10)
+7. When unit is selected, bottom bar should display info related to this (for now just movement points after move to tile and movement cost of path) ✅ (5/10)
 
-Need to add path!
+We need to add path finding. We will use a-star. 
+Heuristic is actual distance between start and end tiles. When a tile is chosen, the distance from start to that tile is added to the heuristic. ✅ (5/10)
+
 
 I want to be able to have multiple units on a tile, of the same type and not. I can select multiple units at once with shift. The minimum movement points are used.
+
+I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
