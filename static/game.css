@@ -122,3 +122,11 @@
 	position: absolute;
 	pointer-events: none;
 }
+.tilecontainerdiv  {
+	text-align: center;
+	
+	display: flex;
+	
+	justify-content: center;
+	align-items: center;
+}

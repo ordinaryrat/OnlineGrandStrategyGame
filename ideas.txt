@@ -18,6 +18,8 @@ Main menu Page -->	Description/about/images
 !!! Admin mode (managing users) !!!
 Perhaps max users on website (like idk 30 or something)
 
+ranked mode?
+
 onunload
 
 
@@ -126,14 +128,15 @@ I want to be able to have multiple units on a tile, of the same type and not. Sh
 6. Allow selection of an army (probably just all the unit_ids) ✅ (5/11)
 7. Allow deselection of a unit/unit stack with ctrl. ✅ (5/11)
 
-8. Allow multiple types of units on a tile.
-9. Allow selection of multiple armies.
-10. Shift clicking a tile selects all units on the tile.
-11. Ctrl clicking a tile removes selection of all units on the tile.
+8. Allow multiple types of units on a tile. ✅ (5/12)
+9. Allow selection of multiple armies. ✅ (5/12)
+10. Shift clicking a tile selects all units on the tile. ✅ (5/12)
+11. Ctrl clicking a tile removes selection of all units on the tile. ✅ (5/12)
 
 12. Do movement with unit selection
 13. Joining together armies
-14. Create an interface that is opened up when shift is not clicked upon selecting a tile. (new window)
+
+14. Create an interface that is opened up when shift is not clicked upon clicking a tile. (new window)
 15. Create an interface when a unit from an army is clicked but units in it have different movement points left.
 
 We can create a grouper thing which we can call an army. It has an army_id and contains a list of unit_ids. Even single units on tile have an army. Armies have 1 unit_type which is part of the object. They also allow for only 1 hitpoint value ✅ (5/11)
