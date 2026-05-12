@@ -109,17 +109,39 @@ Bottom bar should also say the amount of movement points left.
 5. Add way of checking if currently selected tile is valid. ✅ (5/10)
 6. Movement only allowed if currently selected tile is valid. ✅ (5/10)
 7. When unit is selected, bottom bar should display info related to this (for now just movement points after move to tile and movement cost of path) ✅ (5/10)
+8. Indication with the arrow of whether or not path is valid. ✅ (5/10)
 
 We need to add path finding. We will use a-star. 
 Heuristic is actual distance between start and end tiles. When a tile is chosen, the distance from start to that tile is added to the heuristic. ✅ (5/10)
 
-When unit is clicked to make an invalid move or to make a move its deselected.
+When unit is clicked to make an invalid move or to make a move it's deselected.
 
-I want to be able to have multiple units on a tile, of the same type and not. I can select multiple units at once with shift. The minimum movement points are used.
+I want to be able to have multiple units on a tile, of the same type and not. Shift grabs an entire stack and adds to selection. Ctrl remove this unit from the current section and by doing ctrl+shift we can remove this entire stack into selection. Shift+click on a tile results in all friendly units on that tile being selected. The minimum movement points are used. If a tile is clicked upon without shift, a interface appears that allows to select a quantity of each unit to select. When clicking on a unit stack to select a unit, if there is a difference between units in this stack in terms of movement, they should be differentiated on some interface. 
 
-1. Allow multiple units of one type on a tile.
-2. Allow multiple types of units on a tile.
-3. Allow selection of multiple units.
-4. Allow movement of multiple units.
+1. Allow multiple units of one type on a tile. ✅ (5/11)
+2. Make unit selected into a list ✅ (5/11)
+3. Add way of seeing what is selected (on bottom panel) ✅ (5/11)
+4. Add semi-transparent unit following mouse showing current selection.
+5. Allow selection of a singular unit. ✅ (5/11)
+6. Allow selection of an army (probably just all the unit_ids) ✅ (5/11)
+7. Allow deselection of a unit/unit stack with ctrl. ✅ (5/11)
+
+8. Allow multiple types of units on a tile.
+9. Allow selection of multiple armies.
+10. Shift clicking a tile selects all units on the tile.
+11. Ctrl clicking a tile removes selection of all units on the tile.
+
+12. Do movement with unit selection
+13. Joining together armies
+14. Create an interface that is opened up when shift is not clicked upon selecting a tile. (new window)
+15. Create an interface when a unit from an army is clicked but units in it have different movement points left.
+
+We can create a grouper thing which we can call an army. It has an army_id and contains a list of unit_ids. Even single units on tile have an army. Armies have 1 unit_type which is part of the object. They also allow for only 1 hitpoint value ✅ (5/11)
+Armies contain: location, owner, type, hitpoints, unit_ids 
+
+
+I want to make it so that moving onto a tile captures it if undefended. If it is defended, a battle starts with a gradient effect on the tile between the colors of the two countries. (possibly just use the color of attacker with a transparent gradient).
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
+
+The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).

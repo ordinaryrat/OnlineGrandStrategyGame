@@ -315,19 +315,41 @@ def startGame():
         data = literal_eval(units_file.read());
         units_data = data["Unit Data"];
     
-    units_per_tile = {};
+    armies_per_tile = [];
+    armies_per_id = {};
     units_per_id = {};
     
-    for tile in tiles:
-        units_per_tile[tile] = [];
+    for _ in tiles:
+        armies_per_tile.append([]);
     for i, unit in enumerate(units):
-        unit_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
-        unit_dict = {"id": unit_id, "location": unit["location"], "owner": unit["owner"], "type": unit["unit_type"], "quantity": unit["quantity"]};
-
-        units_per_tile[tiles[unit["location"]]].append(unit_id);
-        units_per_id[unit_id] = unit_dict;
-        units[i]["id"] = unit_id;
-    
+        if "hitpoints" in unit:
+            hitpoints = unit["hitpoints"];
+        else:
+            hitpoints = units_data[unit["unit_type"]]["HitPoints"];
+        if "Movement" in unit:
+            movement_points = unit["Movement"];
+        else:
+            movement_points = units_data[unit["unit_type"]]["Movement"];
+        
+        unit_ids = [];
+        for _ in range(unit["quantity"]):
+            unit_ids.append(str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)));
+        
+        found_army = False;
+        for army in armies_per_tile[unit["location"]]:
+            if armies_per_id[army]["owner"] == unit["owner"] and armies_per_id[army]["unit_type"] == unit["unit_type"] and armies_per_id[army]["hitpoints"] == hitpoints:
+                armies_per_id[army]["unit_ids"].extend(unit_ids);
+                found_army = army;
+        if not found_army:
+            army_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));    
+            # Army needs to have location, owner, type, hitpoints, unit_ids
+            armies_per_id[army_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "unit_ids": unit_ids};
+            armies_per_tile[unit["location"]].append(army_id);
+            found_army = army_id;
+            
+        for unit_id in unit_ids:        
+            units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
+        
     
     # TODO Temporary (just setting the players in order)
     players_and_countries = {};
@@ -336,9 +358,10 @@ def startGame():
             break;
         players_and_countries[game.players[index]] = country;
     
+    game.armies = armies_per_id;
+    game.army_locations = armies_per_tile;
     game.units = units_per_id;
     game.units_template_data = units_data;
-    game.unit_locations = units_per_tile;
     game.owners = owners;
     game.tiles = tiles;
     game.tile_data = tile_data;
@@ -360,7 +383,8 @@ def startGame():
         "units": units,
         "units_template_data": units_data,
         "units_per_id": units_per_id,
-        "units_per_tile": units_per_tile,
+        "armies_per_id": armies_per_id,
+        "armies_per_tile": armies_per_tile,
         "background_color": background_color,
         "countries": countries,
         "country_data": country_data,

@@ -7,7 +7,15 @@
 			"owner": "Nationalists",
 			"location": 3,
 			"unit_type": "Infantry",
-			"quantity": 1,
+			"quantity": 3,
+			"hitpoints": 1
+		},
+		{
+			"owner": "Nationalists",
+			"location": 2,
+			"unit_type": "Infantry",
+			"quantity": 2,
+			"hitpoints": 1
 		}
 	],
 	"turnorder": [

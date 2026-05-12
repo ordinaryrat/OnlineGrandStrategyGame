@@ -55,6 +55,7 @@
 					</div>
 				</div>
 				<div id="tilemovediv" class="horizontalcontainer">
+				    <div id="unitsmovingdiv" style="justify-content: flex; align-items: center; display: flex;"></div>
 					<h2 class="whitetext" id="tilemovetotext"> None </h2>
 					<div id="tilemovementcostdisplay1" class="tilevaluediv"> 
 						<h3 id="tilemovecosttext" class="whitetext"> 0 </h3>
@@ -94,7 +95,11 @@
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
-			var units_per_id = [];
+			
+			var army_images = {}; // contains actual DOC img elements
+			var armies_per_tile = [];
+			var armies_per_id = {};
+			var units_per_id = {};
 			
 			var tile_data = {};
 			
@@ -108,14 +113,13 @@
 			var countries;
 			var players_countries;
 			var current_country;
-			var selected_unit = -1;
+			var selected_units = [];
 			
 			var current_mouse_x;
 			var current_mouse_y;
 			
 			var country_flag_images = {};
 			var current_turn;
-			var units_data = {}; // stores individual unit info (probably just movement and hitpoints)
 			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
 			
 			const country_playing_text = document.getElementById("countryplayingtext");
@@ -137,6 +141,7 @@
 			const unit_current_owner_flag = document.getElementById("unitcurrentownerflag");
 			const unit_current_owner_text = document.getElementById("unitcurrentownertext");
 			
+			const units_moving_images_div = document.getElementById("unitsmovingdiv");
 			const tile_move_to_text = document.getElementById("tilemovetotext");
 			const tile_move_cost_text = document.getElementById("tilemovecosttext");
 			const tile_move_unit_left_text = document.getElementById("tilemoveunitlefttext");
@@ -146,6 +151,8 @@
 			
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");
+			
+			var pressedKeys = {};
 			
 			const socket = io();
 			
