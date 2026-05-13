@@ -22,6 +22,8 @@
 				<div id="tiles"> </div>
 				<div id="units"> </div>
 			</div>
+			<div id="selectedunitsdiv" class="tilecontainerdiv" style="position: absolute; opacity: 1;">
+			</div>
 			<canvas id="gamecanvas" class="gamecanvasclass"> </canvas>
 			<div id="rightbar" class="rightbar">
 				<div id="minimap" class="minimap">
@@ -71,7 +73,6 @@
 			<div id="flagsection" class="flagsection">
 			</div> 
 		</div>
-		<div id="test"> </div>
 		<br>
 		<div id="footerplaceholder"> </div>
 		<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
@@ -95,7 +96,8 @@
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
-			
+			var tile_unit_container_divs = {};
+			var army_divs = {}; // contains actual DOC div elements
 			var army_images = {}; // contains actual DOC img elements
 			var armies_per_tile = [];
 			var armies_per_id = {};
@@ -148,6 +150,8 @@
 			const tile_move_possible_error = document.getElementById("thismovepossibleerror");
 			
 			const flag_section = document.getElementById("flagsection");
+			
+			const selected_units_div = document.getElementById("selectedunitsdiv");
 			
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");

@@ -348,7 +348,7 @@ def startGame():
             found_army = army_id;
             
         for unit_id in unit_ids:        
-            units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
+            units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
         
     
     # TODO Temporary (just setting the players in order)
