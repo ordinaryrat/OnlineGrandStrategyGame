@@ -165,6 +165,7 @@
 			window.onresize = function() { initializeMinimap() };
 			window.onmouseup = function() { scroll_mini_map = false; };
 			
+			// commands can be made here
 			socket.on("game_update", (data) => {
 				if (data.game != game_id) {
 					return;

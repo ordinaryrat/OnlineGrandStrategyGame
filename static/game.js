@@ -479,16 +479,73 @@ async function loadGame(game_id) {
 			const end_tile = tile_selected;
 			const path = aStarSearch(start_tile, end_tile);
 			
-//			const selected_units_movement_here = getArmyLowestMovement(selected_units); // should be min of group instead
-//			
-//			if (!(selected_units_movement_here < path.length - 1)) {
+			const selected_units_movement_here = getArmyLowestMovement(selected_units); // should be min of group instead
+
+			if (!(selected_units_movement_here < path.length - 1)) {
 //				makeMove("move", {"unit": selected_units, "from": tile_names[units_per_id[selected_units]["location"]],"to": tile_names[tile_id]});
-//				units_per_id[selected_units]["movement_points"] -= path.length - 1;
-//			}
-	        units_moving_images_div.innerHTML = "";
-	        selected_units_div.innerHTML = "";
-	        
-			addUnitsToArmyDisplay(selected_units); // Once we start working on unit movement this will probably have to change a bit (or maybe not, if just repositioning unit divs)
+				for (var unit_id_this = 0; unit_id_this < selected_units.length; unit_id_this++) {
+					units_per_id[selected_units[unit_id_this]]["movement_points"] -= path.length - 1;
+				}
+				
+				// TODO this probably should all be instead done in the server. Just minimal content is sent in (units_selected and tile_selected besides country, game). However code for creating and moving units should be resued in socket section. Same format but in python honestly
+				var armies_fully_selected = [];
+				var selected_in_army_count = {};
+				for (var selected_unit_id_number = 0; selected_unit_id_number < selected_units.length; selected_unit_id_number++) {
+					const selected_unit_id = selected_units[selected_unit_id_number];
+					const army_here_in = units_per_id[selected_unit_id]["army"];
+					
+					if (!(army_here_in in selected_in_army_count)) {
+						selected_in_army_count[army_here_in] = [selected_unit_id];
+					} else {
+						selected_in_army_count[army_here_in].push(selected_unit_id);
+					}
+					if (armies_per_id[army_here_in]["unit_ids"].length === selected_in_army_count[army_here_in].length) {
+						armies_fully_selected.push(army_here_in);
+					}
+				}
+				for (var army_id_here in selected_in_army_count) {
+					if (armies_fully_selected.indexOf(army_id_here) != -1) { // So army is fully selected
+						// So a node cannot be in two places at once, so by appending it to this new section we are actually all good
+						tile_unit_container_divs[tile_selected].appendChild(army_divs[army_id_here]);
+						for (var unit_in_army_num = 0; unit_in_army_num < selected_in_army_count[army_id_here].length; unit_in_army_num++) {
+							const unit_id_here = selected_in_army_count[army_id_here][unit_in_army_num];
+							units_per_id[unit_id_here]["location"] = tile_selected;
+						}
+						const original_army_location = armies_per_tile[armies_per_id[army_id_here]["location"]];
+						original_army_location.splice(original_army_location.indexOf(army_id_here), 1);
+						armies_per_tile[tile_selected].push(army_id_here);
+					} else {
+						console.log(`tile selected: ${tile_selected}`);
+						// Now we need to just create a new army element and set respective unit army values. Can set unit count to 0. addUnitsToArmyDisplay handles the rest
+						// String of 4 random numbers from 10 to 99
+						const new_army_id = `${Math.floor(Math.random() * 90) + 10}${Math.floor(Math.random() * 90) + 10}${Math.floor(Math.random() * 90) + 10}${Math.floor(Math.random() * 90) + 10}${Math.floor(Math.random() * 90) + 10}`;
+						
+						armies_per_tile[tile_selected].push(new_army_id);
+						armies_per_id[new_army_id] = {"location": tile_selected, "owner": armies_per_id[army_id_here]["owner"], "unit_type": armies_per_id[army_id_here]["unit_type"], "hitpoints": armies_per_id[army_id_here]["hitpoints"], "unit_ids": selected_in_army_count[army_id_here]};
+						
+						for (var unit_in_army_num = 0; unit_in_army_num < selected_in_army_count[army_id_here].length; unit_in_army_num++) {
+							const unit_id_here = selected_in_army_count[army_id_here][unit_in_army_num];
+							units_per_id[unit_id_here]["army"] = new_army_id;
+							units_per_id[unit_id_here]["location"] = tile_selected;
+							armies_per_id[army_id_here]["unit_ids"].splice(armies_per_id[army_id_here]["unit_ids"].indexOf(unit_id_here), 1);
+						}
+						
+						const new_army_div = army_divs[army_id_here].cloneNode(true);
+						new_army_div.id = new_army_id;
+						new_army_div.children[1].innerText = "0";
+						army_images[new_army_id] = new_army_div.children[0];
+						army_divs[new_army_id] = new_army_div;
+						
+						tile_unit_container_divs[tile_selected].appendChild(new_army_div);
+					}
+				}
+				
+				// END OF THIS SECTION
+			}
+			units_moving_images_div.innerHTML = "";
+			selected_units_div.innerHTML = "";
+			
+			addUnitsToArmyDisplay(selected_units); // TODO Once we start working on unit movement this will probably have to change a bit (or maybe not, if just repositioning unit divs)
 			selected_units = [];
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 			mapRespondToMouse(-1);
@@ -625,7 +682,6 @@ function mapRespondToMouse(e) {
 	const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
 	if (mouse_touching_army != -1) {
 		got_collision = true;
-		console.log(mouse_touching_army);
 		if (current_turn["for"] == current_country) {
 			if (current_country == armies_per_id[mouse_touching_army]["owner"]) { 
 				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["unit_type"]];
@@ -667,11 +723,13 @@ function mapRespondToMouse(e) {
 	    var unhovered_unit_source = `static/games/${game_folder}/units/${armies_per_id[army_id]["owner"]}/${armies_per_id[army_id]["unit_type"]}.png`;	
 	    const image_source = army_images[army_id].src;
 	    const image_source_clipped = image_source.substring(image_source.length - (unhovered_unit_source.length), image_source.length);
-		if (selected_armies.indexOf(army_id) === -1 && army_id != mouse_touching_army && army_images[army_id].src != unhovered_unit_source) { // This section may be leadin to slowdowns since .src often adds a bit to the unitimage thing so it constantly refreshes TODO
+		if (selected_armies.indexOf(army_id) === -1 && army_id != mouse_touching_army && image_source_clipped != unhovered_unit_source) { // This section may be leadin to slowdowns since .src often adds a bit to the unitimage thing so it constantly refreshes TODO
 			army_images[army_id].src = unhovered_unit_source;
-		} else if (selected_armies.indexOf(army_id) !== -1 && army_images[army_id].src != hovered_unit_images[armies_per_id[army_id].unit_type]) {
-			army_images[army_id].src = hovered_unit_images[armies_per_id[army_id].unit_type];
-		}
+		} 
+//		else if (selected_armies.indexOf(army_id) !== -1 && army_images[army_id].src != hovered_unit_images[armies_per_id[army_id].unit_type]) {
+//			army_images[army_id].src = hovered_unit_images[armies_per_id[army_id].unit_type];
+//		} 
+		// No longer using this
 	}
 	if (got_collision) {
 		return;
