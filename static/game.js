@@ -91,6 +91,7 @@ function aStarSearch(start_tile, end_tile) {
 function addUnitsToBottomBar(units_to_add) {
 	if (units_to_add.length) {
 		if (selected_units.length && units_per_id[selected_units[0]]["location"] != units_per_id[units_to_add[0]]["location"]) {
+			addUnitsToArmyDisplay(selected_units);
 			selected_units = []; // If units on another tile are selected, we just get them from that tile.
 			units_moving_images_div.innerHTML =  "";
 		}
@@ -154,6 +155,12 @@ function addUnitsToBottomBar(units_to_add) {
 				units_moving_images_div.appendChild(new_unit_move_div);
 				selected_units_div.appendChild(new_units_moving_mouse_tooltip_div);
 			}	
+			const army_size_value = parseInt(army_divs[units_per_id[unit_here]["army"]].children[1].innerText) - 1;
+			army_divs[units_per_id[unit_here]["army"]].children[1].innerText = army_size_value;
+			
+			if (army_size_value === 0) {
+				army_divs[units_per_id[unit_here]["army"]].style.display = "none";
+			}
 		}
 //		const new_units_moving_mouse_tooltip_div = units_moving_images_div.cloneNode(true);
 //		new_units_moving_mouse_tooltip_div.id = `mousetooltip_${units_per_id[unit_here]["unit_type"]}`;
@@ -164,6 +171,19 @@ function addUnitsToBottomBar(units_to_add) {
 //			new_units_moving_mouse_tooltip_div.children[0].children[0].style.left = `${unit_images[units_per_id[unit_here]["unit_type"]].width/2}px`;
 //			new_units_moving_mouse_tooltip_div.children[0].children[1].style.removeProperty("height");
 //		}
+	}
+}
+
+function addUnitsToArmyDisplay(units_to_add) {
+	for (var this_unit_id = 0; this_unit_id < units_to_add.length; this_unit_id++) {
+		const unit_id = units_to_add[this_unit_id];
+		const unit_army_div = army_divs[units_per_id[unit_id]["army"]];
+		console.log(unit_army_div);
+		if (unit_army_div.style.display === "none") {
+			unit_army_div.style.removeProperty("display");
+		}
+		const army_size_value = parseInt(unit_army_div.children[1].innerText) + 1;
+		unit_army_div.children[1].innerText = army_size_value;
 	}
 }
 
@@ -375,6 +395,7 @@ async function loadGame(game_id) {
 						}
 					}
 					
+					addUnitsToArmyDisplay(next_units_to_remove);
 					if (next_units_to_remove.length && selected_units.length && units_per_id[selected_units[0]]["location"] == armies_per_id[mouse_touching_army]["location"]) {
 						const selected_unit_element = document.getElementById(`bottombar_${armies_per_id[mouse_touching_army]["unit_type"]}_text`);
 						const selected_tooltip_unit_element = document.getElementById(`mousetooltip_${armies_per_id[mouse_touching_army]["unit_type"]}_text`);
@@ -424,6 +445,7 @@ async function loadGame(game_id) {
 		
 		if (pressedKeys["16"]) { // 16 --> SHIFT KEY TODO we will need an interface to pop up to manually select units if shift is not pressed 
 			if (selected_units.length && units_per_id[selected_units[0]].location != tile_selected) {
+				addUnitsToArmyDisplay(selected_units);
 				selected_units = [];
 		        units_moving_images_div.innerHTML = "";
 		        selected_units_div.innerHTML = "";
@@ -446,6 +468,8 @@ async function loadGame(game_id) {
 			if (selected_units.length && units_per_id[selected_units[0]].location === tile_selected) {
 		        units_moving_images_div.innerHTML = "";
 		        selected_units_div.innerHTML = "";
+				addUnitsToArmyDisplay(selected_units);
+				
 				selected_units = []; // Pretty simple since ctrl deselects all units on tile
 				ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);	
 				mapRespondToMouse(-1);			
@@ -463,6 +487,8 @@ async function loadGame(game_id) {
 //			}
 	        units_moving_images_div.innerHTML = "";
 	        selected_units_div.innerHTML = "";
+	        
+			addUnitsToArmyDisplay(selected_units); // Once we start working on unit movement this will probably have to change a bit (or maybe not, if just repositioning unit divs)
 			selected_units = [];
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 			mapRespondToMouse(-1);
@@ -586,6 +612,13 @@ function mapRespondToMouse(e) {
 	
 	if (clickX < 0 || clickY < 0) {
 		return;
+	}
+	if (selected_units.length) {
+		selected_units_div.style.left = `${current_mouse_x}px`;
+		selected_units_div.style.top = `${current_mouse_y}px`;
+		selected_units_div.style.display = "flex";
+	} else {
+		selected_units_div.style.display = "none";
 	}
 	var got_collision = false;
 	
@@ -779,13 +812,6 @@ function mapRespondToMouse(e) {
 		got_any = true;
 	}
 	
-	if (selected_units.length) {
-		selected_units_div.style.left = `${current_mouse_x}px`;
-		selected_units_div.style.top = `${current_mouse_y}px`;
-		selected_units_div.style.display = "flex";
-	} else {
-		selected_units_div.style.display = "none";
-	}
 	if (!got_any) {
 		tile_hovered_text.innerText = "None";
 		tile_value_div.style.display = "none";
