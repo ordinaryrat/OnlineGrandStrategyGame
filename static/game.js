@@ -100,37 +100,70 @@ function addUnitsToBottomBar(units_to_add) {
 			const unit_here = units_to_add[unit_here_i];
 			console.log(units_to_add);
 			const selected_unit_element = document.getElementById(`bottombar_${units_per_id[unit_here]["unit_type"]}_text`);
+			const selected_unit_element_mouse = document.getElementById(`mousetooltip_${units_per_id[unit_here]["unit_type"]}_text`);
 			if (selected_unit_element) {
 				selected_unit_element.innerText = parseInt(selected_unit_element.innerText) + 1;
+				selected_unit_element_mouse.innerText = parseInt(selected_unit_element_mouse.innerText) + 1;
 			} else {
-			units_to_add
 				const new_unit_move_div = document.createElement("div");
+				const new_units_moving_mouse_tooltip_div = document.createElement("div");
 				
-				const new_unit_count_text = document.createElement("h5");
 				const new_unit_image = document.createElement("img");
+				const new_unit_count_text = document.createElement("h5");
+				const new_units_moving_mouse_tooltip_image = document.createElement("img");
+				const new_units_moving_mouse_tooltip_count_text = document.createElement("h5");
+				
+				selected_units_div.classList.add("ignorepointerevents");
+				new_units_moving_mouse_tooltip_div.classList.add("ignorepointerevents");
+				new_units_moving_mouse_tooltip_image.classList.add("ignorepointerevents");
+				new_units_moving_mouse_tooltip_count_text.classList.add("ignorepointerevents");
 				
 				new_unit_move_div.id = `bottombar_${units_per_id[unit_here]["unit_type"]}`;
 				new_unit_count_text.id = `bottombar_${units_per_id[unit_here]["unit_type"]}_text`;
+				new_units_moving_mouse_tooltip_div.id = `mousetooltip_${units_per_id[unit_here]["unit_type"]}`;
+				new_units_moving_mouse_tooltip_count_text.id = `mousetooltip_${units_per_id[unit_here]["unit_type"]}_text`;
 				
 				new_unit_image.src = `static/games/${game_folder}/units/${units_per_id[unit_here]["owner"]}/${units_per_id[unit_here]["unit_type"]}.png`;
+				new_units_moving_mouse_tooltip_image.src = `static/games/${game_folder}/units/${units_per_id[unit_here]["owner"]}/${units_per_id[unit_here]["unit_type"]}.png`;
 				
 				new_unit_image.style.height = "30px";
 				
 				new_unit_move_div.style.position = "relative";
+				new_units_moving_mouse_tooltip_div.style.position = "relative";
 				
 				new_unit_count_text.style.position = "absolute";
 				new_unit_count_text.style.left = "18px";
 				new_unit_count_text.style.top = "-1px";
 				new_unit_count_text.style.color = "#FFFFFF";
 				
+				new_units_moving_mouse_tooltip_count_text.style.position = "absolute";
+				new_units_moving_mouse_tooltip_count_text.style.left = `${unit_images[units_per_id[unit_here]["unit_type"]].width/2}px`;
+				new_units_moving_mouse_tooltip_count_text.style.top = `${(unit_images[units_per_id[unit_here]["unit_type"]].height/2) - 10}px`;
+				new_units_moving_mouse_tooltip_count_text.style.color = "#FFFFFF";
+				
+				// Here put below into this text pos
+				
 				new_unit_count_text.innerText = 1;
+				new_units_moving_mouse_tooltip_count_text.innerText = 1;
 				
 				new_unit_move_div.appendChild(new_unit_count_text);
-				new_unit_move_div.appendChild(new_unit_image);					
+				new_unit_move_div.appendChild(new_unit_image);		
+				new_units_moving_mouse_tooltip_div.appendChild(new_units_moving_mouse_tooltip_count_text);
+				new_units_moving_mouse_tooltip_div.appendChild(new_units_moving_mouse_tooltip_image);						
 				
 				units_moving_images_div.appendChild(new_unit_move_div);
+				selected_units_div.appendChild(new_units_moving_mouse_tooltip_div);
 			}	
 		}
+//		const new_units_moving_mouse_tooltip_div = units_moving_images_div.cloneNode(true);
+//		new_units_moving_mouse_tooltip_div.id = `mousetooltip_${units_per_id[unit_here]["unit_type"]}`;
+//		const div_children_here = new_units_moving_mouse_tooltip_div.children;
+//		for (var unit_here_i = 0; unit_here_i < units_to_add.length; unit_here_i++) {	
+//			new_units_moving_mouse_tooltip_div.children[0].children[0].id = `mousetooltip_${units_per_id[unit_here]["unit_type"]}_text`;
+//			new_units_moving_mouse_tooltip_div.children[0].children[0].style.top = `${(unit_images[units_per_id[unit_here]["unit_type"]].height/2) - 10}px`;
+//			new_units_moving_mouse_tooltip_div.children[0].children[0].style.left = `${unit_images[units_per_id[unit_here]["unit_type"]].width/2}px`;
+//			new_units_moving_mouse_tooltip_div.children[0].children[1].style.removeProperty("height");
+//		}
 	}
 }
 
@@ -314,8 +347,8 @@ async function loadGame(game_id) {
 		const clickX = game_div.scrollLeft + (e.pageX - 5);
 		const clickY = game_div.scrollTop + (e.pageY - 65);
 		
-		// console.log(clickX);
-		// console.log(clickY);
+//		console.log(clickX);
+//		console.log(clickY);
 		var got_click = false;
 		
 		// Should not be clickable on units, if its not your turn
@@ -344,6 +377,7 @@ async function loadGame(game_id) {
 					
 					if (next_units_to_remove.length && selected_units.length && units_per_id[selected_units[0]]["location"] == armies_per_id[mouse_touching_army]["location"]) {
 						const selected_unit_element = document.getElementById(`bottombar_${armies_per_id[mouse_touching_army]["unit_type"]}_text`);
+						const selected_tooltip_unit_element = document.getElementById(`mousetooltip_${armies_per_id[mouse_touching_army]["unit_type"]}_text`);
 						var units_left_here = parseInt(selected_unit_element.innerText);
 						
 						for (var i = 0; i < next_units_to_remove.length; i++) {
@@ -353,9 +387,12 @@ async function loadGame(game_id) {
 							}
 						}
 						selected_unit_element.innerText = units_left_here;
+						selected_tooltip_unit_element.innerText = units_left_here;
 						if (units_left_here == 0) {
 							const selected_unit_div_element = document.getElementById(`bottombar_${armies_per_id[mouse_touching_army]["unit_type"]}`);
 							selected_unit_div_element.remove();
+							const selected_unit_mouse_tooltip_div_element = document.getElementById(`mousetooltip_${armies_per_id[mouse_touching_army]["unit_type"]}`);
+							selected_unit_mouse_tooltip_div_element.remove();
 						}
 					}
 				} else {
@@ -389,6 +426,7 @@ async function loadGame(game_id) {
 			if (selected_units.length && units_per_id[selected_units[0]].location != tile_selected) {
 				selected_units = [];
 		        units_moving_images_div.innerHTML = "";
+		        selected_units_div.innerHTML = "";
 			}
 			var next_units_to_add_from_tile = [];
 			for (var army_id_here = 0; army_id_here < armies_per_tile[tile_selected].length; army_id_here++) {
@@ -407,6 +445,7 @@ async function loadGame(game_id) {
 		} else if (pressedKeys["17"]) { // 17 --> CTRL KEY
 			if (selected_units.length && units_per_id[selected_units[0]].location === tile_selected) {
 		        units_moving_images_div.innerHTML = "";
+		        selected_units_div.innerHTML = "";
 				selected_units = []; // Pretty simple since ctrl deselects all units on tile
 				ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);	
 				mapRespondToMouse(-1);			
@@ -422,7 +461,8 @@ async function loadGame(game_id) {
 //				makeMove("move", {"unit": selected_units, "from": tile_names[units_per_id[selected_units]["location"]],"to": tile_names[tile_id]});
 //				units_per_id[selected_units]["movement_points"] -= path.length - 1;
 //			}
-            units_moving_images_div.innerHTML = "";
+	        units_moving_images_div.innerHTML = "";
+	        selected_units_div.innerHTML = "";
 			selected_units = [];
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 			mapRespondToMouse(-1);
@@ -536,7 +576,7 @@ function mapRespondToMouse(e) {
 	var clickY;
 	if (e === -1) {
 		clickX = game_div.scrollLeft + (current_mouse_x - 5);
-		clickY = game_div.scrollLeft + (current_mouse_y - 65);
+		clickY = game_div.scrollTop + (current_mouse_y - 65);
 	} else {
 		current_mouse_x = e.pageX;
 		current_mouse_y = e.pageY;
@@ -739,6 +779,13 @@ function mapRespondToMouse(e) {
 		got_any = true;
 	}
 	
+	if (selected_units.length) {
+		selected_units_div.style.left = `${current_mouse_x}px`;
+		selected_units_div.style.top = `${current_mouse_y}px`;
+		selected_units_div.style.display = "flex";
+	} else {
+		selected_units_div.style.display = "none";
+	}
 	if (!got_any) {
 		tile_hovered_text.innerText = "None";
 		tile_value_div.style.display = "none";
