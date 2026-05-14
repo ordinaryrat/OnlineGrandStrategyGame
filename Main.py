@@ -36,6 +36,9 @@ class Game:
         self.tile_positions = [];
         self.tile_centers = [];
         self.background_color = [];
+        
+        self.diplomacy = {};
+        self.battles = [];
             
         self.country_players = {}; # keys are player accounts, values are respective countries
         
@@ -310,6 +313,10 @@ def loadGameData():
         owners = data["owners"];
         units = data["units"];
         turn_order = data["turnorder"];
+        diplomacy = data["diplomacy"];
+    
+    for country in diplomacy.keys():
+        diplomacy[country][country] = "ALLY";
     
     with open(f"static/games/{folder}/countries.txt") as countries_file:
         data = literal_eval(countries_file.read());
@@ -357,6 +364,28 @@ def loadGameData():
         for unit_id in unit_ids:        
             units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
     
+    for tile in range(len(armies_per_tile)):
+        for army in armies_per_tile[tile]:
+            # Only need attackers to start battle
+            attackers = [];
+            defenders = [];
+            
+            if diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "WAR":
+                attackers.append(army);
+            elif diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "ALLY":
+                defenders.append(army);
+            
+            if len(attackers) > 0:
+                game.battles.append({
+                    "location": tile,
+                    "attacking_country": armies_per_id[attackers[0]]["owner"], # really no other way to even guess
+                    "defending_country": owners[tile],
+                    "attackers": attackers,
+                    "defenders": defenders
+                });
+                break;
+                
+    
     # TODO Temporary (just setting the players in order)
     players_and_countries = {};
     for index, country in enumerate(countries):
@@ -383,6 +412,8 @@ def loadGameData():
     game.tile_positions = positions;
     game.background_color = background_color;
     
+    game.diplomacy = diplomacy;
+    
 @app.route('/get_init_game_data', methods=['POST'])
 def sendInitGameData():
     data = request.json;
@@ -407,7 +438,9 @@ def sendInitGameData():
         "countries": game.countries,
         "country_data": game.country_data,
         "players_and_countries": game.country_players,
-        "current_turn": game.turn_order[game.current_turn]
+        "current_turn": game.turn_order[game.current_turn],
+        "diplomacy": game.diplomacy,
+        "battles": game.battles
     };
     return data_dict;
 
@@ -593,7 +626,39 @@ def makeMove(data):
                 
                 commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False});
         
-    print(game.armies);
+    attackers = [];
+    defenders = [];
+    for army in game.army_locations[to_tile]:
+        if game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "WAR":
+            attackers.append(army);
+        elif game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "ALLY":
+            defenders.append(army);
+    if len(attackers) > 0 and len(defenders) == 0:
+        new_owner = game.turn_order[game.current_turn]["for"];
+        game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
+        commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
+    elif len(attackers) > 0 and len(defenders) > 0:
+        found_battle = -1;
+        for i, battle in enumerate(game.battles):
+            if battle["location"] == to_tile:
+                found_battle = i;
+                break;
+        if found_battle == -1:
+            # This will cause a battle
+            game.battles.append({
+                "location": to_tile,
+                "attacking_country": game.turn_order[game.current_turn]["for"], # This is who possesses the territory if attackers win
+                "defending_country": game.owners[to_tile], # This is who will fight it on the defense when it is there turn. For things like unit selection it depends on actual army owner.
+                "attackers": attackers, # Note for both of these, these are armies not individual units
+                "defenders": defenders
+            });
+        else:
+            # We only need to add the new attackers because thats the only way someone can enter the battle.
+            game.battles[found_battle]["attackers"].extend(attackers);
+            game.battles[found_battle]["attackers"] = list(set(game.battles[found_battle]["attackers"]));
+        
+        commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[-1]["attacking_country"], "defending_country": game.battles[-1]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
+    
     print(f"Sending back commands: {commands}");
     emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 

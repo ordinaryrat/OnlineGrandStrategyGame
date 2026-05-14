@@ -242,10 +242,12 @@ async function loadGame(game_id) {
 	country_data = data.country_data;
 	players_countries = data.players_and_countries;
 	units_template_data = data.units_template_data;
+	battles = data.battles;
 	
 	countries.forEach(loadFlagImage);
 	
 	tile_names = data.tiles;
+	diplomacy = data.diplomacy;
 	
 	window.onkeyup = function(e) { 
 		pressedKeys[e.keyCode] = false; 
@@ -267,8 +269,8 @@ async function loadGame(game_id) {
 		
 		this_tile.onload = function() {
 			const tile_image = document.createElement("img");
-			var tile_data;
-			[tile_data, tile_image.src] = getDataTileColor(this_tile, tile_color);
+			var tile_data_here;
+			[tile_data_here, tile_image.src] = getDataTileColor(this_tile, tile_color);
 			
 			tile_image.style.left = `${x}px`;
 			tile_image.style.top = `${y}px`;
@@ -290,10 +292,17 @@ async function loadGame(game_id) {
 			tile_image.id = `${id}`;
 			tiles_section.appendChild(tile_image);
 			
-			tile_images[id] = tile_data;
+			tile_imgs[id] = tile_image;
+			tile_images[id] = tile_data_here;
+			
+			for (var battle_id = 0; battle_id < battles.length; battle_id++) {
+				const this_battle = battles[battle_id];
+				if (this_battle["location"] === id) {
+					initiateBattleCosmetics(this_battle["location"], this_battle["attacking_country"], this_battle["defending_country"], direct_data=tile_data_here);
+				}
+			}
 		};
 		this_tile.src = `static/games/${game_folder}/tiles/${i}.png`;
-		
 	    units_section.appendChild(tile_container_div);
 		tile_unit_container_divs[id] = tile_container_div;
 	}
@@ -327,7 +336,12 @@ async function loadGame(game_id) {
 			unit_data_image.onload = function() {
 				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
 				unit_images[army.unit_type] = unit_image_data;
-				hovered_unit_images[army.unit_type] = hovered_source;
+				
+				if (hovered_unit_images[army.owner] === undefined) {
+					hovered_unit_images[army.owner] = {};
+				}
+				hovered_unit_images[army.owner][army.unit_type] = hovered_source;
+				
 				army_unit_count.classList.add("ignorepointerevents");
 				army_unit_count.style.position = "absolute";
 				army_unit_count.style.left = `${unit_image_data.width/2}px`;
@@ -722,7 +736,7 @@ function mapRespondToMouse(e) {
 		got_collision = true;
 		if (current_turn["for"] == current_country) {
 			if (current_country == armies_per_id[mouse_touching_army]["owner"]) { 
-				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["unit_type"]];
+				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["owner"]][armies_per_id[mouse_touching_army]["unit_type"]];
 			}
 		}
 		unit_info_div.style.display = "flex";
@@ -1025,6 +1039,53 @@ function getDataTileColor(image, color, modifier=-1) {
 	temp_drawer.putImageData(canvas_image, 0, 0);
 	
 	return [canvas_image, temp_canvas.toDataURL()];
+}
+
+function createTileGradient(image, color_1, color_2, direct_data=-1) {	
+	// Needs to be run a low amount. Computationally the most expensive operation.
+	var temp_canvas = document.createElement("canvas");
+	var temp_drawer = temp_canvas.getContext("2d");
+	
+	console.log("DOING GRADIENT");
+	var canvas_image;
+	
+	if (direct_data !== -1) {
+		canvas_image = direct_data;
+	} else {
+		if (image instanceof ImageData) {
+			temp_canvas.width = image.width;
+			temp_canvas.height = image.height;
+			canvas_image = image;
+		} else {
+			temp_canvas.width = image.naturalWidth;
+			temp_canvas.height = image.naturalHeight;
+			temp_drawer.drawImage(image, 0, 0);
+			canvas_image = temp_drawer.getImageData(0, 0, temp_canvas.width, temp_canvas.height);
+		}
+	}
+	
+	// console.log(color);
+	// console.log(canvas_image.data);
+	var image_data = canvas_image.data;
+	
+	for (l = 0; l < image_data.length; l+= 4) {
+		if (image_data[l + 3] != 0) {
+//			const top = (l/4) % temp_canvas.height;
+//			const left = Math.floor((l/4)/temp_canvas.height);
+			const pixel_factor_1 = (1 + Math.sin(l/5000))/2;
+			const pixel_factor_2 = 1 - pixel_factor_1;
+			image_data[l] = parseInt(pixel_factor_1 * color_1[0] + pixel_factor_2 * color_2[0]);
+			image_data[l + 1] = parseInt(pixel_factor_1 * color_1[1] + pixel_factor_2 * color_2[1]);
+			image_data[l + 2] = parseInt(pixel_factor_1 * color_1[2] + pixel_factor_2 * color_2[2]);			
+		}
+		// Don't need to worry about transparency for now at least
+	}
+	
+	// console.log(image_data);
+	// console.log(canvas_image);
+	temp_drawer.putImageData(canvas_image, 0, 0);
+	
+	return temp_canvas.toDataURL();
 }
 
 function getPixelAlpha(image, x, y) {

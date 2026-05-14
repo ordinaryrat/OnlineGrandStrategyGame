@@ -97,6 +97,7 @@
 			
 			var tile_owners = [];
 			var tile_images = [];
+			var tile_imgs = []; // Actual div elements
 			
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
@@ -111,6 +112,7 @@
 			var tile_data = {};
 			
 			var connections = {};
+			var battles = []; // not updated live
 			
 			var map_minimap_scale;
 			var scroll_mini_map = false;
@@ -128,6 +130,7 @@
 			var country_flag_images = {};
 			var current_turn;
 			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
+			var diplomacy = {};
 			
 			const country_playing_text = document.getElementById("countryplayingtext");
 			const tile_hovered_text = document.getElementById("tilehoveredtext");
@@ -197,6 +200,14 @@
 						
 						case "CHANGE_UNITS_MOVEMENT":
 							changeUnitsMovement(command["units_to_change"], command["movement_points"]);
+							break;
+						
+						case "CHANGE_TILE_OWNER":
+							changeTileOwner(command["tile"], command["to_owner"]);
+							break;
+						
+						case "INITIATE_BATTLE":
+							initiateBattleCosmetics(command["tile"], command["attacking_country"], command["defending_country"], direct_data=tile_images[command["tile"]]);
 							break;
 					}
 				}
