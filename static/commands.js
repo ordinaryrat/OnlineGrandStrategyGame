@@ -80,19 +80,19 @@ function changeUnitsMovement(units_to_change, movement_points) {
 		units_per_id[unit_id_here]["movement_points"] += movement_points;
 	} 
 }
-function selectPartOfEachArmy(selected_armies_temp, chosen_amounts_temp) {
+function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
 	// So whats going on here, is that because we are closing out of the window, this data will all be lost. So we need to save it in intermediary const.
-	const selected_armies = selected_armies_temp;
+	const selected_unit_groups = selected_unit_groups_temp;
 	const chosen_amounts = chosen_amounts_temp;
 	unit_select_window.close();
 	
 	var next_units_to_add = [];
-	for (var army_unit_id = 0; army_unit_id < selected_armies.length; army_unit_id++) {
-		const army_units = armies_per_id[selected_armies[army_unit_id]]["unit_ids"];
-		var get_amount = chosen_amounts[army_unit_id];
-		for (var i = 0; i < army_units.length; i++) {
-			if (selected_units.indexOf(army_units[i]) === -1 && get_amount > 0) {
-				next_units_to_add.push(army_units[i]);
+	for (var chosen_unit_group_id = 0; chosen_unit_group_id < selected_unit_groups.length; chosen_unit_group_id++) {
+		const unit_group = selected_unit_groups[chosen_unit_group_id];
+		var get_amount = chosen_amounts[chosen_unit_group_id];
+		for (var i = 0; i < unit_group.length; i++) {
+			if (selected_units.indexOf(unit_group[i]) === -1 && get_amount > 0) {
+				next_units_to_add.push(unit_group[i]);
 				get_amount -= 1;
 				if (get_amount === 0) {
 					break;

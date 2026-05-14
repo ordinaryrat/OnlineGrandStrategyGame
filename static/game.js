@@ -490,11 +490,22 @@ async function loadGame(game_id) {
 			const end_tile = tile_selected;
 			const path = aStarSearch(start_tile, end_tile);
 			
-			const selected_units_movement_here = getArmyLowestMovement(selected_units); // should be min of group instead
+			const selected_units_movement_here = getArmyLowestMovement(selected_units);
+			const selected_units_max_movement_here = getArmyMaxMovement(selected_units);
 
 			addUnitsToArmyDisplay(selected_units); 
-			if (start_tile != end_tile && !(selected_units_movement_here < path.length - 1)) {
+			if (start_tile != end_tile && !(selected_units_max_movement_here < path.length - 1)) {
 				// Now that the server is carrying it all, this should be done to set this frontend to the exact same state as the others
+				if (selected_units_movement_here < path.length - 1) {
+					var selected_unit_i = 0;
+					while (selected_unit_i < selected_units.length) {
+						if (units_per_id[selected_units[selected_unit_i]]["movement_points"] < path.length - 1) {
+							selected_units.splice(selected_unit_i, 1);
+						} else {
+							selected_unit_i++;
+						}
+					}
+				}
 				makeMove(selected_units, tile_selected, path.length - 1);
 			}
 			units_moving_images_div.innerHTML = "";
@@ -505,27 +516,55 @@ async function loadGame(game_id) {
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 		} else {
 			// So this is the tile being clicked on and no shift/ctrl or units selected.
-			var selectable_armies = [];
+			var selectable_armies = {};
 			for (var army_on_tile_i = 0; army_on_tile_i < armies_per_tile[tile_selected].length; army_on_tile_i++) {
+				const army_here = armies_per_tile[tile_selected][army_on_tile_i];
+				
 				if (armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"] === players_countries[account]) {
-					selectable_armies.push(armies_per_tile[tile_selected][army_on_tile_i]);
+					const units_in_army = armies_per_id[army_here]["unit_ids"];
+					var movement_levels_in_army = [];
+					
+					selectable_armies[army_here] = {};
+					
+					for (var unit_id_i = 0; unit_id_i < units_in_army.length; unit_id_i++) {
+						const movement_points_here = units_per_id[units_in_army[unit_id_i]]["movement_points"];
+						if (selectable_armies[army_here][movement_points_here] === undefined) {
+							selectable_armies[army_here][movement_points_here] = [];
+						}
+						selectable_armies[army_here][movement_points_here].push(units_in_army[unit_id_i]);
+					} 					
+					
 				}
 			}
-			if (selectable_armies.length) {
+			console.log(selectable_armies);
+			if (Object.keys(selectable_armies).length) {
 				// This is probably the most batshit insane way to do this... but it works
 				var new_window_html = "<p><b>Select Units</b></p>";
-				var send_in_data_function_code = "var armies = []; var amounts = [];";
-				for (var selectable_armies_i = 0; selectable_armies_i < selectable_armies.length; selectable_armies_i++) {
-					const army_here = selectable_armies[selectable_armies_i];
-					new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[army_here]["owner"]}/${armies_per_id[army_here]["unit_type"]}.png"><input type="number" id="${army_here}_amount" name="quantity" value="0" min="0" max="${armies_per_id[army_here]["unit_ids"].length}" onchange=fixToMax()><label>  / ${armies_per_id[army_here]["unit_ids"].length}</label></div><br>`;
-					send_in_data_function_code += `armies.push(${selectable_armies[selectable_armies_i]}); amounts.push(document.getElementById("${army_here}_amount").value);`
+				
+				
+				var send_in_data_function_code = "var unit_groups = []; var amounts = [];";
+				var fix_to_max_function_code = "";
+				
+				for (var selectable_army in selectable_armies) {
+					for (var unit_movement_points in selectable_armies[selectable_army]) {
+					
+						new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[selectable_army]["owner"]}/${armies_per_id[selectable_army]["unit_type"]}.png"><h4>(MOV: ${unit_movement_points})</h4><input type="number" id="${selectable_army}_amount_${unit_movement_points}" name="quantity" value="0" min="0" max="${selectable_armies[selectable_army][unit_movement_points].length}" onchange=fixToMax()><label>  / ${selectable_armies[selectable_army][unit_movement_points].length}</label></div><br>`;
+						const ele = `ele_${selectable_army}_amount_${unit_movement_points}`;
+						fix_to_max_function_code += `const ${ele} = document.getElementById("${selectable_army}_amount_${unit_movement_points}"); value_here = parseInt(${ele}.value); if (value_here > parseInt(${ele}.max)) { ${ele}.value = parseInt(${ele}.max) } else if (value_here < parseInt(${ele}.min)) { ${ele}.value = parseInt(${ele}.min) }`;
+						
+						send_in_data_function_code += `unit_groups.push([]);`
+						for (var unit_id_i = 0; unit_id_i < selectable_armies[selectable_army][unit_movement_points].length; unit_id_i++) {
+							send_in_data_function_code += `unit_groups[unit_groups.length - 1].push(${selectable_armies[selectable_army][unit_movement_points][unit_id_i]});`
+						}
+						send_in_data_function_code += `amounts.push(document.getElementById("${selectable_army}_amount_${unit_movement_points}").value);`
+					}
+					
+					
+
 				}
-				new_window_html += `<button onclick="sendInData();">Confirm</button><script>const rect_here = document.body.getBoundingClientRect(); window.resizeTo(200, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
-				for (var selectable_armies_i = 0; selectable_armies_i < selectable_armies.length; selectable_armies_i++) {
-					const army_here = selectable_armies[selectable_armies_i];
-					new_window_html += `value_here = parseInt(document.getElementById("${army_here}_amount").value); if (value_here > parseInt(document.getElementById("${army_here}_amount").max)) { document.getElementById("${army_here}_amount").value = parseInt(document.getElementById("${army_here}_amount").max) } else if (value_here < parseInt(document.getElementById("${army_here}_amount").min)) { document.getElementById("${army_here}_amount").value = parseInt(document.getElementById("${army_here}_amount").min) }`;
-				}
-				new_window_html += `} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(armies, amounts)}</script>`;
+				
+				new_window_html += `<button onclick="sendInData();">Confirm</button><script>var rect_here = document.body.getBoundingClientRect(); window.resizeTo(400, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
+				new_window_html += `${fix_to_max_function_code}} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(unit_groups, amounts)}</script>`;
 				
 				unit_select_window = window.open("about:blank", "Select Units", `width=200,height=${60 * selectable_armies.length + 40},menubar=no,statusbar=no,left=100,top=100,toolbar=no,titlebar=no,resizable=no,location=no`); 
 				unit_select_window.document.write(new_window_html);
@@ -752,7 +791,7 @@ function mapRespondToMouse(e) {
 			unit_moving_movement_range.style.display = "flex";
 			tile_move_to_text.style.display = "flex";
 			tile_move_cost_text.style.display = "flex";
-			tile_move_unit_left_text.style.display = "flex";
+//			tile_move_unit_left_text.style.display = "flex";
 			
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 			const start_tile = units_per_id[selected_units[0]]["location"];
@@ -760,15 +799,23 @@ function mapRespondToMouse(e) {
 			
 			const path = aStarSearch(start_tile, end_tile);
 			
-			var error_in_path = false;
+			var error_in_path = "none";
 			tile_move_possible_error.style.display = "none";
 			
 			const selected_units_movement_here = getArmyLowestMovement(selected_units);
+			const selected_units_max_movement_here = getArmyMaxMovement(selected_units);
 			
 			if (selected_units_movement_here < path.length - 1) {
-				tile_move_possible_error.innerText = "Error: Not enough movement points!";
+				if (selected_units_max_movement_here >=  path.length - 1) {
+					tile_move_possible_error.innerText = "Warning: Only some selected units can do this!";
+					tile_move_possible_error.style.color = "#FFFF00";
+					error_in_path = "warning";
+				} else {
+					tile_move_possible_error.innerText = "Error: Not enough movement points!";
+					tile_move_possible_error.style.color = "#FF0000";
+					error_in_path = "error";
+				}
 				tile_move_possible_error.style.display = "flex";
-				error_in_path = true;
 			}
 			
 			if (path.length != 0) {
@@ -800,7 +847,7 @@ function mapRespondToMouse(e) {
 									
 						ctx.moveTo(end_x, end_y);
 
-						if (error_in_path ) {
+						if (error_in_path === "error") {
 						
 							const x3 = end_x - edge_length * Math.cos(theta - Math.PI * 3/4);
 							const y3 = end_y - edge_length * Math.sin(theta - Math.PI * 3/4);
@@ -817,8 +864,8 @@ function mapRespondToMouse(e) {
 							ctx.lineTo(x4, y4);
 							ctx.closePath();
 							ctx.stroke();
+							
 							ctx.fillStyle = "red";
-										
 						} else {
 							// Draw Arrow		
 							ctx.lineTo(x1, y1);
@@ -827,7 +874,11 @@ function mapRespondToMouse(e) {
 
 							ctx.closePath();
 							ctx.stroke();
-							ctx.fillStyle = "red";
+							if (error_in_path === "warning") {
+								ctx.fillStyle = "yellow";
+							} else {
+								ctx.fillStyle = "red";
+							}
 							ctx.fill();
 						}
 					}
@@ -839,7 +890,7 @@ function mapRespondToMouse(e) {
 			tile_move_to_text.innerText = "to " + tile_names[tile_id];
 			tile_move_cost_text.innerText = "Movement Cost: " + (path.length - 1);
 			
-			tile_move_unit_left_text.innerText = "Min-Movement Left: " + (selected_units_movement_here - (path.length - 1)) + "/" + 1; // will need to be adjusted when we do multiple units
+//			tile_move_unit_left_text.innerText = "Min-Movement Left: " + (selected_units_movement_here - (path.length - 1)) + "/" + 1; // will need to be adjusted when we do multiple units
 			
 			tile_info_div.style.display = "none";
 			unit_info_div.style.display = "none";
@@ -853,7 +904,7 @@ function mapRespondToMouse(e) {
 				unit_moving_movement_range.style.display = "flex";
 				tile_move_to_text.style.display = "none";
 				tile_move_cost_text.style.display = "none";
-				tile_move_unit_left_text.style.display = "none";
+//				tile_move_unit_left_text.style.display = "none";
 				tile_move_possible_error.style.display = "none";
 				
 				unit_info_div.style.display = "none";
