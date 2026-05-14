@@ -7,6 +7,7 @@
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
+	<script src="{{ url_for('static', filename='commands.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
@@ -58,15 +59,18 @@
 				</div>
 				<div id="tilemovediv" class="horizontalcontainer">
 				    <div id="unitsmovingdiv" style="justify-content: flex; align-items: center; display: flex;"></div>
-					<h2 class="whitetext" id="tilemovetotext"> None </h2>
+					<h3 class="whitetext" id="tilemovetotext"> None </h2>
+					<div id="unitsmovingmovementrangedisplay" class="tilevaluediv"> 
+						<h4 class="whitetext" id="unitsmovingmovementrange"> 0 </h2>
+					</div>
 					<div id="tilemovementcostdisplay1" class="tilevaluediv"> 
-						<h3 id="tilemovecosttext" class="whitetext"> 0 </h3>
+						<h4 id="tilemovecosttext" class="whitetext"> 0 </h3>
 					</div>
 					<div id="tilemovementcostdisplay2" class="tilevaluediv"> 
-						<h3 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
+						<h4 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
 					</div>
 					<div id="tilemovementcostdisplay3" class="tilevaluediv"> 
-						<h3 id="thismovepossibleerror" style="color: #FF0000;"></h3>
+						<h4 id="thismovepossibleerror" style="color: #FF0000;"></h3>
 					</div>
 				</div>
 			</div> 
@@ -143,6 +147,7 @@
 			const unit_current_owner_flag = document.getElementById("unitcurrentownerflag");
 			const unit_current_owner_text = document.getElementById("unitcurrentownertext");
 			
+			const unit_moving_movement_range = document.getElementById("unitsmovingmovementrange");
 			const units_moving_images_div = document.getElementById("unitsmovingdiv");
 			const tile_move_to_text = document.getElementById("tilemovetotext");
 			const tile_move_cost_text = document.getElementById("tilemovecosttext");
@@ -157,6 +162,7 @@
 			const ctx = game_canvas.getContext("2d");
 			
 			var pressedKeys = {};
+			var unit_select_window;
 			
 			const socket = io();
 			
@@ -165,33 +171,33 @@
 			window.onresize = function() { initializeMinimap() };
 			window.onmouseup = function() { scroll_mini_map = false; };
 			
+			// commands can be made here
 			socket.on("game_update", (data) => {
 				if (data.game != game_id) {
 					return;
 				}
-				if (data.update_type == "endmove") { 
-					current_turn = data.new_turn;
-					refreshTurnSection();
-				}
-				else if (data.update_type == "ownerchange") {
-					// TODO convert the lists to dicts
-					const tile_index = tile_names.indexOf(data.tile);
-					tile_owners[tile_index] = data.newowner;
+				const commands = data.commands;
+				
+				for (var com_id = 0; com_id < commands.length; com_id++) {
+					const command = commands[com_id];
 					
-					console.log(tile_index);
-					console.log(tile_images);
-					
-					var tile_color = countries[data.newowner]["color"];
-					var response = getDataTileColor(tile_images[tile_index], tile_color);
-					const this_tile = document.getElementById(tile_index);
-					this_tile.src = response[1];
-				}
-				else if (data.update_type == "move") { 
-					const tile_index = tile_names.indexOf(data.to);
-					units_per_id[data.unit]["location"] = tile_index;
-					var move_unit = document.getElementById(data.unit);
-					move_unit.style.left = `${centers[tile_index][0]}px`;
-					move_unit.style.top = `${centers[tile_index][1]}px`;
+					switch (command["command"]) {
+						case "MOVE_ARMY":
+							moveArmy(command["army_id"], command["to_tile"], command["units_to_move"]);
+							break;
+							
+						case "CREATE_ARMY":
+							createArmy(command["army_id"], command["army_data"]);
+							break;
+						
+						case "UNIT_CHANGE_ARMIES":
+							unitChangeArmies(command["original_army"], command["new_army"], command["units_to_move"], command["destroy_original"]);
+							break;
+						
+						case "CHANGE_UNITS_MOVEMENT":
+							changeUnitsMovement(command["units_to_change"], command["movement_points"]);
+							break;
+					}
 				}
 			});
 		</script>

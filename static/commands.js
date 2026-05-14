@@ -1,0 +1,107 @@
+function moveArmy(army_id, to_tile) {
+	tile_unit_container_divs[to_tile].appendChild(army_divs[army_id]);
+	
+	const army_units = armies_per_id[army_id]["unit_ids"];
+	for (var unit_in_army_num = 0; unit_in_army_num < army_units.length; unit_in_army_num++) {
+		units_per_id[army_units[unit_in_army_num]]["location"] = to_tile;
+	}
+	
+	const original_army_location = armies_per_tile[armies_per_id[army_id]["location"]];
+	original_army_location.splice(original_army_location.indexOf(army_id), 1);
+	armies_per_tile[to_tile].push(army_id);
+}
+function createArmy(new_army_id, new_army_data) {
+	const new_army_location = new_army_data["location"];
+	const army_owner = new_army_data["owner"];
+	const army_unit_type = new_army_data["unit_type"];
+	
+	armies_per_tile[new_army_location].push(new_army_id);
+	armies_per_id[new_army_id] = {"location": new_army_location, "owner": army_owner, "unit_type": army_unit_type, "hitpoints": new_army_data["hitpoints"], "unit_ids": []};
+	
+	const army_div = document.createElement("div");
+	const army_image = document.createElement("img");
+	const army_unit_count = document.createElement("h5");
+	
+	army_image.src = `static/games/${game_folder}/units/${army_owner}/${army_unit_type}.png`;
+	army_image.classList.add("ignorepointerevents");
+	
+	if (!(army_unit_type in unit_images)) {
+		// Technoically can get stuff from here
+		const unit_data_image = new Image();
+		
+		unit_data_image.onload = function() {
+			[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
+			unit_images[army_unit_type] = unit_image_data;
+			hovered_unit_images[army_unit_type] = hovered_source;
+			army_unit_count.classList.add("ignorepointerevents");
+			army_unit_count.style.position = "absolute";
+			army_unit_count.style.left = `${unit_image_data.width/2}px`;
+			army_unit_count.style.top = `${(unit_image_data.height/2) - 10}px`;
+			
+		}
+			
+		unit_data_image.src = `static/games/${game_folder}/units/${army_owner}/${army_unit_type}.png`;
+	} else {
+		army_unit_count.classList.add("ignorepointerevents");
+		army_unit_count.style.position = "absolute";
+		army_unit_count.style.left = `${unit_images[army_unit_type].width/2}px`;
+		army_unit_count.style.top = `${(unit_images[army_unit_type].height/2) - 10}px`;
+	}
+	
+	army_unit_count.style.color = "#FFFFFF";
+	army_unit_count.style.fontWeight = "bold";
+	army_unit_count.innerText = "0";
+	
+	army_div.style.position = "relative";
+	army_div.style.zIndex = "3";
+	army_div.id = new_army_id;
+	
+	army_images[new_army_id] = army_image;
+	army_divs[new_army_id] = army_div;
+	
+	army_div.appendChild(army_image);
+	army_div.appendChild(army_unit_count);
+	tile_unit_container_divs[new_army_location].appendChild(army_div);
+}
+function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_original) {
+	removeUnitsToArmyDisplay(units_to_move, destroy_original);
+	for (var units_to_move_num = 0; units_to_move_num < units_to_move.length; units_to_move_num++) {
+		const unit_id_here = units_to_move[units_to_move_num];
+		units_per_id[unit_id_here]["army"] = new_army_id;
+		units_per_id[unit_id_here]["location"] = armies_per_id[new_army_id]["location"];
+		armies_per_id[original_army_id]["unit_ids"].splice(armies_per_id[original_army_id]["unit_ids"].indexOf(unit_id_here), 1);
+		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
+	}
+	addUnitsToArmyDisplay(units_to_move); 
+}
+function changeUnitsMovement(units_to_change, movement_points) {
+	for (var units_to_change_num = 0; units_to_change_num < units_to_change.length; units_to_change_num++) {
+		const unit_id_here = units_to_change[units_to_change_num];
+		units_per_id[unit_id_here]["movement_points"] += movement_points;
+	} 
+}
+function selectPartOfEachArmy(selected_armies_temp, chosen_amounts_temp) {
+	// So whats going on here, is that because we are closing out of the window, this data will all be lost. So we need to save it in intermediary const.
+	const selected_armies = selected_armies_temp;
+	const chosen_amounts = chosen_amounts_temp;
+	unit_select_window.close();
+	
+	var next_units_to_add = [];
+	for (var army_unit_id = 0; army_unit_id < selected_armies.length; army_unit_id++) {
+		const army_units = armies_per_id[selected_armies[army_unit_id]]["unit_ids"];
+		var get_amount = chosen_amounts[army_unit_id];
+		for (var i = 0; i < army_units.length; i++) {
+			if (selected_units.indexOf(army_units[i]) === -1 && get_amount > 0) {
+				next_units_to_add.push(army_units[i]);
+				get_amount -= 1;
+				if (get_amount === 0) {
+					break;
+				}
+			}
+		}	
+	}
+	console.log(`Adding units`);
+	console.log(next_units_to_add);
+	addUnitsToBottomBar(next_units_to_add);
+	mapRespondToMouse(-1);
+}

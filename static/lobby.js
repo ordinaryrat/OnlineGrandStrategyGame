@@ -452,8 +452,18 @@ async function inputHandler(event, clicked) {
 }
 
 async function startGame(game) {
-	
-	
+	await fetch("/load_init_game_data", {
+		method: "POST",
+		cache: "no-store",
+
+		headers: {
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({
+			action: "clicked",
+			game: game_id
+		})
+	});
 	socket.emit("start_game", 
 		({
 			game: game_id,
