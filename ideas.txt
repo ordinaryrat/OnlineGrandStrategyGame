@@ -19,6 +19,7 @@ Main menu Page -->	Description/about/images
 Perhaps max users on website (like idk 30 or something)
 
 ranked mode?
+Technically if one adds different movement costs per tile, then the heuristic amount could be multipled by that.
 
 onunload
 
@@ -134,25 +135,24 @@ I want to be able to have multiple units on a tile, of the same type and not. Sh
 11. Shift clicking a tile selects all units on the tile. ✅ (5/12)
 12. Ctrl clicking a tile removes selection of all units on the tile. ✅ (5/12)
 
-13. Do movement with unit selection
-We need to have a method that can handle splitting/joining units but also sends the exact same data to all players. We can have all computation done on 1 front end, results are passed to the server as a series of commands which goes to the rest. These commands also would require to give which account they are coming from, so it doesn't do the computation twice.
+13. Do movement with unit selection ✅ (5/12)
+Because of battles we might want to do it all on the server with minimal send through. The server can send back a set of commands that can be executed on all receiver front ends. (maybe make a new file commands.js) for command functions. ✅ (5/13)
 
-Because of battles we might want to do it all on the server with minimal send through.
+Commands could be like create army with id at location, change unit army, create unit, ✅ (5/13)
 
-Commands could be like create army with id at location, change unit army, create unit,
+When unit is moved from one tile to another, it create a new army, if the previous army isn't fully taken. ✅ (5/13)
 
-When unit is moved from one tile to another, it create a new army, if the previous army isn't fully taken.
+14. Joining together armies. ✅ (5/13)
 
-14. Joining together armies
-15. Make multiple players in a lobby to test
-16. Create an interface that is opened up when shift is not clicked upon clicking a tile. (new window)
-17. Create an interface when a unit from an army is clicked but units in it have different movement points left.
+15. Create an interface that is opened up when shift is not clicked upon clicking a tile. (new window) ✅ (5/13)
+16. Create an interface when a unit from an army is clicked but units in it have different movement points left.
+17. If some units in a group can make it, have a warning thing and it says some units cannot make it. 
 
 We can create a grouper thing which we can call an army. It has an army_id and contains a list of unit_ids. Even single units on tile have an army. Armies have 1 unit_type which is part of the object. They also allow for only 1 hitpoint value ✅ (5/11)
 Armies contain: location, owner, type, hitpoints, unit_ids 
 
 
-I want to make it so that moving onto a tile captures it if undefended. If it is defended, a battle starts with a gradient effect on the tile between the colors of the two countries. (possibly just use the color of attacker with a transparent gradient). This battle runs for a certain amount of turns (default -1 or infinite) where both players can see the results.
+I want to make it so that moving onto a tile captures it if undefended. If it is defended, a battle starts with a gradient effect on the tile between the colors of the two countries. (possibly just use the color of attacker with a transparent gradient). This battle runs for a certain amount of turns (default -1 or infinite) where both players can see the results. Have ways of selecting casualties when defined.
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
 
