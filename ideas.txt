@@ -13,6 +13,7 @@ Main menu Page -->	Description/about/images
 					Go to Lobby
 					Go to Map creator
 
+Maybe at all refresh points credentials can be checked. The account cookie is always loaded in immediately anyways.
 
 (TODO)
 !!! Admin mode (managing users) !!!
@@ -157,13 +158,13 @@ I want to make it so that moving onto a tile captures it if undefended. If it is
 Major:  1. Some diplomacy mechanism ✅ (5/14)
         2. If a unit moves to a tile which is undefended (and enemy), it is captured. ✅ (5/14)
         3. If a unit moves to a tile which is defender (and enemy), a battle begins ✅ (5/14)
-        4. Gradient effect for battles 
-        5. Battles show up on right panel when battle part of turn
+        4. Gradient effect for battles ✅ (5/14)
+        5. Battles show up on right panel when battle part of turn ✅ (5/14)
         6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click.
         7. Battle panel lists units on both sides, attacker, defender and dice rolls.
         
-Minor:  1. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips.
-        2. If unit takes a tile that is enemy owned, and it can't blitz it loses all movement.
+Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
+        2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. ✅ (5/14)
         3. Battles without one side are resolved instantly.
         
 
@@ -174,6 +175,8 @@ The minimap should be filled out and updated live. It should display the map acc
 
 Production
 
-Turns
+Turns (various other turns that aren't filled out, like production).
+
+Developing interfaces ingame (like current round)
 
 Programming language

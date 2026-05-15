@@ -1,0 +1,64 @@
+async function getBattlesList() {
+	const response = await fetch("/get_battles_for_player", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({
+			"game": game_id,
+			"account": account,
+			"country": current_turn["for"]
+		})
+	});
+	
+	var data = await response.json();
+	return data;
+}
+
+async function refreshTurnSection() {
+	country_playing_text.innerText = current_turn["name"];
+	if (is_current_turn) {
+		if (current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "purchase" || current_turn["type"] == "place") {
+			if (!document.getElementById("endsectionturnbutton")) {
+				end_section_turn_button = document.createElement("button");
+				end_section_turn_button.id = "endsectionturnbutton";
+				end_section_turn_button.innerText = "END";
+				end_section_turn_button.onclick = function() {
+					endTurn();
+				};
+				
+				
+				right_bar.appendChild(end_section_turn_button);
+			}
+		} else if (current_turn["type"] == "battle") {
+			if (end_section_turn_button) {
+				end_section_turn_button.remove();
+			}
+			const battles_list_data = await getBattlesList();
+			var battles_list = battles_list_data.battles;
+			console.log(battles_list);
+			for (var battle_i = 0; battle_i < battles_list.length; battle_i++) {
+				console.log(`battle: ${battles_list[battle_i]}`);
+				const battle_button_doc = document.createElement("button");
+				const location_here = battles_list[battle_i][0];
+				const battle_here = battles_list[battle_i][1];
+				battle_button_doc.innerText = `Battle in ${tile_names[location_here]}`;
+				
+				battle_button_doc.onclick = function() {
+					openBattle(location_here, battle_here);
+				};
+				
+				battle_buttons[location_here] = battle_button_doc;
+				battles_section.appendChild(battle_button_doc);
+			} 
+		}
+	} else {
+	
+		if (end_section_turn_button) {
+			end_section_turn_button.remove();
+		}
+	}
+	flag_section.innerHTML = "";
+	const this_flag = country_flag_images[current_turn["for"]].cloneNode(true);
+	flag_section.appendChild(this_flag);
+}

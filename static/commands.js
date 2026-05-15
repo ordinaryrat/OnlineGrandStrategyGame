@@ -83,6 +83,7 @@ function changeUnitsMovement(units_to_change, movement_points) {
 function changeTileOwner(tile_to_change, to_owner) {
 	const tile_color = country_data[to_owner]["color"];
 	[_, tile_imgs[tile_to_change].src] = getDataTileColor(tile_imgs[tile_to_change], tile_color);
+	tile_owners[tile_to_change] = to_owner;
 }
 function initiateBattleCosmetics(tile_to_change, attacker, defender, direct_data=-1) {
 	const tile_color_1 = country_data[attacker]["color"];
@@ -93,7 +94,19 @@ function initiateBattleCosmetics(tile_to_change, attacker, defender, direct_data
 		tile_imgs[tile_to_change].src = createTileGradient(tile_imgs[tile_to_change], tile_color_1, tile_color_2);
 	}
 }
-
+function clearBattle(location) {
+	delete battles[location];
+	if (battle_buttons[location] !== undefined) {
+		battle_buttons[location].remove();
+		delete battle_buttons[location];
+	}
+}
+function changeTurn(new_turn, new_round) {
+	current_turn = new_turn;
+	current_round = new_round;
+	is_current_turn = (account == players_countries[current_turn["for"]]);
+	refreshTurnSection();
+}
 function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
 	// So whats going on here, is that because we are closing out of the window, this data will all be lost. So we need to save it in intermediary const.
 	const selected_unit_groups = selected_unit_groups_temp;

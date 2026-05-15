@@ -2,12 +2,15 @@
 <html>
 	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='battles.css') }}">
 	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
 	<script src="{{ url_for('static', filename='commands.js') }}"></script>
+	<script src="{{ url_for('static', filename='turns.js') }}"></script>
+	<script src="{{ url_for('static', filename='battles.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
@@ -19,6 +22,7 @@
 		
 		<br>
 		<div class="container">
+			<div id="battleholder" class="battleholder"></div>
 			<div id="gameholder" class="gameholder"> 	
 				<div id="tiles"> </div>
 				<div id="units"> </div>
@@ -30,7 +34,8 @@
 				<div id="minimap" class="minimap">
 					<div id="maplocationbox" class="maplocationbox"></div>
 				</div>
-				<h2 id="countryplayingtext" class="offleft">
+				<h2 id="countryplayingtext" class="offleft"></h2>
+				<div id="battlesection" class="battlesection"></div>
 			</div>
 			<div id="bottombar" class="bottombar">
 				<div id="unitinfodiv" class="horizontalcontainer"> 
@@ -95,6 +100,8 @@
 			const mini_map = document.getElementById("minimap");
 			const map_location_box = document.getElementById("maplocationbox");
 			
+			const battles_section = document.getElementById("battlesection");
+			
 			var tile_owners = [];
 			var tile_images = [];
 			var tile_imgs = []; // Actual div elements
@@ -123,14 +130,19 @@
 			var players_countries;
 			var current_country;
 			var selected_units = [];
+			var battle_buttons = {};
 			
 			var current_mouse_x;
 			var current_mouse_y;
+			
+			var end_section_turn_button;
 			
 			var country_flag_images = {};
 			var current_turn;
 			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
 			var diplomacy = {};
+			
+			var current_round;
 			
 			const country_playing_text = document.getElementById("countryplayingtext");
 			const tile_hovered_text = document.getElementById("tilehoveredtext");
@@ -206,8 +218,16 @@
 							changeTileOwner(command["tile"], command["to_owner"]);
 							break;
 						
+						case "CLEAR_BATTLE":
+							clearBattle(command["tile"]);
+							break;
+							
 						case "INITIATE_BATTLE":
 							initiateBattleCosmetics(command["tile"], command["attacking_country"], command["defending_country"], direct_data=tile_images[command["tile"]]);
+							break;
+						
+						case "CHANGE_TURN":
+							changeTurn(command["new_turn"], command["new_round"]);
 							break;
 					}
 				}

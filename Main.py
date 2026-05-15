@@ -25,6 +25,7 @@ class Game:
         self.centers = {};
         self.turn_order = [];
         self.current_turn = 0;
+        self.current_round = 0;
             
         self.connections = [];
         
@@ -38,7 +39,7 @@ class Game:
         self.background_color = [];
         
         self.diplomacy = {};
-        self.battles = [];
+        self.battles = {};
             
         self.country_players = {}; # keys are player accounts, values are respective countries
         
@@ -376,13 +377,13 @@ def loadGameData():
                 defenders.append(army);
             
             if len(attackers) > 0:
-                game.battles.append({
-                    "location": tile,
+                game.battles[tile] = {
                     "attacking_country": armies_per_id[attackers[0]]["owner"], # really no other way to even guess
                     "defending_country": owners[tile],
                     "attackers": attackers,
-                    "defenders": defenders
-                });
+                    "defenders": defenders,
+                    "round": 0
+                };
                 break;
                 
     
@@ -391,8 +392,7 @@ def loadGameData():
     for index, country in enumerate(countries):
         if index >= len(game.players):
             break;
-        players_and_countries[game.players[index]] = country;
-    print(f"TURN ORDER: {turn_order}");
+        players_and_countries[country] = game.players[index];
     game.turn_order = turn_order;
     game.country_players = players_and_countries;
     game.folder = folder;
@@ -474,7 +474,22 @@ def refreshLeaderBoard():
         for line in res:
             return_data.append({"account": line[0], "date":  line[1], "time": line[2]});
     return {"data": return_data};
+
+@app.route('/get_battles_for_player', methods=['POST'])
+def getBattlesForPlayer():
+    data = request.json;
+    game = current_games[data["game"]];
+    if data["account"] != game.country_players[game.turn_order[game.current_turn]["for"]]:
+        return {};
+    player_country = data["country"];
     
+    found_battles = [];
+    for tile in game.battles.keys():
+        battle = game.battles[tile];
+        if battle["attacking_country"] == player_country or battle["defending_country"] == player_country:
+            found_battles.append([tile, battle]);
+    return {"battles": found_battles};
+
 @socket_io.on("join_game")
 def joinGame(data):
     global games
@@ -550,6 +565,24 @@ def parameterChange(data):
 
     emit("parameter_update", {"game": data["game"], "parameter": data["parameter"], "new_value": data["new_value"], "for": for_para, "host": current_game.host}, broadcast=True);
 
+@socket_io.on("end_turn")
+def endTurn(data):
+    global games
+    game = current_games[data["game"]];
+    commands = [];
+    print(f"doing this with: {data["account"]} and {game.turn_order[game.current_turn]["for"]}");
+    if data["account"] == game.country_players[game.turn_order[game.current_turn]["for"]]:
+        game.current_turn += 1;
+    
+    if game.turn_order[game.current_turn]["type"] == "endround":
+        game.current_round += 1;
+        game.current_turn = 0; # TODO THIS WILL NEED TO DO A LOT MORE. Like give units movement, armies hitpoints, turn undefended tiles into wins stuff. 
+    
+    commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
+    
+    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+
+    
 @socket_io.on("make_move")
 def makeMove(data):
     global games
@@ -638,29 +671,49 @@ def makeMove(data):
         game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
         commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
     elif len(attackers) > 0 and len(defenders) > 0:
-        found_battle = -1;
-        for i, battle in enumerate(game.battles):
-            if battle["location"] == to_tile:
-                found_battle = i;
-                break;
-        if found_battle == -1:
+        if to_tile not in game.battles:
             # This will cause a battle
-            game.battles.append({
-                "location": to_tile,
+            game.battles[to_tile] = {
                 "attacking_country": game.turn_order[game.current_turn]["for"], # This is who possesses the territory if attackers win
                 "defending_country": game.owners[to_tile], # This is who will fight it on the defense when it is there turn. For things like unit selection it depends on actual army owner.
                 "attackers": attackers, # Note for both of these, these are armies not individual units
-                "defenders": defenders
-            });
+                "defenders": defenders,
+                "round": 0
+            };
         else:
             # We only need to add the new attackers because thats the only way someone can enter the battle.
-            game.battles[found_battle]["attackers"].extend(attackers);
-            game.battles[found_battle]["attackers"] = list(set(game.battles[found_battle]["attackers"]));
+            game.battles[to_tile]["attackers"].extend(attackers);
+            game.battles[to_tile]["attackers"] = list(set(game.battles[found_battle]["attackers"]));
         
-        commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[-1]["attacking_country"], "defending_country": game.battles[-1]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
+        commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
     
     print(f"Sending back commands: {commands}");
     emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+
+@socket_io.on("progress_battle")
+def progressBattle(data):
+    global games
+    game = current_games[data["game"]];
+    battle_location = data["battle_location"];
+    
+    battle = game.battles[battle_location];
+    
+    commands = [];
+    
+    if (len(battle["attackers"]) == 0 or len(battle["defenders"]) == 0):
+        commands.append({"command": "CLEAR_BATTLE", "tile": battle_location});
+        if len(battle["defenders"]) == 0:
+            game.owners[battle_location] = battle["attacking_country"];
+            commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
+        else:
+            commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]}); # purely for cosmetics
+        game.battles.pop(battle_location);
+    else:
+        # this would be actual battle
+        pass;
+    
+    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+    
 
 if __name__ == '__main__':
     socket_io.run(app, debug=True)
