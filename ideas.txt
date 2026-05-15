@@ -13,6 +13,7 @@ Main menu Page -->	Description/about/images
 					Go to Lobby
 					Go to Map creator
 
+Maybe at all refresh points credentials can be checked. The account cookie is always loaded in immediately anyways.
 
 (TODO)
 !!! Admin mode (managing users) !!!
@@ -145,14 +146,28 @@ When unit is moved from one tile to another, it create a new army, if the previo
 14. Joining together armies. ✅ (5/13)
 
 15. Create an interface that is opened up when shift is not clicked upon clicking a tile. (new window) ✅ (5/13)
-16. Create an interface when a unit from an army is clicked but units in it have different movement points left.
-17. If some units in a group can make it, have a warning thing and it says some units cannot make it. 
+16. Create an interface when a unit from an army is clicked but units in it have different movement points left. ✅ (5/14)
+17. If some units in a group can make it, have a warning thing and it says some units cannot make it. ✅ (5/14)
 
 We can create a grouper thing which we can call an army. It has an army_id and contains a list of unit_ids. Even single units on tile have an army. Armies have 1 unit_type which is part of the object. They also allow for only 1 hitpoint value ✅ (5/11)
 Armies contain: location, owner, type, hitpoints, unit_ids 
 
 
-I want to make it so that moving onto a tile captures it if undefended. If it is defended, a battle starts with a gradient effect on the tile between the colors of the two countries. (possibly just use the color of attacker with a transparent gradient). This battle runs for a certain amount of turns (default -1 or infinite) where both players can see the results. Have ways of selecting casualties when defined.
+I want to make it so that moving onto a tile captures it if undefended. If it is defended, a battle starts with a gradient effect on the tile between the colors of the two countries. (possibly just use the color of attacker with a transparent gradient). When the game turn is in battle phase, a list of battles appears in the side right panel. This battle runs for a certain amount of turns (default -1 or infinite) where both players can see the results. Have ways of selecting casualties when defined.
+
+Major:  1. Some diplomacy mechanism ✅ (5/14)
+        2. If a unit moves to a tile which is undefended (and enemy), it is captured. ✅ (5/14)
+        3. If a unit moves to a tile which is defender (and enemy), a battle begins ✅ (5/14)
+        4. Gradient effect for battles ✅ (5/14)
+        5. Battles show up on right panel when battle part of turn ✅ (5/14)
+        6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click.
+        7. Battle panel lists units on both sides, attacker, defender and dice rolls.
+        
+Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
+        2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. ✅ (5/14)
+        3. Battles without one side are resolved instantly.
+        
+
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
 
@@ -160,6 +175,8 @@ The minimap should be filled out and updated live. It should display the map acc
 
 Production
 
-Turns
+Turns (various other turns that aren't filled out, like production).
+
+Developing interfaces ingame (like current round)
 
 Programming language

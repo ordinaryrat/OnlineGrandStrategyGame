@@ -2,12 +2,15 @@
 <html>
 	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='battles.css') }}">
 	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
 	<script src="{{ url_for('static', filename='commands.js') }}"></script>
+	<script src="{{ url_for('static', filename='turns.js') }}"></script>
+	<script src="{{ url_for('static', filename='battles.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
@@ -19,6 +22,7 @@
 		
 		<br>
 		<div class="container">
+			<div id="battleholder" class="battleholder"></div>
 			<div id="gameholder" class="gameholder"> 	
 				<div id="tiles"> </div>
 				<div id="units"> </div>
@@ -30,7 +34,8 @@
 				<div id="minimap" class="minimap">
 					<div id="maplocationbox" class="maplocationbox"></div>
 				</div>
-				<h2 id="countryplayingtext" class="offleft">
+				<h2 id="countryplayingtext" class="offleft"></h2>
+				<div id="battlesection" class="battlesection"></div>
 			</div>
 			<div id="bottombar" class="bottombar">
 				<div id="unitinfodiv" class="horizontalcontainer"> 
@@ -59,18 +64,19 @@
 				</div>
 				<div id="tilemovediv" class="horizontalcontainer">
 				    <div id="unitsmovingdiv" style="justify-content: flex; align-items: center; display: flex;"></div>
-					<h3 class="whitetext" id="tilemovetotext"> None </h2>
+					<h4 class="whitetext" id="tilemovetotext"> None </h2>
 					<div id="unitsmovingmovementrangedisplay" class="tilevaluediv"> 
-						<h4 class="whitetext" id="unitsmovingmovementrange"> 0 </h2>
+						<h5 class="whitetext" id="unitsmovingmovementrange"> 0 </h2>
 					</div>
 					<div id="tilemovementcostdisplay1" class="tilevaluediv"> 
-						<h4 id="tilemovecosttext" class="whitetext"> 0 </h3>
+						<h5 id="tilemovecosttext" class="whitetext"> 0 </h3>
 					</div>
-					<div id="tilemovementcostdisplay2" class="tilevaluediv"> 
-						<h4 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
+					<!-- <div id="tilemovementcostdisplay2" class="tilevaluediv"> 
+						<h5 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
 					</div>
+					-->
 					<div id="tilemovementcostdisplay3" class="tilevaluediv"> 
-						<h4 id="thismovepossibleerror" style="color: #FF0000;"></h3>
+						<h5 id="thismovepossibleerror" style="color: #FF0000;"></h3>
 					</div>
 				</div>
 			</div> 
@@ -94,8 +100,11 @@
 			const mini_map = document.getElementById("minimap");
 			const map_location_box = document.getElementById("maplocationbox");
 			
+			const battles_section = document.getElementById("battlesection");
+			
 			var tile_owners = [];
 			var tile_images = [];
+			var tile_imgs = []; // Actual div elements
 			
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
@@ -110,6 +119,7 @@
 			var tile_data = {};
 			
 			var connections = {};
+			var battles = []; // not updated live
 			
 			var map_minimap_scale;
 			var scroll_mini_map = false;
@@ -120,13 +130,19 @@
 			var players_countries;
 			var current_country;
 			var selected_units = [];
+			var battle_buttons = {};
 			
 			var current_mouse_x;
 			var current_mouse_y;
 			
+			var end_section_turn_button;
+			
 			var country_flag_images = {};
 			var current_turn;
 			var units_templates_data = {}; // stores unit template stats (attack, defense, movement)
+			var diplomacy = {};
+			
+			var current_round;
 			
 			const country_playing_text = document.getElementById("countryplayingtext");
 			const tile_hovered_text = document.getElementById("tilehoveredtext");
@@ -151,7 +167,7 @@
 			const units_moving_images_div = document.getElementById("unitsmovingdiv");
 			const tile_move_to_text = document.getElementById("tilemovetotext");
 			const tile_move_cost_text = document.getElementById("tilemovecosttext");
-			const tile_move_unit_left_text = document.getElementById("tilemoveunitlefttext");
+			// const tile_move_unit_left_text = document.getElementById("tilemoveunitlefttext"); // Removed because it makes it too long
 			const tile_move_possible_error = document.getElementById("thismovepossibleerror");
 			
 			const flag_section = document.getElementById("flagsection");
@@ -196,6 +212,22 @@
 						
 						case "CHANGE_UNITS_MOVEMENT":
 							changeUnitsMovement(command["units_to_change"], command["movement_points"]);
+							break;
+						
+						case "CHANGE_TILE_OWNER":
+							changeTileOwner(command["tile"], command["to_owner"]);
+							break;
+						
+						case "CLEAR_BATTLE":
+							clearBattle(command["tile"]);
+							break;
+							
+						case "INITIATE_BATTLE":
+							initiateBattleCosmetics(command["tile"], command["attacking_country"], command["defending_country"], direct_data=tile_images[command["tile"]]);
+							break;
+						
+						case "CHANGE_TURN":
+							changeTurn(command["new_turn"], command["new_round"]);
 							break;
 					}
 				}

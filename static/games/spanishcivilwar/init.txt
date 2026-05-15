@@ -1,7 +1,7 @@
 # Stores initial tile owners, initial units, productions
 
 {
-	"owners": ["Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans"],
+	"owners": ["Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Nationalists", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans", "Republicans"],
 	"units": [
 		{
 			"owner": "Nationalists",
@@ -23,6 +23,13 @@
 			"unit_type": "Infantry",
 			"quantity": 2,
 			"hitpoints": 1
+		},
+		{
+			"owner": "Republicans",
+			"location": 9,
+			"unit_type": "Infantry",
+			"quantity": 1,
+			"hitpoints": 1
 		}
 	],
 	"turnorder": [
@@ -30,6 +37,11 @@
 			"for": "Nationalists",
 			"type": "combat",
 			"name": "Combat Nationalist Turn"
+		},
+		{
+			"for": "Nationalists",
+			"type": "battle",
+			"name": "Battle Nationalist Turn"
 		},
 		{
 			"for": "Nationalists",
@@ -42,9 +54,22 @@
 			"name": "Non-Combat Republicans Turn"
 		},
 		{
+			"for": "Republicans",
+			"type": "battle",
+			"name": "Battle Republicans Turn"
+		},
+		{
 			"for": "",
-			"type": "endturn",
-			"name": "End Turn"
+			"type": "endround",
+			"name": "End Round"
 		}
-	]
+	],
+	"diplomacy": {
+		"Nationalists": {
+			"Republicans": "WAR",
+		},
+		"Republicans": {
+			"Nationalists": "WAR",
+		}
+	}
 }

@@ -9,29 +9,13 @@ async function makeMove(selected_units, to_tile, path_length) {
 		})
 	);
 }
-function refreshTurnSection() {
-	country_playing_text.innerText = current_turn["name"];
-	if (current_turn["for"] == current_country) {
-		if (!document.getElementById("endsectionturnbutton")) {
-			var end_section_turn_button = document.createElement("button");
-			end_section_turn_button.id = "endsectionturnbutton";
-			end_section_turn_button.innerText = "END";
-			end_section_turn_button.onclick = function() {
-				makeMove("endmove");
-			};
-			
-			
-			right_bar.appendChild(end_section_turn_button);
-		}
-	} else {
-		var end_section_turn_button = document.getElementById("endsectionturnbutton");
-		if (end_section_turn_button) {
-			end_section_turn_button.remove();
-		}
-	}
-	flag_section.innerHTML = "";
-	const this_flag = country_flag_images[current_turn["for"]].cloneNode(true);
-	flag_section.appendChild(this_flag);
+async function endTurn() {
+	socket.emit("end_turn", 
+		({
+			game: game_id,
+			account: account
+		})
+	);
 }
 
 function getTileConnections(tile, end_tile, path) {
@@ -45,9 +29,15 @@ function getTileConnections(tile, end_tile, path) {
 //	console.log(`Tile Connections: ${JSON.parse(JSON.stringify(tile_connections))}`);
 	for (var i = 0; i < tile_connections.length; i++) {
 		const this_tile = tile_names.indexOf(tile_connections[i]);
-//		const heuristic = Math.sqrt((centers[this_tile][0] - end_tile_x)*(centers[this_tile][0] - end_tile_x) + (centers[this_tile][1] - end_tile_y)*(centers[this_tile][1] - end_tile_y)) + Math.sqrt((centers[this_tile][0] - centers[tile][0])*(centers[this_tile][0] - centers[this_tile][0]) + (centers[this_tile][1] - centers[tile][1])*(centers[this_tile][1] - centers[tile][1]));
-		const heuristic = Math.sqrt((centers[this_tile][0] - end_tile_x)*(centers[this_tile][0] - end_tile_x) + (centers[this_tile][1] - end_tile_y)*(centers[this_tile][1] - end_tile_y)) + (path.length * 100); // Path length is worth 100. Originally had it just as length of tiles. Recall movement does not care about that.
-//		console.log(`Getting heuristic between ${tile_names[this_tile]} and end tile as ${heuristic}`);
+		if (path.indexOf(this_tile) != -1) {
+			continue;
+		}
+		var heuristic;
+		if (diplomacy[current_turn["for"]][tile_owners[this_tile]] === "WAR" && current_turn["type"] === "non-combat") {
+			heuristic = Math.sqrt((centers[this_tile][0] - end_tile_x)*(centers[this_tile][0] - end_tile_x) + (centers[this_tile][1] - end_tile_y)*(centers[this_tile][1] - end_tile_y)) + (path.length * 200); // Path length is worth 100. Originally had it just as length of tiles. Recall movement does not care about that.
+		} else {
+			heuristic = Math.sqrt((centers[this_tile][0] - end_tile_x)*(centers[this_tile][0] - end_tile_x) + (centers[this_tile][1] - end_tile_y)*(centers[this_tile][1] - end_tile_y)) + (path.length * 100); // Path length is worth 100. Originally had it just as length of tiles. Recall movement does not care about that.
+		}
 		return_queue.push([this_tile, heuristic, path.concat([this_tile])]);
 	}
 	return return_queue;
@@ -74,10 +64,8 @@ function aStarSearch(start_tile, end_tile) {
 	
 	var current_path = [];
 	while ((current_path.length < 1 || current_path[current_path.length - 1] != end_tile) && queue.length > 0) {
-//		console.log(JSON.parse(JSON.stringify(queue)));
 		const selected_index = getQueueMinHeuristic(queue);
 		current_path = queue[selected_index][2];
-//		console.log(`Selecting ${tile_names[queue[selected_index][0]]}`);
 		
 		if (queue[selected_index][0] == end_tile) {
 			return current_path;
@@ -192,7 +180,7 @@ function addUnitsToArmyDisplay(units_to_add) {
 	for (var this_unit_id = 0; this_unit_id < units_to_add.length; this_unit_id++) {
 		const unit_id = units_to_add[this_unit_id];
 		const unit_army_div = army_divs[units_per_id[unit_id]["army"]];
-		console.log(unit_army_div);
+
 		if (unit_army_div.style.display === "none") {
 			unit_army_div.style.removeProperty("display");
 		}
@@ -242,10 +230,12 @@ async function loadGame(game_id) {
 	country_data = data.country_data;
 	players_countries = data.players_and_countries;
 	units_template_data = data.units_template_data;
+	battles = data.battles;
 	
 	countries.forEach(loadFlagImage);
 	
 	tile_names = data.tiles;
+	diplomacy = data.diplomacy;
 	
 	window.onkeyup = function(e) { 
 		pressedKeys[e.keyCode] = false; 
@@ -267,8 +257,8 @@ async function loadGame(game_id) {
 		
 		this_tile.onload = function() {
 			const tile_image = document.createElement("img");
-			var tile_data;
-			[tile_data, tile_image.src] = getDataTileColor(this_tile, tile_color);
+			var tile_data_here;
+			[tile_data_here, tile_image.src] = getDataTileColor(this_tile, tile_color);
 			
 			tile_image.style.left = `${x}px`;
 			tile_image.style.top = `${y}px`;
@@ -290,10 +280,15 @@ async function loadGame(game_id) {
 			tile_image.id = `${id}`;
 			tiles_section.appendChild(tile_image);
 			
-			tile_images[id] = tile_data;
+			tile_imgs[id] = tile_image;
+			tile_images[id] = tile_data_here;
+			
+			if (battles[id] != undefined) {
+				const this_battle = battles[id];
+				initiateBattleCosmetics(id, this_battle["attacking_country"], this_battle["defending_country"], direct_data=tile_data_here);
+			}
 		};
 		this_tile.src = `static/games/${game_folder}/tiles/${i}.png`;
-		
 	    units_section.appendChild(tile_container_div);
 		tile_unit_container_divs[id] = tile_container_div;
 	}
@@ -327,7 +322,12 @@ async function loadGame(game_id) {
 			unit_data_image.onload = function() {
 				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
 				unit_images[army.unit_type] = unit_image_data;
-				hovered_unit_images[army.unit_type] = hovered_source;
+				
+				if (hovered_unit_images[army.owner] === undefined) {
+					hovered_unit_images[army.owner] = {};
+				}
+				hovered_unit_images[army.owner][army.unit_type] = hovered_source;
+				
 				army_unit_count.classList.add("ignorepointerevents");
 				army_unit_count.style.position = "absolute";
 				army_unit_count.style.left = `${unit_image_data.width/2}px`;
@@ -383,9 +383,9 @@ async function loadGame(game_id) {
 		var got_click = false;
 		
 		// Should not be clickable on units, if its not your turn
-		if (current_turn["for"] == current_country) {		
+		if (is_current_turn && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {		
 			const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
-			if (mouse_touching_army != -1) {
+			if (mouse_touching_army != -1 && armies_per_id[mouse_touching_army]["owner"] == current_turn["for"]) {
 				got_click = true;
 				if (pressedKeys["17"]) { // 17 --> CTRL KEY
 					var next_units_to_remove = [];
@@ -454,6 +454,10 @@ async function loadGame(game_id) {
 		}
 		const tile_selected = getCollisionWithTiles(clickX, clickY);
 		
+		if (!(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
+			return;
+		}
+		
 		if (pressedKeys["16"]) { // 16 --> SHIFT KEY
 			if (selected_units.length && units_per_id[selected_units[0]].location != tile_selected) {
 				addUnitsToArmyDisplay(selected_units);
@@ -490,11 +494,30 @@ async function loadGame(game_id) {
 			const end_tile = tile_selected;
 			const path = aStarSearch(start_tile, end_tile);
 			
-			const selected_units_movement_here = getArmyLowestMovement(selected_units); // should be min of group instead
-
+			const selected_units_movement_here = getArmyLowestMovement(selected_units);
+			const selected_units_max_movement_here = getArmyMaxMovement(selected_units);
+			
+			var error_in_path = false;
+			for (var path_i = 0; path_i < path.length; path_i++) {
+				if (diplomacy[current_turn["for"]][tile_owners[path[path_i]]] === "WAR" && current_turn["type"] === "non-combat") {
+					error_in_path = true;
+					break;
+				}
+			}
+			
 			addUnitsToArmyDisplay(selected_units); 
-			if (start_tile != end_tile && !(selected_units_movement_here < path.length - 1)) {
+			if (start_tile != end_tile && !(selected_units_max_movement_here < path.length - 1) && !error_in_path) {
 				// Now that the server is carrying it all, this should be done to set this frontend to the exact same state as the others
+				if (selected_units_movement_here < path.length - 1) {
+					var selected_unit_i = 0;
+					while (selected_unit_i < selected_units.length) {
+						if (units_per_id[selected_units[selected_unit_i]]["movement_points"] < path.length - 1) {
+							selected_units.splice(selected_unit_i, 1);
+						} else {
+							selected_unit_i++;
+						}
+					}
+				}
 				makeMove(selected_units, tile_selected, path.length - 1);
 			}
 			units_moving_images_div.innerHTML = "";
@@ -505,27 +528,55 @@ async function loadGame(game_id) {
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 		} else {
 			// So this is the tile being clicked on and no shift/ctrl or units selected.
-			var selectable_armies = [];
+			var selectable_armies = {};
 			for (var army_on_tile_i = 0; army_on_tile_i < armies_per_tile[tile_selected].length; army_on_tile_i++) {
-				if (armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"] === players_countries[account]) {
-					selectable_armies.push(armies_per_tile[tile_selected][army_on_tile_i]);
+				const army_here = armies_per_tile[tile_selected][army_on_tile_i];
+				
+				if (players_countries[armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"]] === account) {
+					const units_in_army = armies_per_id[army_here]["unit_ids"];
+					var movement_levels_in_army = [];
+					
+					selectable_armies[army_here] = {};
+					
+					for (var unit_id_i = 0; unit_id_i < units_in_army.length; unit_id_i++) {
+						const movement_points_here = units_per_id[units_in_army[unit_id_i]]["movement_points"];
+						if (selectable_armies[army_here][movement_points_here] === undefined) {
+							selectable_armies[army_here][movement_points_here] = [];
+						}
+						selectable_armies[army_here][movement_points_here].push(units_in_army[unit_id_i]);
+					} 					
+					
 				}
 			}
-			if (selectable_armies.length) {
+			console.log(selectable_armies);
+			if (Object.keys(selectable_armies).length) {
 				// This is probably the most batshit insane way to do this... but it works
 				var new_window_html = "<p><b>Select Units</b></p>";
-				var send_in_data_function_code = "var armies = []; var amounts = [];";
-				for (var selectable_armies_i = 0; selectable_armies_i < selectable_armies.length; selectable_armies_i++) {
-					const army_here = selectable_armies[selectable_armies_i];
-					new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[army_here]["owner"]}/${armies_per_id[army_here]["unit_type"]}.png"><input type="number" id="${army_here}_amount" name="quantity" value="0" min="0" max="${armies_per_id[army_here]["unit_ids"].length}" onchange=fixToMax()><label>  / ${armies_per_id[army_here]["unit_ids"].length}</label></div><br>`;
-					send_in_data_function_code += `armies.push(${selectable_armies[selectable_armies_i]}); amounts.push(document.getElementById("${army_here}_amount").value);`
+				
+				
+				var send_in_data_function_code = "var unit_groups = []; var amounts = [];";
+				var fix_to_max_function_code = "";
+				
+				for (var selectable_army in selectable_armies) {
+					for (var unit_movement_points in selectable_armies[selectable_army]) {
+					
+						new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[selectable_army]["owner"]}/${armies_per_id[selectable_army]["unit_type"]}.png"><h4>(MOV: ${unit_movement_points})</h4><input type="number" id="${selectable_army}_amount_${unit_movement_points}" name="quantity" value="0" min="0" max="${selectable_armies[selectable_army][unit_movement_points].length}" onchange=fixToMax()><label>  / ${selectable_armies[selectable_army][unit_movement_points].length}</label></div><br>`;
+						const ele = `ele_${selectable_army}_amount_${unit_movement_points}`;
+						fix_to_max_function_code += `const ${ele} = document.getElementById("${selectable_army}_amount_${unit_movement_points}"); value_here = parseInt(${ele}.value); if (value_here > parseInt(${ele}.max)) { ${ele}.value = parseInt(${ele}.max) } else if (value_here < parseInt(${ele}.min)) { ${ele}.value = parseInt(${ele}.min) }`;
+						
+						send_in_data_function_code += `unit_groups.push([]);`
+						for (var unit_id_i = 0; unit_id_i < selectable_armies[selectable_army][unit_movement_points].length; unit_id_i++) {
+							send_in_data_function_code += `unit_groups[unit_groups.length - 1].push(${selectable_armies[selectable_army][unit_movement_points][unit_id_i]});`
+						}
+						send_in_data_function_code += `amounts.push(document.getElementById("${selectable_army}_amount_${unit_movement_points}").value);`
+					}
+					
+					
+
 				}
-				new_window_html += `<button onclick="sendInData();">Confirm</button><script>const rect_here = document.body.getBoundingClientRect(); window.resizeTo(200, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
-				for (var selectable_armies_i = 0; selectable_armies_i < selectable_armies.length; selectable_armies_i++) {
-					const army_here = selectable_armies[selectable_armies_i];
-					new_window_html += `value_here = parseInt(document.getElementById("${army_here}_amount").value); if (value_here > parseInt(document.getElementById("${army_here}_amount").max)) { document.getElementById("${army_here}_amount").value = parseInt(document.getElementById("${army_here}_amount").max) } else if (value_here < parseInt(document.getElementById("${army_here}_amount").min)) { document.getElementById("${army_here}_amount").value = parseInt(document.getElementById("${army_here}_amount").min) }`;
-				}
-				new_window_html += `} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(armies, amounts)}</script>`;
+				
+				new_window_html += `<button onclick="sendInData();">Confirm</button><script>var rect_here = document.body.getBoundingClientRect(); window.resizeTo(400, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
+				new_window_html += `${fix_to_max_function_code}} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(unit_groups, amounts)}</script>`;
 				
 				unit_select_window = window.open("about:blank", "Select Units", `width=200,height=${60 * selectable_armies.length + 40},menubar=no,statusbar=no,left=100,top=100,toolbar=no,titlebar=no,resizable=no,location=no`); 
 				unit_select_window.document.write(new_window_html);
@@ -558,7 +609,7 @@ async function loadGame(game_id) {
 	current_turn = data.current_turn;
 	
 	// We may need to have options at some points for having multiple countries for one player
-	current_country = players_countries[account];
+	is_current_turn = (account == players_countries[current_turn["for"]]);
 	
 	refreshTurnSection();
 }
@@ -681,10 +732,8 @@ function mapRespondToMouse(e) {
 	const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
 	if (mouse_touching_army != -1) {
 		got_collision = true;
-		if (current_turn["for"] == current_country) {
-			if (current_country == armies_per_id[mouse_touching_army]["owner"]) { 
-				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["unit_type"]];
-			}
+		if (is_current_turn && current_turn["for"] == armies_per_id[mouse_touching_army]["owner"] && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
+			army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["owner"]][armies_per_id[mouse_touching_army]["unit_type"]];
 		}
 		unit_info_div.style.display = "flex";
 		
@@ -752,7 +801,7 @@ function mapRespondToMouse(e) {
 			unit_moving_movement_range.style.display = "flex";
 			tile_move_to_text.style.display = "flex";
 			tile_move_cost_text.style.display = "flex";
-			tile_move_unit_left_text.style.display = "flex";
+//			tile_move_unit_left_text.style.display = "flex";
 			
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
 			const start_tile = units_per_id[selected_units[0]]["location"];
@@ -760,17 +809,33 @@ function mapRespondToMouse(e) {
 			
 			const path = aStarSearch(start_tile, end_tile);
 			
-			var error_in_path = false;
+			var error_in_path = "none";
 			tile_move_possible_error.style.display = "none";
 			
 			const selected_units_movement_here = getArmyLowestMovement(selected_units);
+			const selected_units_max_movement_here = getArmyMaxMovement(selected_units);
 			
 			if (selected_units_movement_here < path.length - 1) {
-				tile_move_possible_error.innerText = "Error: Not enough movement points!";
+				if (selected_units_max_movement_here >=  path.length - 1) {
+					tile_move_possible_error.innerText = "Warning: Only some selected units can do this!";
+					tile_move_possible_error.style.color = "#FFFF00";
+					error_in_path = "warning";
+				} else {
+					tile_move_possible_error.innerText = "Error: Not enough movement points!";
+					tile_move_possible_error.style.color = "#FF0F00";
+					error_in_path = "error";
+				}
 				tile_move_possible_error.style.display = "flex";
-				error_in_path = true;
 			}
-			
+			for (var path_i = 0; path_i < path.length; path_i++) {
+				if (diplomacy[current_turn["for"]][tile_owners[path[path_i]]] === "WAR" && current_turn["type"] === "non-combat") {
+					tile_move_possible_error.innerText = "Error: Cannot attack in Non-Combat Move!";
+					tile_move_possible_error.style.color = "#FF0F00";
+					error_in_path = "error";
+					tile_move_possible_error.style.display = "flex";
+					break;
+				}
+			}
 			if (path.length != 0) {
 				for (var i = 0; i < path.length - 1; i++) {
 					const this_scaling = game_canvas.width / game_canvas.clientWidth;
@@ -800,7 +865,7 @@ function mapRespondToMouse(e) {
 									
 						ctx.moveTo(end_x, end_y);
 
-						if (error_in_path ) {
+						if (error_in_path === "error") {
 						
 							const x3 = end_x - edge_length * Math.cos(theta - Math.PI * 3/4);
 							const y3 = end_y - edge_length * Math.sin(theta - Math.PI * 3/4);
@@ -817,8 +882,8 @@ function mapRespondToMouse(e) {
 							ctx.lineTo(x4, y4);
 							ctx.closePath();
 							ctx.stroke();
+							
 							ctx.fillStyle = "red";
-										
 						} else {
 							// Draw Arrow		
 							ctx.lineTo(x1, y1);
@@ -827,7 +892,11 @@ function mapRespondToMouse(e) {
 
 							ctx.closePath();
 							ctx.stroke();
-							ctx.fillStyle = "red";
+							if (error_in_path === "warning") {
+								ctx.fillStyle = "yellow";
+							} else {
+								ctx.fillStyle = "red";
+							}
 							ctx.fill();
 						}
 					}
@@ -839,7 +908,7 @@ function mapRespondToMouse(e) {
 			tile_move_to_text.innerText = "to " + tile_names[tile_id];
 			tile_move_cost_text.innerText = "Movement Cost: " + (path.length - 1);
 			
-			tile_move_unit_left_text.innerText = "Min-Movement Left: " + (selected_units_movement_here - (path.length - 1)) + "/" + 1; // will need to be adjusted when we do multiple units
+//			tile_move_unit_left_text.innerText = "Min-Movement Left: " + (selected_units_movement_here - (path.length - 1)) + "/" + 1; // will need to be adjusted when we do multiple units
 			
 			tile_info_div.style.display = "none";
 			unit_info_div.style.display = "none";
@@ -853,7 +922,7 @@ function mapRespondToMouse(e) {
 				unit_moving_movement_range.style.display = "flex";
 				tile_move_to_text.style.display = "none";
 				tile_move_cost_text.style.display = "none";
-				tile_move_unit_left_text.style.display = "none";
+//				tile_move_unit_left_text.style.display = "none";
 				tile_move_possible_error.style.display = "none";
 				
 				unit_info_div.style.display = "none";
@@ -974,6 +1043,55 @@ function getDataTileColor(image, color, modifier=-1) {
 	temp_drawer.putImageData(canvas_image, 0, 0);
 	
 	return [canvas_image, temp_canvas.toDataURL()];
+}
+
+function createTileGradient(image, color_1, color_2, direct_data=-1) {	
+	// Needs to be run a low amount. Computationally the most expensive operation.
+	var temp_canvas = document.createElement("canvas");
+	var temp_drawer = temp_canvas.getContext("2d");
+	
+	console.log("DOING GRADIENT");
+	var canvas_image;
+	
+	if (direct_data !== -1) {
+		canvas_image = direct_data;
+	} else {
+		if (image instanceof ImageData) {
+			temp_canvas.width = image.width;
+			temp_canvas.height = image.height;
+			canvas_image = image;
+		} else {
+			temp_canvas.width = image.naturalWidth;
+			temp_canvas.height = image.naturalHeight;
+			temp_drawer.drawImage(image, 0, 0);
+			canvas_image = temp_drawer.getImageData(0, 0, temp_canvas.width, temp_canvas.height);
+		}
+	}
+	
+	// console.log(color);
+	// console.log(canvas_image.data);
+	var image_data = canvas_image.data;
+	
+	for (l = 0; l < image_data.length; l+= 4) {
+		if (image_data[l + 3] != 0) {
+			const top = (l/4) % canvas_image.width;
+			const left = Math.floor((l/4)/canvas_image.width);
+			const pixel_factor_1 = (1 + Math.sin((left + top)/10))/2;
+//			const pixel_factor_1 = (l/4)/(canvas_image.width * canvas_image.height);
+//			console.log(pixel_factor_1);
+			const pixel_factor_2 = 1 - pixel_factor_1;
+			image_data[l] = parseInt(pixel_factor_1 * color_1[0] + pixel_factor_2 * color_2[0]);
+			image_data[l + 1] = parseInt(pixel_factor_1 * color_1[1] + pixel_factor_2 * color_2[1]);
+			image_data[l + 2] = parseInt(pixel_factor_1 * color_1[2] + pixel_factor_2 * color_2[2]);			
+		}
+		// Don't need to worry about transparency for now at least
+	}
+	
+	// console.log(image_data);
+	// console.log(canvas_image);
+	temp_drawer.putImageData(canvas_image, 0, 0);
+	
+	return temp_canvas.toDataURL();
 }
 
 function getPixelAlpha(image, x, y) {
