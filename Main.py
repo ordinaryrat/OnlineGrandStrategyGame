@@ -695,7 +695,7 @@ def makeMove(data):
             # We only need to add the new attackers because thats the only way someone can enter the battle.
             for attacker_country in attackers.keys():
                 game.battles[to_tile]["attackers"][attacker_country].extend(attackers[attacker_country]);
-                game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[found_battle]["attackers"][attacker_country]));
+                game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[to_tile]["attackers"][attacker_country]));
         
         commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
     

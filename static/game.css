@@ -107,6 +107,14 @@
 	
 	pointer-events: none;
 }
+.getpointerevents {
+    -webkit-touch-callout: all;
+    -webkit-user-select: all; 
+    -moz-user-select: all; 
+    user-select: all; 
+	
+	pointer-events: all;
+}
 .offleft {
 	left: 10px;
 	bottom: 10px;

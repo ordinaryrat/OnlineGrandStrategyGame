@@ -162,7 +162,7 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
         5. Battles show up on right panel when battle part of turn ✅ (5/14)
         6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click. ✅ (5/15)
 		7. Battle interface shows flags and countries. ✅ (5/15)
-        8. Battle panel lists units on both sides
+        8. Battle panel lists units on both sides. ✅ (5/15)
 		9. Battle progresses when respective turn button is pressed with dice rolls
 		10. Battle shows dice rolls
 		11. Battle panel lists casualties
@@ -173,7 +173,7 @@ Minor:  1. Cannot go into enemy territory during non-combat (path crossing and a
         3. Battles without one side are resolved instantly. ✅ (5/14)
 		4. Battle panel lists new casualties
         
-
+When dragging stuff some panels can have highlighting removed.
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
 
