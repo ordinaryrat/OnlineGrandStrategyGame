@@ -22,7 +22,22 @@
 		
 		<br>
 		<div class="container">
-			<div id="battleholder" class="battleholder"></div>
+			<div id="battleholder" class="battleholder ignorepointerevents">
+				<div class="battleholdertop">
+					<h2 id="battletitle" style="color: #FFFFFF;">None</h2>
+					<img id="attackerflag" style="position: absolute; left: 5px; top: 5px; height: 45px;">
+					<img id="defenderflag" style="position: absolute; right: 5px; top: 5px; height: 45px;">
+					<h3 style="color: #FFFFFF; top: 350px; left: inherit; position: relative;">Casualties</h3>
+				</div>
+				<div class="attackersection">
+					<h3 style="color: #FFFFFF;">Attackers</h3>
+					<div id="attackerscontent" class="attackerflags"></div>
+				</div>
+				<div class="defendersection">
+					<h3 style="color: #FFFFFF;">Defenders</h3>
+					<div id="defenderscontent" class="defenderflags"></div>
+				</div>
+			</div>
 			<div id="gameholder" class="gameholder"> 	
 				<div id="tiles"> </div>
 				<div id="units"> </div>
@@ -144,6 +159,11 @@
 			
 			var current_round;
 			
+			var current_battle_open = -1;
+			var holding_down_on_battle_interface = false;
+			var mouse_x_pos_on_battle_interface = 0;
+			var mouse_y_pos_on_battle_interface = 0;
+			
 			const country_playing_text = document.getElementById("countryplayingtext");
 			const tile_hovered_text = document.getElementById("tilehoveredtext");
 			const tile_info_div = document.getElementById("tileinfodiv");
@@ -170,9 +190,18 @@
 			// const tile_move_unit_left_text = document.getElementById("tilemoveunitlefttext"); // Removed because it makes it too long
 			const tile_move_possible_error = document.getElementById("thismovepossibleerror");
 			
+			const battle_section_title = document.getElementById("battletitle");
+			
 			const flag_section = document.getElementById("flagsection");
 			
 			const selected_units_div = document.getElementById("selectedunitsdiv");
+			
+			const battle_holder_div = document.getElementById("battleholder");
+			const battle_attacker_flag_image = document.getElementById("attackerflag");
+			const battle_defender_flag_image = document.getElementById("defenderflag");
+			
+			const battle_attacker_images_div = document.getElementById("attackerscontent");
+			const battle_defender_images_div = document.getElementById("defenderscontent");
 			
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");
@@ -184,8 +213,8 @@
 			
 			loadGame(game_id);
 			
-			window.onresize = function() { initializeMinimap() };
-			window.onmouseup = function() { scroll_mini_map = false; };
+			window.onresize = function() { initializeMinimap() }; 
+			window.onmouseup = function() { scroll_mini_map = false; holding_down_on_battle_interface = false; };
 			
 			// commands can be made here
 			socket.on("game_update", (data) => {

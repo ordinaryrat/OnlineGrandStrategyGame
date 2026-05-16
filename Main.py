@@ -368,17 +368,21 @@ def loadGameData():
     for tile in range(len(armies_per_tile)):
         for army in armies_per_tile[tile]:
             # Only need attackers to start battle
-            attackers = [];
-            defenders = [];
+            attackers = {};
+            defenders = {};
             
             if diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "WAR":
-                attackers.append(army);
+                if armies_per_id[army]["owner"] not in attackers:
+                    attackers[armies_per_id[army]["owner"]] = [];
+                attackers[armies_per_id[army]["owner"]].append(army);
             elif diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "ALLY":
-                defenders.append(army);
+                if armies_per_id[army]["owner"] not in defenders:
+                    defenders[armies_per_id[army]["owner"]] = [];
+                defenders[armies_per_id[army]["owner"]].append(army);
             
             if len(attackers) > 0:
                 game.battles[tile] = {
-                    "attacking_country": armies_per_id[attackers[0]]["owner"], # really no other way to even guess
+                    "attacking_country": list(attackers.keys())[0], # really no other way to even guess (also at least 1 attacker is required)
                     "defending_country": owners[tile],
                     "attackers": attackers,
                     "defenders": defenders,
@@ -419,6 +423,7 @@ def sendInitGameData():
     data = request.json;
     
     game = current_games[data["game"]];
+    
     data_dict = {
         "name": game.name,
         "game_id": game.game_id,
@@ -659,18 +664,22 @@ def makeMove(data):
                 
                 commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False});
         
-    attackers = [];
-    defenders = [];
+    attackers = {};
+    defenders = {};
     for army in game.army_locations[to_tile]:
         if game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "WAR":
-            attackers.append(army);
+            if game.armies[army]["owner"] not in attackers:
+                attackers[game.armies[army]["owner"]] = [];
+            attackers[game.armies[army]["owner"]].append(army);
         elif game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "ALLY":
-            defenders.append(army);
-    if len(attackers) > 0 and len(defenders) == 0:
+            if game.armies[army]["owner"] not in defenders:
+                defenders[game.armies[army]["owner"]] = [];
+            defenders[game.armies[army]["owner"]].append(army);
+    if len(list(attackers.keys())) > 0 and len(list(defenders.keys())) == 0:
         new_owner = game.turn_order[game.current_turn]["for"];
         game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
         commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
-    elif len(attackers) > 0 and len(defenders) > 0:
+    elif len(list(attackers.keys())) > 0 and len(list(defenders.keys())) > 0:
         if to_tile not in game.battles:
             # This will cause a battle
             game.battles[to_tile] = {
@@ -678,12 +687,15 @@ def makeMove(data):
                 "defending_country": game.owners[to_tile], # This is who will fight it on the defense when it is there turn. For things like unit selection it depends on actual army owner.
                 "attackers": attackers, # Note for both of these, these are armies not individual units
                 "defenders": defenders,
-                "round": 0
+                "round": 0,
+                "casualties_attacker": {},
+                "casualties_defender": {}
             };
         else:
             # We only need to add the new attackers because thats the only way someone can enter the battle.
-            game.battles[to_tile]["attackers"].extend(attackers);
-            game.battles[to_tile]["attackers"] = list(set(game.battles[found_battle]["attackers"]));
+            for attacker_country in attackers.keys():
+                game.battles[to_tile]["attackers"][attacker_country].extend(attackers[attacker_country]);
+                game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[found_battle]["attackers"][attacker_country]));
         
         commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
     
@@ -700,9 +712,9 @@ def progressBattle(data):
     
     commands = [];
     
-    if (len(battle["attackers"]) == 0 or len(battle["defenders"]) == 0):
+    if (len(list(battle["attackers"].keys())) == 0) or (len(list(battle["defenders"].keys())) == 0):
         commands.append({"command": "CLEAR_BATTLE", "tile": battle_location});
-        if len(battle["defenders"]) == 0:
+        if (len(list(battle["defenders"].keys())) == 0):
             game.owners[battle_location] = battle["attacking_country"];
             commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
         else:

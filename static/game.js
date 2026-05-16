@@ -373,18 +373,44 @@ async function loadGame(game_id) {
 	game_div.addEventListener('mousemove', (e) => {	
 		mapRespondToMouse(e);
 	});
-	game_div.addEventListener('click', (e) => {	
-		// console.log(game_div.scrollTop);
-		const clickX = game_div.scrollLeft + (e.pageX - 5);
-		const clickY = game_div.scrollTop + (e.pageY - 65);
+	window.onmousedown = (e) => {
+		//Just to begin dragging
+		const base_click_x = e.pageX;
+		const base_click_y = e.pageY;
+		if (current_battle_open != -1) {
+			const battle_bounding_rect = battle_holder_div.getBoundingClientRect();
+			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
+				mouse_y_pos_on_battle_interface = base_click_y - battle_bounding_rect.top;
+				if (mouse_y_pos_on_battle_interface < 75) {
+					holding_down_on_battle_interface = true;
+					mouse_x_pos_on_battle_interface = base_click_x - battle_bounding_rect.left;
+				}
+			}
+		}
 		
-//		console.log(clickX);
-//		console.log(clickY);
+	};
+	game_div.addEventListener('click', (e) => {	
+		const base_click_x = e.pageX;
+		const base_click_y = e.pageY;
+		// console.log(game_div.scrollTop);
+		if (current_battle_open != -1) {
+			const battle_bounding_rect = battle_holder_div.getBoundingClientRect();
+			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
+				// So click on main battle interface.
+				return;
+			}
+		}
+		
+		const click_x = game_div.scrollLeft + (base_click_x - 5);
+		const click_y = game_div.scrollTop + (base_click_y - 65);
+		
+//		console.log(click_x);
+//		console.log(click_y);
 		var got_click = false;
 		
 		// Should not be clickable on units, if its not your turn
 		if (is_current_turn && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {		
-			const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
+			const mouse_touching_army = getCollisionWithUnits(click_x, click_y);
 			if (mouse_touching_army != -1 && armies_per_id[mouse_touching_army]["owner"] == current_turn["for"]) {
 				got_click = true;
 				if (pressedKeys["17"]) { // 17 --> CTRL KEY
@@ -452,7 +478,8 @@ async function loadGame(game_id) {
 		if (got_click) {
 			return;
 		}
-		const tile_selected = getCollisionWithTiles(clickX, clickY);
+		
+		const tile_selected = getCollisionWithTiles(click_x, click_y);
 		
 		if (!(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
 			return;
@@ -588,6 +615,7 @@ async function loadGame(game_id) {
 			}
 		}
 	});
+	
 	mini_map.onmousedown = function() { scroll_mini_map = true; };
 	
 	mini_map.onmousemove = (e) => {
@@ -614,7 +642,7 @@ async function loadGame(game_id) {
 	refreshTurnSection();
 }
 
-function getCollisionWithTiles(clickX, clickY) {
+function getCollisionWithTiles(click_x, click_y) {
 	const tiles = tiles_section.children;
 	
 	for (i = 0; i < tiles.length; i += 1) {
@@ -625,15 +653,15 @@ function getCollisionWithTiles(clickX, clickY) {
 		const tile_x = parseInt(tiles[i].style.left);
 		const tile_y = parseInt(tiles[i].style.top);
 		
-		if (clickX < tile_x || clickY < tile_y) {
+		if (click_x < tile_x || click_y < tile_y) {
 			continue;
 		}
-		if (clickX > tile_x + tile_image.width || clickY > tile_y + tile_image.height) {
+		if (click_x > tile_x + tile_image.width || click_y > tile_y + tile_image.height) {
 			continue;
 		}
 		
-		const x_pos = clickX - tile_x;
-		const y_pos = clickY - tile_y;
+		const x_pos = click_x - tile_x;
+		const y_pos = click_y - tile_y;
 		
 		if (tile_image.data[4 * (x_pos + (y_pos * tile_image.width)) + 3] === 0) {
 			continue;
@@ -642,7 +670,7 @@ function getCollisionWithTiles(clickX, clickY) {
 	}
 	return -1;
 }
-function getCollisionWithUnits(clickX, clickY) {
+function getCollisionWithUnits(click_x, click_y) {
 	for (var army_id in armies_per_id) {
 		const army_data = armies_per_id[army_id];
 		
@@ -658,16 +686,16 @@ function getCollisionWithUnits(clickX, clickY) {
 		army_x = game_div.scrollLeft + (army_x - 5);
 		army_y = game_div.scrollTop + (army_y - 65);
 		
-		if (clickX < army_x || clickY < army_y) {
+		if (click_x < army_x || click_y < army_y) {
 			continue;
 		}
-		if (clickX > army_x + unit_image.width || clickY > army_y + unit_image.height) {
+		if (click_x > army_x + unit_image.width || click_y > army_y + unit_image.height) {
 			continue;
 		}
 
 		
-		const x_pos = clickX - army_x;
-		const y_pos = clickY - army_y;
+		const x_pos = click_x - army_x;
+		const y_pos = click_y - army_y;
 		
 		if (unit_image.data[4 * (x_pos + (y_pos * unit_image.width)) + 3] === 0) {
 			continue;
@@ -705,19 +733,33 @@ function getArmyLowestMovement(units) {
 }
 
 function mapRespondToMouse(e) {
-	var clickX;
-	var clickY;
+	var click_x;
+	var click_y;
+	
+	if (holding_down_on_battle_interface) {
+		const game_div_bounding_rect = game_div.getBoundingClientRect();
+		const battle_holder_div_bounding_rect = battle_holder_div.getBoundingClientRect();
+		
+		click_x = current_mouse_x - (mouse_x_pos_on_battle_interface);
+		click_y = current_mouse_y - (mouse_y_pos_on_battle_interface);
+		
+		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - battle_holder_div_bounding_rect.width), game_div_bounding_rect.left);
+		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - battle_holder_div_bounding_rect.height), game_div_bounding_rect.top);
+		
+		battle_holder_div.style.left = `${new_battle_pos_x}px`;
+		battle_holder_div.style.top = `${new_battle_pos_y}px`;
+	}
 	if (e === -1) {
-		clickX = game_div.scrollLeft + (current_mouse_x - 5);
-		clickY = game_div.scrollTop + (current_mouse_y - 65);
+		click_x = game_div.scrollLeft + (current_mouse_x - 5);
+		click_y = game_div.scrollTop + (current_mouse_y - 65);
 	} else {
 		current_mouse_x = e.pageX;
 		current_mouse_y = e.pageY;
-		clickX = game_div.scrollLeft + (e.pageX - 5);
-		clickY = game_div.scrollTop + (e.pageY - 65);
+		click_x = game_div.scrollLeft + (e.pageX - 5);
+		click_y = game_div.scrollTop + (e.pageY - 65);
 	}
 	
-	if (clickX < 0 || clickY < 0) {
+	if (click_x < 0 || click_y < 0) {
 		return;
 	}
 	if (selected_units.length) {
@@ -729,7 +771,7 @@ function mapRespondToMouse(e) {
 	}
 	var got_collision = false;
 	
-	const mouse_touching_army = getCollisionWithUnits(clickX, clickY);
+	const mouse_touching_army = getCollisionWithUnits(click_x, click_y);
 	if (mouse_touching_army != -1) {
 		got_collision = true;
 		if (is_current_turn && current_turn["for"] == armies_per_id[mouse_touching_army]["owner"] && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
@@ -795,7 +837,7 @@ function mapRespondToMouse(e) {
 	const tiles = tiles_section.children;
 	
 	var got_any = false;
-	const tile_id = getCollisionWithTiles(clickX, clickY);
+	const tile_id = getCollisionWithTiles(click_x, click_y);
 	if (tile_id != -1) {
 		if (selected_units.length && units_per_id[selected_units[0]]["location"] != tile_id) {
 			unit_moving_movement_range.style.display = "flex";
@@ -966,7 +1008,7 @@ function mapRespondToMouse(e) {
 		tile_info_div.style.display = "flex";
 		unit_info_div.style.display = "none";
 		tile_move_div.style.display = "none";
-	}
+	}	
 }
 
 function loadFlagImage(country) {

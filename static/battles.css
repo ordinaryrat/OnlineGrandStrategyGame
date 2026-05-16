@@ -1,3 +1,48 @@
 .battleholder {
+	display: none;
+	width: 800px;
+	height: 600px;
+	background-color: #222222;
+	border: 1px;
 	
+	min-width: 500px;
+	min-height: 500px;
+	
+	position: absolute;
+	left: 200px;
+	top: 200px;
+	z-index: 4;
+}
+.battleholdertop {
+	width: 100%;
+	height: 55px;
+	text-align: center;
+	background-color: #555555;
+}
+
+.attackersection {
+	width: 395px;
+	top: 60px;
+	height: 350px;
+	left: 5px;
+	padding-right: -5px;
+	text-align: center;
+	background-color: #444444;
+	position: absolute;
+}
+.defendersection {
+	width: 395px;
+	top: 60px;
+	height: 350px;
+	left: 405px;
+	right: 5px;
+	bottom: inherit;
+	text-align: center;
+	background-color: #444444;
+	position: absolute;
+}
+.unitsbattlediv {
+	justify-content: center;
+	position: absolute;
+	top: 100px;
 }

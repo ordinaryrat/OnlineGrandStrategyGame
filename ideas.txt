@@ -160,12 +160,18 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
         3. If a unit moves to a tile which is defender (and enemy), a battle begins ✅ (5/14)
         4. Gradient effect for battles ✅ (5/14)
         5. Battles show up on right panel when battle part of turn ✅ (5/14)
-        6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click.
-        7. Battle panel lists units on both sides, attacker, defender and dice rolls.
+        6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click. ✅ (5/15)
+		7. Battle interface shows flags and countries. ✅ (5/15)
+        8. Battle panel lists units on both sides
+		9. Battle progresses when respective turn button is pressed with dice rolls
+		10. Battle shows dice rolls
+		11. Battle panel lists casualties
+		12. Options for selecting casualties
         
 Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
-        2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. ✅ (5/14)
-        3. Battles without one side are resolved instantly.
+        2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. 
+        3. Battles without one side are resolved instantly. ✅ (5/14)
+		4. Battle panel lists new casualties
         
 
 
@@ -180,3 +186,7 @@ Turns (various other turns that aren't filled out, like production).
 Developing interfaces ingame (like current round)
 
 Programming language
+
+Sounds?
+
+Add garnish whenever flags are shown
