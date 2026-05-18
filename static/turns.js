@@ -12,6 +12,7 @@ async function getBattlesList() {
 	});
 	
 	var data = await response.json();
+	
 	return data;
 }
 
@@ -37,14 +38,28 @@ async function refreshTurnSection() {
 			const battles_list_data = await getBattlesList();
 			var battles_list = battles_list_data.battles;
 			console.log(battles_list);
+			if (!battles_list.length) {
+				endTurn();
+			}
 			for (var battle_i = 0; battle_i < battles_list.length; battle_i++) {
 				console.log(`battle: ${battles_list[battle_i]}`);
+				const i = battle_i;
 				const battle_button_doc = document.createElement("button");
-				const location_here = battles_list[battle_i][0];
-				const battle_here = battles_list[battle_i][1];
+				const location_here = battles_list[i][0];
+				const battle_here = battles_list[i][1];
 				battle_button_doc.innerText = `Battle in ${tile_names[location_here]}`;
 				
 				battle_button_doc.onclick = function() {
+					if (!(Object.keys(battle_here["attackers"]).length == 0 || Object.keys(battle_here["defenders"]).length == 0)) {
+						socket.emit("open_battle", // tells server this battle has begun. We can have all players view this (or all players who have a setting enabled to view external battles)
+							({
+								game: game_id,
+								account: account,
+								battle_location: location_here,
+								battle_info: battle_here
+							})
+						);
+					}
 					openBattle(location_here, battle_here);
 				};
 				

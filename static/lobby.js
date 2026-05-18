@@ -152,7 +152,7 @@ async function loadMaps() {
 }
 
 async function refreshGameList() {
-	document.getElementById("gamelistpanel").innerHTML = "";
+	document.getElementById("lobbyholder").innerHTML = "";
 	
 	const response = await fetch("/get_game_list", {
 		method: "POST",
@@ -167,6 +167,7 @@ async function refreshGameList() {
 	
 	var data = await response.json();
 	const games = data.games;
+	console.log(games);
 	for (i = 0; i < games.length; i++) {
 		const game = games[i];
 		
@@ -187,7 +188,7 @@ async function refreshGameList() {
 		}
 		
 		var new_game_game_label = document.createElement("h6");
-		new_game_game_label.innerText = "Game: " + game.game.toString();
+		new_game_game_label.innerText = "Game: " + game.name.toString();
 		
 		new_game_players_label.innerText = new_game_players_text;
 		
@@ -204,7 +205,7 @@ async function refreshGameList() {
 		new_game_bar.appendChild(new_game_players_label);
 		new_game_bar.appendChild(new_game_join_button);
 		
-		document.getElementById("gamelistpanel").appendChild(new_game_bar);
+		document.getElementById("lobbyholder").appendChild(new_game_bar);
 	}
 }
 

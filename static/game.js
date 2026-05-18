@@ -220,6 +220,9 @@ async function loadGame(game_id) {
 	
 	tile_data = data.tile_data;
 	
+	max_dice_roll = data.max_dice_roll; // not sure if this will be used
+	custom_dice = data.custom_dice;
+	
 	game_canvas.width = game_div.clientWidth;
 	game_canvas.height = game_div.clientHeight;
 	
@@ -556,6 +559,7 @@ async function loadGame(game_id) {
 		} else {
 			// So this is the tile being clicked on and no shift/ctrl or units selected.
 			var selectable_armies = {};
+			console.log(tile_selected);
 			for (var army_on_tile_i = 0; army_on_tile_i < armies_per_tile[tile_selected].length; army_on_tile_i++) {
 				const army_here = armies_per_tile[tile_selected][army_on_tile_i];
 				
@@ -748,6 +752,11 @@ function mapRespondToMouse(e) {
 		
 		battle_holder_div.style.left = `${new_battle_pos_x}px`;
 		battle_holder_div.style.top = `${new_battle_pos_y}px`;
+		
+		if (e != -1) {
+			current_mouse_x = e.pageX;
+			current_mouse_y = e.pageY;
+		}
 	}
 	if (e === -1) {
 		click_x = game_div.scrollLeft + (current_mouse_x - 5);
@@ -1097,6 +1106,8 @@ function createTileGradient(image, color_1, color_2, direct_data=-1) {
 	
 	if (direct_data !== -1) {
 		canvas_image = direct_data;
+		temp_canvas.width = canvas_image.width;
+		temp_canvas.height = canvas_image.height;
 	} else {
 		if (image instanceof ImageData) {
 			temp_canvas.width = image.width;
@@ -1111,7 +1122,7 @@ function createTileGradient(image, color_1, color_2, direct_data=-1) {
 	}
 	
 	// console.log(color);
-	// console.log(canvas_image.data);
+	// console.log(canvas_image);
 	var image_data = canvas_image.data;
 	
 	for (l = 0; l < image_data.length; l+= 4) {
@@ -1131,6 +1142,7 @@ function createTileGradient(image, color_1, color_2, direct_data=-1) {
 	
 	// console.log(image_data);
 	// console.log(canvas_image);
+	// console.log(temp_canvas);
 	temp_drawer.putImageData(canvas_image, 0, 0);
 	
 	return temp_canvas.toDataURL();

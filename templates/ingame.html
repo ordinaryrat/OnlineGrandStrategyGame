@@ -22,13 +22,15 @@
 		
 		<br>
 		<div class="container">
+			<div id="battleholderselection" class="battleholderselection">
+			<!-- Fill out this -->
+			</div>
 			<div id="battleholder" class="battleholder ignorepointerevents">
 				<div class="battleholdertop">
 					<h2 id="battletitle" style="color: #FFFFFF;">None</h2>
 					<img id="attackerflag" style="position: absolute; left: 5px; top: 5px; height: 45px;">
 					<img id="defenderflag" style="position: absolute; right: 5px; top: 5px; height: 45px;">
-					<h3 style="color: #FFFFFF; top: 350px; left: inherit; position: relative;">Casualties</h3>
-					<button id="continuebattlebutton" class="getpointerevents" style="top: 550px; left: 350; position: absolute; display: none;">Continue</button>
+					<h3 style="color: #FFFFFF; top: 400px; left: inherit; position: relative;">Casualties</h3>
 				</div>
 				<div class="attackersection">
 					<div style="position: absolute; display: flex; justify-content: center; width: 100%">
@@ -41,6 +43,31 @@
 						<h3 style="color: #FFFFFF;">Defenders</h3>
 					</div>
 					<div id="defenderscontent" class="battlesidecontent"></div>
+				</div>
+				<div class="battledicerollsection">
+					<div class="attackerdicerollsection">
+						<div id="attackerdicerollsection" style="width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; justify-content: center;">
+						</div>						
+						<div style="position: absolute; display: flex; width: 100%; height: 100%; justify-content: center; top: 10px;">
+							<h6 id="attackerdicehits"></h6>
+						</div>
+					</div>
+					<div class="defenderdicerollsection">
+						<div id="defenderdicerollsection" style="width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; justify-content: center;">
+						</div>
+						<div style="position: absolute; display: flex; width: 100%; height: 100%; justify-content: center; top: 10px;">
+							<h6 id="defenderdicehits"></h6>
+						</div>	
+					</div>
+				</div>
+				<div class="battlecasualtiessection">
+					<div id="attackercasualtysection" class="attackercasualtysection">
+					</div>
+					<div id="defendercasualtysection" class="defendercasualtysection">
+					</div>
+				</div>
+				<div style="position: absolute; width: 100%; justify-content: center; align-items: center; display: flex;">
+					<button id="continuebattlebutton" class="getpointerevents" style="position: relative; left: inherit; top: 575px; width: 600px; justify-content: center;" onclick="console.log(`current_battle_open: ${current_battle_open}`); progressBattle(current_battle_open);">Continue</button>
 				</div>
 			</div>
 			<div id="gameholder" class="gameholder"> 	
@@ -74,7 +101,7 @@
 				<div id="tileinfodiv" class="horizontalcontainer">
 					<h2 class="whitetext" id="tilehoveredtext"> None </h2>
 					<div id="tilevaluediv" class="tilevaluediv"> 
-						<img id="tilevalueimage" src="/static/media/Defaults/ProductionUnitIcon.png">
+						<img id="tilevalueimage" src="/static/media/defaults/ProductionUnitIcon.png">
 						<h3 id="tilevaluetext" class="whitetext"> 0 </h3>
 					</div>
 					<div id="tilecurrentownerdiv" class="tilevaluediv"> 	
@@ -121,6 +148,22 @@
 			const map_location_box = document.getElementById("maplocationbox");
 			
 			const battles_section = document.getElementById("battlesection");
+			const attacker_dice_roll_section = document.getElementById("attackerdicerollsection");
+			const defender_dice_roll_section = document.getElementById("defenderdicerollsection");
+			
+			const attacker_dice_hits = document.getElementById("attackerdicehits");
+			const defender_dice_hits = document.getElementById("defenderdicehits");
+			
+			var open_battle_info;
+			
+			const battle_attacker_units_divs = {};
+			const battle_defender_units_divs = {};
+			
+			const attacker_casualty_section = document.getElementById("attackercasualtysection");
+			const defender_casualty_section = document.getElementById("defendercasualtysection");
+			
+			const casualties_attacker_units_divs = {};
+			const casualties_defender_units_divs = {};
 			
 			var tile_owners = [];
 			var tile_images = [];
@@ -214,6 +257,9 @@
 			var pressedKeys = {};
 			var unit_select_window;
 			
+			var custom_dice;
+			var max_dice_roll;
+			
 			const socket = io();
 			
 			loadGame(game_id);
@@ -262,6 +308,32 @@
 						
 						case "CHANGE_TURN":
 							changeTurn(command["new_turn"], command["new_round"]);
+							break;
+							
+						case "BATTLE_DICE_ROLLS":
+							// This only has an effect if the battle screen is open.
+							if (current_battle_open === command["location"]) {
+								placeDiceRolls(command["rolls"], command["required_rolls"], command["current_turn"]);
+							}
+							break;
+						
+						case "BATTLE_DELETE_UNITS":
+							battleDeleteUnits(command["location"], command["units"], command["side"]);
+							break;
+						
+						case "INCREMENT_BATTLE_TURN":
+							console.log(current_battle_open);
+							console.log(command["location"]);
+							if (current_battle_open === command["location"]) {
+								incrementBattleTurn(command["location"], command["battle_over"]);
+							}
+							break;
+							
+						case "OPEN_BATTLE":
+							// TODO add something in settings to disable external battles
+							if (current_battle_open !== command["location"]) {
+								openBattle(command["location"], command["battle"]);
+							}
 							break;
 					}
 				}

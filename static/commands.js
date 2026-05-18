@@ -1,3 +1,5 @@
+// Functions placeDiceRolls(), battleDeleteUnits() are in battles.js
+
 function moveArmy(army_id, to_tile) {
 	tile_unit_container_divs[to_tile].appendChild(army_divs[army_id]);
 	

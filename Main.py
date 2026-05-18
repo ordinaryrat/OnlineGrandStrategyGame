@@ -40,6 +40,9 @@ class Game:
         
         self.diplomacy = {};
         self.battles = {};
+        
+        self.max_dice_roll = 6; 
+        self.custom_dice = False;
             
         self.country_players = {}; # keys are player accounts, values are respective countries
         
@@ -222,7 +225,7 @@ def getSiteStatistics():
 def getGameList():
     output_dict = {"games": []};
     for game_id in current_games.keys():
-        output_dict["games"].append(current_game[game_id].convertToDict());
+        output_dict["games"].append(current_games[game_id].convertToDict());
     return output_dict;
 
 @app.route('/get_game_info', methods=['POST'])
@@ -418,6 +421,8 @@ def loadGameData():
     
     game.diplomacy = diplomacy;
     
+    return {};
+    
 @app.route('/get_init_game_data', methods=['POST'])
 def sendInitGameData():
     data = request.json;
@@ -445,7 +450,9 @@ def sendInitGameData():
         "players_and_countries": game.country_players,
         "current_turn": game.turn_order[game.current_turn],
         "diplomacy": game.diplomacy,
-        "battles": game.battles
+        "battles": game.battles,
+        "max_dice_roll": game.max_dice_roll,
+        "custom_dice": game.custom_dice,
     };
     return data_dict;
 
@@ -556,6 +563,12 @@ def startGame(data):
 def kickPlayer(data):
     emit("player_kicked", {"player": data["account"]}, broadcast=True);
     
+@socket_io.on("open_battle")
+def openBattle(data):
+    # Could add required participants and ones that can have a setting to hide these
+    commands = [{"command": "OPEN_BATTLE", "location": data["battle_location"], "battle": data["battle_info"]}];
+    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+    
 @socket_io.on("parameter_change")
 def parameterChange(data):
     global games
@@ -582,7 +595,12 @@ def endTurn(data):
     if game.turn_order[game.current_turn]["type"] == "endround":
         game.current_round += 1;
         game.current_turn = 0; # TODO THIS WILL NEED TO DO A LOT MORE. Like give units movement, armies hitpoints, turn undefended tiles into wins stuff. 
-    
+        
+        for unit_id in game.units.keys():
+            if game.units[unit_id]["movement_points"] < game.units_data[game.units[unit_id]["unit_type"]]["Movement"]:
+                commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": [unit_id], "movement_points": game.units_data[game.units[unit_id]["unit_type"]]["Movement"] - game.units[unit_id]["movement_points"]});
+                game.units[unit_id]["movement_points"] = game.units_data[game.units[unit_id]["unit_type"]]["Movement"];
+                
     commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
     
     emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
@@ -705,13 +723,16 @@ def makeMove(data):
 @socket_io.on("progress_battle")
 def progressBattle(data):
     global games
+    print("HERE");
     game = current_games[data["game"]];
     battle_location = data["battle_location"];
     
+    print(game.battles);
     battle = game.battles[battle_location];
     
     commands = [];
-    
+    battle_over = False;
+
     if (len(list(battle["attackers"].keys())) == 0) or (len(list(battle["defenders"].keys())) == 0):
         commands.append({"command": "CLEAR_BATTLE", "tile": battle_location});
         if (len(list(battle["defenders"].keys())) == 0):
@@ -720,12 +741,93 @@ def progressBattle(data):
         else:
             commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]}); # purely for cosmetics
         game.battles.pop(battle_location);
+        battle_over = True;
     else:
         # this would be actual battle
-        pass;
-    
+        armies_for_rolls = [];
+        if battle["round"] % 2 == 0:
+            for attacker_country in battle["attackers"]:
+                armies_for_rolls.extend(battle["attackers"][attacker_country]);
+        else:
+            for defending_country in battle["defenders"]:
+                armies_for_rolls.extend(battle["defenders"][defending_country]);
+        
+        rolls = [];
+        rolls_out_of = [];
+        hits = 0;
+        for army in armies_for_rolls:
+            if battle["round"] % 2 == 0:
+                rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Attack"]] * len(game.armies[army]["unit_ids"]));
+                for _ in range(len(game.armies[army]["unit_ids"])):
+                    rolls.append(randint(1, game.max_dice_roll));
+                    if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Attack"]:
+                        hits += 1;
+            else:
+                rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Defense"]] * len(game.armies[army]["unit_ids"]));
+                for _ in range(len(game.armies[army]["unit_ids"])):
+                    rolls.append(randint(1, game.max_dice_roll));
+                    if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Defense"]:
+                        hits += 1;
+        print(rolls_out_of);
+        print(rolls);
+        commands.append({"command": "BATTLE_DICE_ROLLS", "location": battle_location, "rolls": rolls, "required_rolls": rolls_out_of, "current_turn": game.battles[battle_location]["round"] % 2});
+        # Now the player should decide what units to get rid of. If we only have 1 type of unit (or 1 army essentially) fighting this isn't an option.
+        if hits > 0:
+            if battle["round"] % 2 == 0:
+                enemy_units = battle["defenders"];
+            else:
+                enemy_units = battle["attackers"];
+            
+            if len(list(enemy_units.keys())) == 1 and len(enemy_units[list(enemy_units.keys())[0]]) == 1:
+                # here we can do it automatically
+                army_here = enemy_units[list(enemy_units.keys())[0]][0];
+                unit_group = game.armies[army_here]["unit_ids"];
+                
+                print(unit_group);
+                owner_here = game.armies[army_here]["owner"];
+                if hits >= len(unit_group):
+                    # Whole army is gone
+                    print("DELETING ARMY");
+                    hit_units = unit_group;
+                    if battle["round"] % 2 == 0:
+                        battle["defenders"][owner_here].remove(army_here);
+                        if len(battle["defenders"][owner_here]) == 0:
+                            battle["defenders"].pop(owner_here);
+                    else:
+                        battle["attackers"][owner_here].remove(army_here);
+                        if len(battle["attackers"][owner_here]) == 0:
+                            battle["attackers"].pop(owner_here);
+                    game.armies[army_here]["unit_ids"] = [];
+                    game.army_locations[battle_location].remove(army_here)
+                    print(game.army_locations);
+                      
+                    if battle["round"] % 2 == 0:
+                        game.owners[battle_location] = battle["attacking_country"];
+                        commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
+                    else:
+                        commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
+                    game.battles.pop(battle_location);
+                    game.armies.pop(army_here);
+                    battle_over = True;
+                else:
+                    print(f"hit: {hits}");
+                    print(f"unit_group: {unit_group}");
+                    # Maybe at some point preference with movement idk so units with higher movement aren't selected.
+                    hit_units = unit_group[0:hits];
+                    game.armies[army_here]["unit_ids"] = game.armies[army_here]["unit_ids"][hits:];
+                if not battle_over:
+                    print(f"HIT units: {hit_units}");
+                    print(f"units herE: {game.armies[army_here]["unit_ids"]}");
+                commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
+            else:
+                # here we would need to have player select what to get rid of (unless all units are removed)
+                pass;      
+        
+        if not battle_over:
+            game.battles[battle_location]["round"] += 1;
+        commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": battle_over});
     emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
-    
+        
 
 if __name__ == '__main__':
     socket_io.run(app, debug=True)

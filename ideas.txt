@@ -163,15 +163,24 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
         6. Battles show up in a panel on the screen (not sure if new window due to pop-up issues). Can be moved around. Consumes mouse click. ✅ (5/15)
 		7. Battle interface shows flags and countries. ✅ (5/15)
         8. Battle panel lists units on both sides. ✅ (5/15)
-		9. Battle progresses when respective turn button is pressed with dice rolls
-		10. Battle shows dice rolls
-		11. Battle panel lists casualties
-		12. Options for selecting casualties
-        
+		9. Battle progresses when respective turn button is pressed with dice rolls ✅ (5/16)
+		10. Battle shows dice rolls ✅ (5/16)
+		11. Have casualties ✅ (5/16)
+		12. Battle panel lists casualties ✅ (5/16)
+		13. Turn switching in battle. ✅ (5/17)
+		
+		14. Make lobby system allow 2 people to join a game. ✅ (5/17)
+		15. Battle shows and remains on for 2nd player 
+		16. Battle working with two players. ✅ (5/17)
+		
+		17. Casualty selection in battle
+        18. Throughout bug check and fix
+		
 Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
         2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. 
         3. Battles without one side are resolved instantly. ✅ (5/14)
 		4. Battle panel lists new casualties
+		5. Ending round resets unit movement
         
 When dragging stuff some panels can have highlighting removed.
 
@@ -190,3 +199,5 @@ Programming language
 Sounds?
 
 Add garnish whenever flags are shown
+
+Low luck setting
