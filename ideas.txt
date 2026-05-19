@@ -185,6 +185,8 @@ Minor:  1. Cannot go into enemy territory during non-combat (path crossing and a
         
 When dragging stuff some panels can have highlighting removed.
 
+Make current unit selection pop-up into panel sort of like current casualty selection panel
+
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
 
 The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).

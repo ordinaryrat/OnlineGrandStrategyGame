@@ -821,7 +821,7 @@ def progressBattle(data):
                 commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
             else:
                 # here we would need to have player select what to get rid of (unless all units are removed)
-                pass;      
+                commands.append({"command": "BATTLE_SELECT_CASUALTIES", "location": battle_location, "country": game.battles[battle_location]["defending_country" if battle["round"] % 2 == 0 else "attacking_country"], "amount": hits, "side": battle["round"] % 2}); # We can have it preselect the weakest units on the front end
         
         if not battle_over:
             game.battles[battle_location]["round"] += 1;

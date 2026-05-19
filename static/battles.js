@@ -1,3 +1,35 @@
+function battleSelectCasualties(battle_location, side) {
+	// We need to initialize the panel with all current units
+	// We can use open_battle_info which should have a copy of this. However, if it doesn't this will probably cause this to not be updated.
+	
+	// Also we will have the one global battle defender/attacker manage armies of other countries/players in this battle that are on the same side.
+	
+	// Will assume if the command is given to open this panel, that it is legitimate (no need to check for cases where it should be immediately closed).
+	casualty_selection_div.style.display = "flex";
+	
+
+	var armies_to_show = [];
+	if (side === 0) {
+		for (var attacking_country in open_battle_info["attackers"]) {
+			armies_to_show = armies_to_show.concat(open_battle_info["attackers"][attacking_country]); // So concatenates with all armies from this country
+		}	
+	} else  {
+		for (var defending_country in open_battle_info["defenders"]) {
+			armies_to_show = armies_to_show.concat(open_battle_info["defenders"][defending_country]); 
+		}
+	}
+
+	// Nice thing is that we only need to go off armies here, not individual units
+	for (var army_to_show_i = 0; army_to_show_i < armies_to_show.length; army_to_show_i++) {
+		const new_army_selection_panel_div = document.createElement("div");
+
+		// This panel will contain the unit and the image TODO
+	}		
+}
+function submitSelectedCasualties() {
+	casualty_selection_div.style.display = "none";
+	// TODO actually submit
+}
 async function openBattle(battle_location, battle_here) {
 	// First check if no attackers/defenders at start of battle (in which case no interface is opened)
 	open_battle_info = battle_here;
