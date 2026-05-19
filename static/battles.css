@@ -9,9 +9,16 @@
 	min-height: 500px;
 	
 	position: absolute;
-	left: 200px;
-	top: 200px;
 	z-index: 4;
+}
+.casualtyselectionholder {
+	width: 200px;
+	height: 400px;
+	background-color: #111111;
+	border: 1px;
+	
+	position: absolute;
+	z-index: 5;	
 }
 .battleholdertop {
 	width: 100%;

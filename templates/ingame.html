@@ -22,10 +22,19 @@
 		
 		<br>
 		<div class="container">
-			<div id="battleholderselection" class="battleholderselection">
-			<!-- Fill out this -->
+			<div id="unitsselectedsection" style="display: none;" class="unitsselectedsection">	
+				<!-- TODO this is for when a tile is clicked on (instead of having a popup -->
 			</div>
-			<div id="battleholder" class="battleholder ignorepointerevents">
+			<div id="casualtyselectionholder" style="display: none; scale: 1; " class="casualtyselectionholder ignorepointerevents">
+				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
+					<h4 style="color: #FFFFFF"> Select Casualties </h4>
+				</div>
+				<div id="selectcasualtiessection" class="selectcasualtiessection">
+					
+				</div>
+				<button disabled="" style="position: absolute; bottom: 0px; height: 20px; width: 40px;" onclick="submitSelectedCasualties();">Submit Selected Casualties</button>
+			</div>
+			<div id="battleholder" style="scale: 0.75;" class="battleholder ignorepointerevents">
 				<div class="battleholdertop">
 					<h2 id="battletitle" style="color: #FFFFFF;">None</h2>
 					<img id="attackerflag" style="position: absolute; left: 5px; top: 5px; height: 45px;">
@@ -208,7 +217,7 @@
 			var current_round;
 			
 			var current_battle_open = -1;
-			var holding_down_on_battle_interface = false;
+			var holding_down_on_interface = 0; // 0 means none, 1 means battle interface, 2 means casualty selection interface
 			var mouse_x_pos_on_battle_interface = 0;
 			var mouse_y_pos_on_battle_interface = 0;
 			
@@ -251,6 +260,14 @@
 			const battle_attacker_images_div = document.getElementById("attackerscontent");
 			const battle_defender_images_div = document.getElementById("defenderscontent");
 			
+			var casualty_selection_div_open = false;	
+			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
+			const select_casualties_section_div = document.getElementById("selectcasualtiessection");
+			var casualty_selection_options = []; // Will store the actual user input elements for the panel			
+				
+			var mouse_x_pos_on_casualty_interface = 0;
+			var mouse_y_pos_on_casualty_interface = 0;
+	
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");
 			
@@ -265,7 +282,7 @@
 			loadGame(game_id);
 			
 			window.onresize = function() { initializeMinimap() }; 
-			window.onmouseup = function() { scroll_mini_map = false; holding_down_on_battle_interface = false; };
+			window.onmouseup = function() { scroll_mini_map = false; holding_down_on_interface = 0; };
 			
 			// commands can be made here
 			socket.on("game_update", (data) => {
@@ -333,6 +350,12 @@
 							// TODO add something in settings to disable external battles
 							if (current_battle_open !== command["location"]) {
 								openBattle(command["location"], command["battle"]);
+							}
+							break;
+						
+						case "BATTLE_SELECT_CASUALTIES":
+							if (current_battle_open === command["location"] && players_countries[command["country"]] === account) {
+								battleSelectCasualties(command["location"], command["side"]);	
 							}
 							break;
 					}
