@@ -380,14 +380,24 @@ async function loadGame(game_id) {
 		//Just to begin dragging
 		const base_click_x = e.pageX;
 		const base_click_y = e.pageY;
+
 		if (current_battle_open != -1) {
 			const battle_bounding_rect = battle_holder_div.getBoundingClientRect();
+			
+			const interface_scale = parseFloat(battle_holder_div.style.scale);
+			
+//			battle_bounding_rect.width *= interface_scale;
+//			battle_bounding_rect.height *= interface_scale;
+			
 			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
-				mouse_y_pos_on_battle_interface = base_click_y - battle_bounding_rect.top;
-				if (mouse_y_pos_on_battle_interface < 75) {
+			
+				mouse_y_pos_on_battle_interface = (base_click_y - battle_bounding_rect.top);
+				if (mouse_y_pos_on_battle_interface < 75 * interface_scale) {
 					holding_down_on_battle_interface = true;
-					mouse_x_pos_on_battle_interface = base_click_x - battle_bounding_rect.left;
+					mouse_x_pos_on_battle_interface = (base_click_x - battle_bounding_rect.left);
 				}
+//				console.log(mouse_x_pos_on_battle_interface);
+//				console.log(mouse_y_pos_on_battle_interface);
 			}
 		}
 		
@@ -744,15 +754,21 @@ function mapRespondToMouse(e) {
 		const game_div_bounding_rect = game_div.getBoundingClientRect();
 		const battle_holder_div_bounding_rect = battle_holder_div.getBoundingClientRect();
 		
+		const interface_scale = parseFloat(battle_holder_div.style.scale);
+		
+//		battle_holder_div_bounding_rect.width *= interface_scale;
+//		battle_holder_div_bounding_rect.height *= interface_scale;
+		
 		click_x = current_mouse_x - (mouse_x_pos_on_battle_interface);
 		click_y = current_mouse_y - (mouse_y_pos_on_battle_interface);
 		
+//		console.log(game_div_bounding_rect.left);
 		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - battle_holder_div_bounding_rect.width), game_div_bounding_rect.left);
 		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - battle_holder_div_bounding_rect.height), game_div_bounding_rect.top);
 		
-		battle_holder_div.style.left = `${new_battle_pos_x}px`;
-		battle_holder_div.style.top = `${new_battle_pos_y}px`;
-		
+		battle_holder_div.style.left = `${new_battle_pos_x - (400 * (1 - interface_scale))}px`;
+		battle_holder_div.style.top = `${new_battle_pos_y - (300 * (1 - interface_scale))}px`;
+//		console.log(new_battle_pos_x);
 		if (e != -1) {
 			current_mouse_x = e.pageX;
 			current_mouse_y = e.pageY;

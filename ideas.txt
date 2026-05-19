@@ -174,7 +174,8 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
 		16. Battle working with two players. ✅ (5/17)
 		
 		17. Casualty selection in battle
-        18. Throughout bug check and fix
+		18. Killed defender units get last hit.
+		19. Throughout bug check and fix
 		
 Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
         2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. 

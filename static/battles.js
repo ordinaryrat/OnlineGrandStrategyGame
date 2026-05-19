@@ -23,6 +23,13 @@ function initializeBattlePanel(battle_location, battle_info) {
 	battle_holder_div.style.display = "flex";
 	current_battle_open = battle_location;
 	
+	const game_div_bounding_rect = game_div.getBoundingClientRect();
+	const battle_holder_div_bounding_rect = battle_holder_div.getBoundingClientRect();
+		
+	const interface_scale = parseFloat(battle_holder_div.style.scale);
+	battle_holder_div.style.left = `${(((game_div_bounding_rect.left + game_div_bounding_rect.width) - battle_holder_div_bounding_rect.width) + (game_div_bounding_rect.left))/2 - (400 * (1 - interface_scale))}px`;
+	battle_holder_div.style.top = `${(((game_div_bounding_rect.top + game_div_bounding_rect.height) - battle_holder_div_bounding_rect.height) + (game_div_bounding_rect.top))/2 - (300 * (1 - interface_scale))}px`;
+	
 	battle_section_title.innerText = `Battle in ${tile_names[battle_location]}`;
 	
 	battle_attacker_flag_image.src = `static/games/${game_folder}/flags/${country_data[battle_info["attacking_country"]]["flag"]}`;
@@ -187,7 +194,7 @@ function endBattle(battle_location) {
 		battle_buttons[battle_location].remove();
 		delete battle_buttons[battle_location];
 		
-		if (!battle_buttons.length) {
+		if (battle_buttons.length === 0) {
 			endTurn();
 		}
 	}
