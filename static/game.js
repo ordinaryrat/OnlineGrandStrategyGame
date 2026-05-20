@@ -505,7 +505,7 @@ async function loadGame(game_id) {
 		
 		const tile_selected = getCollisionWithTiles(click_x, click_y);
 		
-		if (!(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
+		if (!is_current_turn || !(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
 			return;
 		}
 		
@@ -518,6 +518,11 @@ async function loadGame(game_id) {
 			}
 			var next_units_to_add_from_tile = [];
 			for (var army_id_here = 0; army_id_here < armies_per_tile[tile_selected].length; army_id_here++) {
+				const army_owner  = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["owner"];
+				if (army_owner !== current_turn["for"]) {
+					continue;
+				}	
+		
 				const army_units_here = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["unit_ids"];
 				console.log(selected_units);
 				console.log(army_units_here);
@@ -1214,4 +1219,33 @@ function getPixelAlpha(image, x, y) {
 	
 	
 	return imageData.data;
+}
+
+function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
+	if (army_id !== -1) { // So this way this function can be called with either just the army_id or the actual info 
+		console.log(army_id);
+		console.log(armies_per_id);
+		unit_type = armies_per_id[army_id]["unit_type"];
+		owner = armies_per_id[army_id]["owner"];
+		count = armies_per_id[army_id]["unit_ids"].length;
+	}
+
+	const new_unit_battle_div = document.createElement("div");
+	const new_unit_battle_image = document.createElement("img");
+	const new_unit_battle_count_text = document.createElement("h5");
+			
+	new_unit_battle_div.classList.add("unitsbattlediv");
+			
+	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
+			
+	new_unit_battle_count_text.style.position = "absolute";
+	new_unit_battle_count_text.style.left = `${unit_images[unit_type].width/2}px`;
+	new_unit_battle_count_text.style.top = `${(unit_images[unit_type].height/2) - 10}px`;
+	new_unit_battle_count_text.style.color = "#FFFFFF";
+	new_unit_battle_count_text.innerText = count;
+			
+	new_unit_battle_div.appendChild(new_unit_battle_count_text);
+	new_unit_battle_div.appendChild(new_unit_battle_image);		
+	
+	return new_unit_battle_div;
 }

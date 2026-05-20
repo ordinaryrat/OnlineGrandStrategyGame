@@ -27,12 +27,12 @@
 			</div>
 			<div id="casualtyselectionholder" style="display: none; scale: 1; " class="casualtyselectionholder ignorepointerevents">
 				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
-					<h4 style="color: #FFFFFF"> Select Casualties </h4>
+					<h4 id="casualtyselectionholdertitle" style="color: #FFFFFF"> Select Casualties </h4>
 				</div>
 				<div id="selectcasualtiessection" class="selectcasualtiessection">
 					
 				</div>
-				<button disabled="" style="position: absolute; bottom: 0px; height: 20px; width: 40px;" onclick="submitSelectedCasualties();">Submit Selected Casualties</button>
+				<button id="selectcasualtiessubmit" disabled="" class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitSelectedCasualties();">Submit Selected Casualties</button>
 			</div>
 			<div id="battleholder" style="scale: 0.75;" class="battleholder ignorepointerevents">
 				<div class="battleholdertop">
@@ -173,6 +173,8 @@
 			
 			const casualties_attacker_units_divs = {};
 			const casualties_defender_units_divs = {};
+		
+			const continue_battle_button = document.getElementById("continuebattlebutton");	
 			
 			var tile_owners = [];
 			var tile_images = [];
@@ -262,9 +264,11 @@
 			
 			var casualty_selection_div_open = false;	
 			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
+			const casualty_selection_div_title = document.getElementById("casualtyselectionholdertitle");
 			const select_casualties_section_div = document.getElementById("selectcasualtiessection");
 			var casualty_selection_options = []; // Will store the actual user input elements for the panel			
-				
+			const select_casualties_submit = document.getElementById("selectcasualtiessubmit");
+	
 			var mouse_x_pos_on_casualty_interface = 0;
 			var mouse_y_pos_on_casualty_interface = 0;
 	
@@ -339,10 +343,9 @@
 							break;
 						
 						case "INCREMENT_BATTLE_TURN":
-							console.log(current_battle_open);
-							console.log(command["location"]);
 							if (current_battle_open === command["location"]) {
 								incrementBattleTurn(command["location"], command["battle_over"]);
+								open_battle_info = command["battle_info"];
 							}
 							break;
 							
@@ -355,7 +358,9 @@
 						
 						case "BATTLE_SELECT_CASUALTIES":
 							if (current_battle_open === command["location"] && players_countries[command["country"]] === account) {
-								battleSelectCasualties(command["location"], command["side"]);	
+								battleSelectCasualties(command["location"], command["amount"], command["side"]);	
+							} else if (current_battle_open === command["location"]) {
+								continue_battle_button.style.display = "none";	
 							}
 							break;
 					}

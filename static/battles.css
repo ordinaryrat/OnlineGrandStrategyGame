@@ -20,6 +20,13 @@
 	position: absolute;
 	z-index: 5;	
 }
+.selectcasualtiessection {
+	position: absolute;
+	width: 100%;
+	top: 60px;
+	min-height: 100px;
+	display: flex;
+}
 .battleholdertop {
 	width: 100%;
 	height: 55px;

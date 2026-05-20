@@ -7,827 +7,882 @@ from ast import literal_eval
 
 current_online_users = 1; # should rather be a list of online users. this is fine for now though.
 class Game:
-    def __init__(self, name, host, map_type):
-        self.name = name;
-        self.host = host;
-        self.players = [];
-        self.tiles = [];
-        self.tile_data = {};
-        self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
-        self.map_type = map_type;
-        self.chat = [];
-        self.currently_ongoing = False;
-        self.units_data = {};
-        self.units = {};
-        self.armies = {};
-        self.army_locations = {}; # holds a dictionary of tiles and corresponding units + ids
-        self.owners = {};
-        self.centers = {};
-        self.turn_order = [];
-        self.current_turn = 0;
-        self.current_round = 0;
-            
-        self.connections = [];
-        
-        self.countries = [];
-        self.country_data = {};
-        
-        self.folder = "";
-        self.map_size = [];
-        self.tile_positions = [];
-        self.tile_centers = [];
-        self.background_color = [];
-        
-        self.diplomacy = {};
-        self.battles = {};
-        
-        self.max_dice_roll = 6; 
-        self.custom_dice = False;
-            
-        self.country_players = {}; # keys are player accounts, values are respective countries
-        
-    def convertToDict(self):
-        return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
+	def __init__(self, name, host, map_type):
+		self.name = name;
+		self.host = host;
+		self.players = [];
+		self.tiles = [];
+		self.tile_data = {};
+		self.game_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
+		self.map_type = map_type;
+		self.chat = [];
+		self.currently_ongoing = False;
+		self.units_data = {};
+		self.units = {};
+		self.armies = {};
+		self.army_locations = {}; # holds a dictionary of tiles and corresponding units + ids
+		self.owners = {};
+		self.centers = {};
+		self.turn_order = [];
+		self.current_turn = 0;
+		self.current_round = 0;
+			
+		self.connections = [];
+		
+		self.countries = [];
+		self.country_data = {};
+		
+		self.folder = "";
+		self.map_size = [];
+		self.tile_positions = [];
+		self.tile_centers = [];
+		self.background_color = [];
+		
+		self.diplomacy = {};
+		self.battles = {};
+		
+		self.max_dice_roll = 6; 
+		self.custom_dice = False;
+			
+		self.country_players = {}; # keys are player accounts, values are respective countries
+		
+	def convertToDict(self):
+		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
 current_games = {};
 
 def processCookie(cookie):
-    output = {};
-    cookies = cookie.split(";");
-    for cookie in cookies:
-        cookie_data = cookie.split("=");
-        output[cookie_data[0]] = cookie_data[1];
-    return output;
+	output = {};
+	cookies = cookie.split(";");
+	for cookie in cookies:
+		cookie_data = cookie.split("=");
+		output[cookie_data[0]] = cookie_data[1];
+	return output;
 
 app = Flask(__name__);
 socket_io = SocketIO(app);
 
 def getDatabase():
-    if "db" not in g:
-        g.db = sqlite3.connect("Data.db");
-    return g.db;
+	if "db" not in g:
+		g.db = sqlite3.connect("Data.db");
+	return g.db;
 
 @app.teardown_appcontext
 def closeDatabase(exception):
-    db = g.pop("db", None)
-    if db is not None:
-        db.close()
-        
+	db = g.pop("db", None)
+	if db is not None:
+		db.close()
+		
 @app.route('/')
 def home():
-    return render_template('homepage.html');
+	return render_template('homepage.html');
 
 @app.route('/login')
 def login():
-    return render_template('login.html');
+	return render_template('login.html');
 
 @app.route('/lobby')
 def lobby():
-    return render_template('lobby.html');
+	return render_template('lobby.html');
 
 @app.route('/forums')
 def forum():
-    return render_template('forums.html');
+	return render_template('forums.html');
 
 @app.route('/account')
 def account():
-    return render_template('account.html');
+	return render_template('account.html');
 
 @app.route('/maps')
 def maps():
-    return render_template('maps.html');
+	return render_template('maps.html');
 
 @app.route('/room')
 def room():
-    return render_template('room.html');
+	return render_template('room.html');
 
 @app.route('/ingame')
 def ingame():
-    return render_template('ingame.html');
-    
+	return render_template('ingame.html');
+	
 @app.route('/parts/navbar.html')
 def getNavBar():
-    return render_template('/parts/navbar.html');
+	return render_template('/parts/navbar.html');
 
 @app.route('/parts/footer.html')
 def getFooter():
-    return render_template('/parts/footer.html');
+	return render_template('/parts/footer.html');
 
 @app.route('/get_maps_list', methods=['POST'])
 def getMapsList():
-    connection = getDatabase();
-    cur = connection.cursor();
+	connection = getDatabase();
+	cur = connection.cursor();
 
-    res = cur.execute(f"SELECT * FROM Maps");
-    res = res.fetchall();
-    
-    maps = [response[0] for response in res];
-    return {
-        "maps": maps
-    };
-    
+	res = cur.execute(f"SELECT * FROM Maps");
+	res = res.fetchall();
+	
+	maps = [response[0] for response in res];
+	return {
+		"maps": maps
+	};
+	
 @app.route('/upload_profile_picture', methods=['POST'])
 def uploadProfilePicture():
-    if 'myfile' not in request.files:
-        return render_template('account.html');
-    
-    account = request.cookies.get('account');
-    
-    
-    file = request.files['myfile']
-    file.save(f"static/media/profilepictures/{account}.png")
-    return render_template('account.html');
-    # data = request.json;
-    # print(data);
+	if 'myfile' not in request.files:
+		return render_template('account.html');
+	
+	account = request.cookies.get('account');
+	
+	
+	file = request.files['myfile']
+	file.save(f"static/media/profilepictures/{account}.png")
+	return render_template('account.html');
+	# data = request.json;
+	# print(data);
 
 @app.route('/get_account_info', methods=['POST'])
 def getAccountInfo():
-    account = request.cookies.get('account');
-    
-    connection = getDatabase();
-    cur = connection.cursor()
-    
-    res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{account}\"");
-    res = res.fetchall();
-    response = res[0];
-    return {
-        "creation_date": response[3]
-    };
-    # data = request.json;
-    # print(data);
+	account = request.cookies.get('account');
+	
+	connection = getDatabase();
+	cur = connection.cursor()
+	
+	res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{account}\"");
+	res = res.fetchall();
+	response = res[0];
+	return {
+		"creation_date": response[3]
+	};
+	# data = request.json;
+	# print(data);
 
 @app.route('/submit_login', methods=['POST'])
 def submitLogin():
-    data = request.json;
-    username = data["username"];
-    password = data["password"];
-    
-    connection = getDatabase()
-    cur = connection.cursor()
-    
-    res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\" AND \"Password\"=\"{password}\"");
-    res = res.fetchall();
-    if len(res) > 0:
-        return {
-            "valid": True,
-            "issue": "Log in successful"
-        };
-    return {
-        "valid": False,
-        "issue": "Invalid username or password"
-    };
-    
+	data = request.json;
+	username = data["username"];
+	password = data["password"];
+	
+	connection = getDatabase()
+	cur = connection.cursor()
+	
+	res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\" AND \"Password\"=\"{password}\"");
+	res = res.fetchall();
+	if len(res) > 0:
+		return {
+			"valid": True,
+			"issue": "Log in successful"
+		};
+	return {
+		"valid": False,
+		"issue": "Invalid username or password"
+	};
+	
 @app.route('/submit_signup', methods=['POST'])
 def signUp():
-    data = request.json;
-    username = data["username"];
-    password = data["password"];
-    
-    connection = getDatabase()
-    cur = connection.cursor()
-    
-    res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\"");
-    res = res.fetchall();
-    if len(res) > 0:
-        return {
-            "valid": False,
-            "issue": "Username already taken"
-        };
-        
-    if len(password) < 5:
-        return {
-            "valid": False,
-            "issue": "Password must be longer than 5 characters"
-        };
-        
-    res = cur.execute(f"INSERT INTO Accounts (\"Username\", \"Password\") VALUES (\"{username}\", \"{password}\")");
-    connection.commit();
-    return {
-        "valid": True,
-        "issue": "Account succesfully created"
-    };
+	data = request.json;
+	username = data["username"];
+	password = data["password"];
+	
+	connection = getDatabase()
+	cur = connection.cursor()
+	
+	res = cur.execute(f"SELECT * FROM Accounts WHERE \"Username\"=\"{username}\"");
+	res = res.fetchall();
+	if len(res) > 0:
+		return {
+			"valid": False,
+			"issue": "Username already taken"
+		};
+		
+	if len(password) < 5:
+		return {
+			"valid": False,
+			"issue": "Password must be longer than 5 characters"
+		};
+		
+	res = cur.execute(f"INSERT INTO Accounts (\"Username\", \"Password\") VALUES (\"{username}\", \"{password}\")");
+	connection.commit();
+	return {
+		"valid": True,
+		"issue": "Account succesfully created"
+	};
 
 @app.route('/get_site_statistics', methods=['POST'])
 def getSiteStatistics():
-    
-    connection = getDatabase()
-    cur = connection.cursor()
-    
-    return {
-        "member_count": len(cur.execute(f"SELECT * FROM Accounts;").fetchall()),
-        "map_count": 0,
-        "user_count": current_online_users,
-        "ongoing_games": 0
-    };  #todo
+	
+	connection = getDatabase()
+	cur = connection.cursor()
+	
+	return {
+		"member_count": len(cur.execute(f"SELECT * FROM Accounts;").fetchall()),
+		"map_count": 0,
+		"user_count": current_online_users,
+		"ongoing_games": 0
+	};  #todo
 
 
 @app.route('/get_game_list', methods=['POST'])
 def getGameList():
-    output_dict = {"games": []};
-    for game_id in current_games.keys():
-        output_dict["games"].append(current_games[game_id].convertToDict());
-    return output_dict;
+	output_dict = {"games": []};
+	for game_id in current_games.keys():
+		output_dict["games"].append(current_games[game_id].convertToDict());
+	return output_dict;
 
 @app.route('/get_game_info', methods=['POST'])
 def getGameInfo():
-    data = request.json;
-    print(f"calling get info with :{data["game"]}");
-    if data["game"] in current_games:
-        current_game = current_games[data["game"]];
-        return_dict = {
-            "valid": True,
-            "name": current_game.name,
-            "host": current_game.host,
-            "players": current_game.players,
-            "id": current_game.game_id,
-            "map": current_game.map_type,
-        };
-        return return_dict;
-    else:
-        return {
-            "valid": False
-        };
+	data = request.json;
+	print(f"calling get info with :{data["game"]}");
+	if data["game"] in current_games:
+		current_game = current_games[data["game"]];
+		return_dict = {
+			"valid": True,
+			"name": current_game.name,
+			"host": current_game.host,
+			"players": current_game.players,
+			"id": current_game.game_id,
+			"map": current_game.map_type,
+		};
+		return return_dict;
+	else:
+		return {
+			"valid": False
+		};
 
 @app.route('/get_game_data', methods=['POST'])
 def getGameData():
-    ''' This one will read actual game data in the folder and send it over '''
-    data = request.json;
-    print(f"calling get info with :{data["game"]}");
-    if data["game"] in current_games:
-        current_game = current_games[data["game"]];
-        # We want 
-    else:
-        return {
-            "valid": False
-        };
+	''' This one will read actual game data in the folder and send it over '''
+	data = request.json;
+	print(f"calling get info with :{data["game"]}");
+	if data["game"] in current_games:
+		current_game = current_games[data["game"]];
+		# We want 
+	else:
+		return {
+			"valid": False
+		};
 
 @app.route('/create_game', methods=['POST'])
 def createGame():
-    global current_games
-    data = request.json;
-    if data["game_name"] == "" or data["account"] == "":
-        return {
-            "valid": False
-        };
-    if data["game_name"] in list(current_games.values()):
-        return {
-            "valid": False
-        };
-            
-    new_game = Game(name=data["game_name"], host=data["account"], map_type=data["map_choice"]);
-    current_games[new_game.game_id] = new_game;
-    return {
-        "valid": True,
-        "new_game_id": new_game.game_id
-    };
+	global current_games
+	data = request.json;
+	if data["game_name"] == "" or data["account"] == "":
+		return {
+			"valid": False
+		};
+	if data["game_name"] in list(current_games.values()):
+		return {
+			"valid": False
+		};
+			
+	new_game = Game(name=data["game_name"], host=data["account"], map_type=data["map_choice"]);
+	current_games[new_game.game_id] = new_game;
+	return {
+		"valid": True,
+		"new_game_id": new_game.game_id
+	};
 
 @app.route('/load_init_game_data', methods=['POST'])
 def loadGameData():
-    '''Loads game data when the host clicks to start game. Runs once'''
-    print("DOING THIS");
-    data = request.json;
-    
-    game = current_games[data["game"]];
-    
-    connection = getDatabase();
-    cur = connection.cursor();
-    
-    game_select = cur.execute(f"SELECT * FROM Maps WHERE \"Title\" == \"{game.map_type}\"").fetchall()[0];
-    
-    folder = game_select[4];
-    positions = [];
-    
-    # In the future this will all be python compiled
-    with open(f"static/games/{folder}/map.txt") as positions_file:
-        data = literal_eval(positions_file.read());
-        tiles = data["tiles"];
-        tile_values = data["tile_values"];
-        positions = data["positions"];
-        map_size = data["map_size"];
-        centers = data["centers"];
-        connections = data["connections"];
-        background_color = data["background_color"];
-    
-    tile_data = {};
-    for tile in range(len(tiles)):
-        tile_data[tiles[tile]] = {"value": tile_values[tile]};
-    
-    with open(f"static/games/{folder}/init.txt") as init_file:
-        data = literal_eval(init_file.read());
-        owners = data["owners"];
-        units = data["units"];
-        turn_order = data["turnorder"];
-        diplomacy = data["diplomacy"];
-    
-    for country in diplomacy.keys():
-        diplomacy[country][country] = "ALLY";
-    
-    with open(f"static/games/{folder}/countries.txt") as countries_file:
-        data = literal_eval(countries_file.read());
-        countries = list(data["countries"].keys());
-        country_data = data["countries"];
-    
-    units_data = {};
-    
-    with open(f"static/games/{folder}/units.txt") as units_file:
-        data = literal_eval(units_file.read());
-        units_data = data["Unit Data"];
-    
-    armies_per_tile = [];
-    armies_per_id = {};
-    units_per_id = {};
-    
-    for _ in tiles:
-        armies_per_tile.append([]);
-    for i, unit in enumerate(units):
-        if "hitpoints" in unit:
-            hitpoints = unit["hitpoints"];
-        else:
-            hitpoints = units_data[unit["unit_type"]]["HitPoints"];
-        if "Movement" in unit:
-            movement_points = unit["Movement"];
-        else:
-            movement_points = units_data[unit["unit_type"]]["Movement"];
-        
-        unit_ids = [];
-        for _ in range(unit["quantity"]):
-            unit_ids.append(str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)));
-        
-        found_army = False;
-        for army in armies_per_tile[unit["location"]]:
-            if armies_per_id[army]["owner"] == unit["owner"] and armies_per_id[army]["unit_type"] == unit["unit_type"] and armies_per_id[army]["hitpoints"] == hitpoints:
-                armies_per_id[army]["unit_ids"].extend(unit_ids);
-                found_army = army;
-        if not found_army:
-            army_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));    
-            # Army needs to have location, owner, type, hitpoints, unit_ids
-            armies_per_id[army_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "unit_ids": unit_ids};
-            armies_per_tile[unit["location"]].append(army_id);
-            found_army = army_id;
-            
-        for unit_id in unit_ids:        
-            units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
-    
-    for tile in range(len(armies_per_tile)):
-        for army in armies_per_tile[tile]:
-            # Only need attackers to start battle
-            attackers = {};
-            defenders = {};
-            
-            if diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "WAR":
-                if armies_per_id[army]["owner"] not in attackers:
-                    attackers[armies_per_id[army]["owner"]] = [];
-                attackers[armies_per_id[army]["owner"]].append(army);
-            elif diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "ALLY":
-                if armies_per_id[army]["owner"] not in defenders:
-                    defenders[armies_per_id[army]["owner"]] = [];
-                defenders[armies_per_id[army]["owner"]].append(army);
-            
-            if len(attackers) > 0:
-                game.battles[tile] = {
-                    "attacking_country": list(attackers.keys())[0], # really no other way to even guess (also at least 1 attacker is required)
-                    "defending_country": owners[tile],
-                    "attackers": attackers,
-                    "defenders": defenders,
-                    "round": 0
-                };
-                break;
-                
-    
-    # TODO Temporary (just setting the players in order)
-    players_and_countries = {};
-    for index, country in enumerate(countries):
-        if index >= len(game.players):
-            break;
-        players_and_countries[country] = game.players[index];
-    game.turn_order = turn_order;
-    game.country_players = players_and_countries;
-    game.folder = folder;
-    game.map_size = map_size;
-    game.armies = armies_per_id;
-    game.army_locations = armies_per_tile;
-    game.units = units_per_id;
-    game.units_data = units_data;
-    game.owners = owners;
-    game.tiles = tiles;
-    game.tile_data = tile_data;
-    game.countries = countries;
-    game.connections = connections;
-    game.country_data = country_data;
-    
-    game.tile_centers = centers;
-    game.tile_positions = positions;
-    game.background_color = background_color;
-    
-    game.diplomacy = diplomacy;
-    
-    return {};
-    
+	'''Loads game data when the host clicks to start game. Runs once'''
+	print("DOING THIS");
+	data = request.json;
+	
+	game = current_games[data["game"]];
+	
+	connection = getDatabase();
+	cur = connection.cursor();
+	
+	game_select = cur.execute(f"SELECT * FROM Maps WHERE \"Title\" == \"{game.map_type}\"").fetchall()[0];
+	
+	folder = game_select[4];
+	positions = [];
+	
+	# In the future this will all be python compiled
+	with open(f"static/games/{folder}/map.txt") as positions_file:
+		data = literal_eval(positions_file.read());
+		tiles = data["tiles"];
+		tile_values = data["tile_values"];
+		positions = data["positions"];
+		map_size = data["map_size"];
+		centers = data["centers"];
+		connections = data["connections"];
+		background_color = data["background_color"];
+	
+	tile_data = {};
+	for tile in range(len(tiles)):
+		tile_data[tiles[tile]] = {"value": tile_values[tile]};
+	
+	with open(f"static/games/{folder}/init.txt") as init_file:
+		data = literal_eval(init_file.read());
+		owners = data["owners"];
+		units = data["units"];
+		turn_order = data["turnorder"];
+		diplomacy = data["diplomacy"];
+	
+	for country in diplomacy.keys():
+		diplomacy[country][country] = "ALLY";
+	
+	with open(f"static/games/{folder}/countries.txt") as countries_file:
+		data = literal_eval(countries_file.read());
+		countries = list(data["countries"].keys());
+		country_data = data["countries"];
+	
+	units_data = {};
+	
+	with open(f"static/games/{folder}/units.txt") as units_file:
+		data = literal_eval(units_file.read());
+		units_data = data["Unit Data"];
+	
+	armies_per_tile = [];
+	armies_per_id = {};
+	units_per_id = {};
+	
+	for _ in tiles:
+		armies_per_tile.append([]);
+	for i, unit in enumerate(units):
+		if "hitpoints" in unit:
+			hitpoints = unit["hitpoints"];
+		else:
+			hitpoints = units_data[unit["unit_type"]]["HitPoints"];
+		if "Movement" in unit:
+			movement_points = unit["Movement"];
+		else:
+			movement_points = units_data[unit["unit_type"]]["Movement"];
+		
+		unit_ids = [];
+		for _ in range(unit["quantity"]):
+			unit_ids.append(str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)));
+		
+		found_army = False;
+		for army in armies_per_tile[unit["location"]]:
+			if armies_per_id[army]["owner"] == unit["owner"] and armies_per_id[army]["unit_type"] == unit["unit_type"] and armies_per_id[army]["hitpoints"] == hitpoints:
+				armies_per_id[army]["unit_ids"].extend(unit_ids);
+				found_army = army;
+		if not found_army:
+			army_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));	
+			# Army needs to have location, owner, type, hitpoints, unit_ids
+			armies_per_id[army_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "unit_ids": unit_ids};
+			armies_per_tile[unit["location"]].append(army_id);
+			found_army = army_id;
+			
+		for unit_id in unit_ids:		
+			units_per_id[unit_id] = {"location": unit["location"], "owner": unit["owner"], "unit_type": unit["unit_type"], "hitpoints": hitpoints, "movement_points": movement_points, "army": found_army};
+	
+	for tile in range(len(armies_per_tile)):
+		for army in armies_per_tile[tile]:
+			# Only need attackers to start battle
+			attackers = {};
+			defenders = {};
+			
+			if diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "WAR":
+				if armies_per_id[army]["owner"] not in attackers:
+					attackers[armies_per_id[army]["owner"]] = [];
+				attackers[armies_per_id[army]["owner"]].append(army);
+			elif diplomacy[armies_per_id[army]["owner"]][owners[tile]] == "ALLY":
+				if armies_per_id[army]["owner"] not in defenders:
+					defenders[armies_per_id[army]["owner"]] = [];
+				defenders[armies_per_id[army]["owner"]].append(army);
+			
+			if len(attackers) > 0:
+				game.battles[tile] = {
+					"attacking_country": list(attackers.keys())[0], # really no other way to even guess (also at least 1 attacker is required)
+					"defending_country": owners[tile],
+					"attackers": attackers,
+					"defenders": defenders,
+					"round": 0
+				};
+				break;
+				
+	
+	# TODO Temporary (just setting the players in order)
+	players_and_countries = {};
+	for index, country in enumerate(countries):
+		if index >= len(game.players):
+			break;
+		players_and_countries[country] = game.players[index];
+	game.turn_order = turn_order;
+	game.country_players = players_and_countries;
+	game.folder = folder;
+	game.map_size = map_size;
+	game.armies = armies_per_id;
+	game.army_locations = armies_per_tile;
+	game.units = units_per_id;
+	game.units_data = units_data;
+	game.owners = owners;
+	game.tiles = tiles;
+	game.tile_data = tile_data;
+	game.countries = countries;
+	game.connections = connections;
+	game.country_data = country_data;
+	
+	game.tile_centers = centers;
+	game.tile_positions = positions;
+	game.background_color = background_color;
+	
+	game.diplomacy = diplomacy;
+	
+	return {};
+	
 @app.route('/get_init_game_data', methods=['POST'])
 def sendInitGameData():
-    data = request.json;
-    
-    game = current_games[data["game"]];
-    
-    data_dict = {
-        "name": game.name,
-        "game_id": game.game_id,
-        "tiles": game.tiles,
-        "tile_data": game.tile_data,
-        "folder": game.folder,
-        "map_size": game.map_size,
-        "positions": game.tile_positions,
-        "centers": game.tile_centers,
-        "connections": game.connections,
-        "owners": game.owners,
-        "units_per_id": game.units,
-        "units_template_data": game.units_data,
-        "armies_per_id": game.armies,
-        "armies_per_tile": game.army_locations,
-        "background_color": game.background_color,
-        "countries": game.countries,
-        "country_data": game.country_data,
-        "players_and_countries": game.country_players,
-        "current_turn": game.turn_order[game.current_turn],
-        "diplomacy": game.diplomacy,
-        "battles": game.battles,
-        "max_dice_roll": game.max_dice_roll,
-        "custom_dice": game.custom_dice,
-    };
-    return data_dict;
+	data = request.json;
+	
+	game = current_games[data["game"]];
+	
+	data_dict = {
+		"name": game.name,
+		"game_id": game.game_id,
+		"tiles": game.tiles,
+		"tile_data": game.tile_data,
+		"folder": game.folder,
+		"map_size": game.map_size,
+		"positions": game.tile_positions,
+		"centers": game.tile_centers,
+		"connections": game.connections,
+		"owners": game.owners,
+		"units_per_id": game.units,
+		"units_template_data": game.units_data,
+		"armies_per_id": game.armies,
+		"armies_per_tile": game.army_locations,
+		"background_color": game.background_color,
+		"countries": game.countries,
+		"country_data": game.country_data,
+		"players_and_countries": game.country_players,
+		"current_turn": game.turn_order[game.current_turn],
+		"diplomacy": game.diplomacy,
+		"battles": game.battles,
+		"max_dice_roll": game.max_dice_roll,
+		"custom_dice": game.custom_dice,
+	};
+	return data_dict;
 
 @app.route('/get_game_chat', methods=['POST'])
 def getGameChat():
-    data = request.json;
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            return {
-                "valid": True,
-                "chat": current_games[i].chat
-            };
-        i += 1;
-    return {
-        "valid": False
-    };
+	data = request.json;
+	i = 0;
+	while i < len(current_games):
+		if current_games[i].game_id == data["game"]:
+			return {
+				"valid": True,
+				"chat": current_games[i].chat
+			};
+		i += 1;
+	return {
+		"valid": False
+	};
 
 @app.route('/get_leaderboard', methods=['POST'])
 def refreshLeaderBoard():
-    data = request.json;
-    game = data["game"];
-    
-    connection = getDatabase()
-    cur = connection.cursor()
-    
-    return_data = [];
-    if game == "mazegame":
-        res = cur.execute(f"SELECT * FROM MazeLeaderBoard ORDER BY \"Time\"");
-        res = res.fetchall();
-        for line in res:
-            return_data.append({"account": line[0], "date":  line[1], "time": line[2]});
-    return {"data": return_data};
+	data = request.json;
+	game = data["game"];
+	
+	connection = getDatabase()
+	cur = connection.cursor()
+	
+	return_data = [];
+	if game == "mazegame":
+		res = cur.execute(f"SELECT * FROM MazeLeaderBoard ORDER BY \"Time\"");
+		res = res.fetchall();
+		for line in res:
+			return_data.append({"account": line[0], "date":  line[1], "time": line[2]});
+	return {"data": return_data};
 
 @app.route('/get_battles_for_player', methods=['POST'])
 def getBattlesForPlayer():
-    data = request.json;
-    game = current_games[data["game"]];
-    if data["account"] != game.country_players[game.turn_order[game.current_turn]["for"]]:
-        return {};
-    player_country = data["country"];
-    
-    found_battles = [];
-    for tile in game.battles.keys():
-        battle = game.battles[tile];
-        if battle["attacking_country"] == player_country or battle["defending_country"] == player_country:
-            found_battles.append([tile, battle]);
-    return {"battles": found_battles};
+	data = request.json;
+	game = current_games[data["game"]];
+	if data["account"] != game.country_players[game.turn_order[game.current_turn]["for"]]:
+		return {};
+	player_country = data["country"];
+	
+	found_battles = [];
+	for tile in game.battles.keys():
+		battle = game.battles[tile];
+		if battle["attacking_country"] == player_country or battle["defending_country"] == player_country:
+			found_battles.append([tile, battle]);
+	return {"battles": found_battles};
 
 @socket_io.on("join_game")
 def joinGame(data):
-    global games
-    if data["game"] not in current_games:
-        return;
-    if data["account"] in current_games[data["game"]].players:
-        return
-    else:
-        current_games[data["game"]].players.append(data["account"]);
-    # Needs to emit this  can check old version in repository
-    emit("join_game", {}, broadcast=True);
-    
+	global games
+	if data["game"] not in current_games:
+		return;
+	if data["account"] in current_games[data["game"]].players:
+		return
+	else:
+		current_games[data["game"]].players.append(data["account"]);
+	# Needs to emit this  can check old version in repository
+	emit("join_game", {}, broadcast=True);
+	
 @socket_io.on("send_chat_message")
 def sendChatMessage(data):
-    global games
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            game = current_games[i];
-            break;
-        i += 1;
-    new_chat_message = {"account": data["account"], "message": data["chat_message"]};
-    game.chat.append(new_chat_message);
-    emit("update_game_chat", {"game": data["game"]}, broadcast=True);
+	global games
+	i = 0;
+	while i < len(current_games):
+		if current_games[i].game_id == data["game"]:
+			game = current_games[i];
+			break;
+		i += 1;
+	new_chat_message = {"account": data["account"], "message": data["chat_message"]};
+	game.chat.append(new_chat_message);
+	emit("update_game_chat", {"game": data["game"]}, broadcast=True);
 
 @socket_io.on("leave_game")
 def leaveGame(data):
-    global games, current_games
-    i = 0;
-    # print(f"this data: {data}");
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            if data["account"] in current_games[i].players:
-                # print(current_games[i].players);
-                
-                game = current_games[i];
-                game.players.remove(data["account"]);
-                
-                if len(game.players) == 0:
-                    current_games.pop(i);
-                break;
-        i += 1;
-    if i != len(current_games):
-        emit("update_game", {"game": data["game"], "new_player_list": current_games[i].players}, broadcast=True);
-    
+	global games, current_games
+	i = 0;
+	# print(f"this data: {data}");
+	while i < len(current_games):
+		if current_games[i].game_id == data["game"]:
+			if data["account"] in current_games[i].players:
+				# print(current_games[i].players);
+				
+				game = current_games[i];
+				game.players.remove(data["account"]);
+				
+				if len(game.players) == 0:
+					current_games.pop(i);
+				break;
+		i += 1;
+	if i != len(current_games):
+		emit("update_game", {"game": data["game"], "new_player_list": current_games[i].players}, broadcast=True);
+	
 @socket_io.on("start_game")
 def startGame(data):
-    global games
-    
-    game_id = data["game"];
-    if game_id not in current_games:
-        return;
-        
-    current_games[game_id].currently_ongoing = True;
-    
-    emit("start_game", {"game": game_id}, broadcast=True);
+	global games
+	
+	game_id = data["game"];
+	if game_id not in current_games:
+		return;
+		
+	current_games[game_id].currently_ongoing = True;
+	
+	emit("start_game", {"game": game_id}, broadcast=True);
 
 @socket_io.on("kick_player")
 def kickPlayer(data):
-    emit("player_kicked", {"player": data["account"]}, broadcast=True);
-    
+	emit("player_kicked", {"player": data["account"]}, broadcast=True);
+	
 @socket_io.on("open_battle")
 def openBattle(data):
-    # Could add required participants and ones that can have a setting to hide these
-    commands = [{"command": "OPEN_BATTLE", "location": data["battle_location"], "battle": data["battle_info"]}];
-    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
-    
+	# Could add required participants and ones that can have a setting to hide these
+	commands = [{"command": "OPEN_BATTLE", "location": data["battle_location"], "battle": data["battle_info"]}];
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+	
 @socket_io.on("parameter_change")
 def parameterChange(data):
-    global games
-    i = 0;
-    while i < len(current_games):
-        if current_games[i].game_id == data["game"]:
-            current_game = current_games[i];
-            break;
-        i += 1;
-    
-    for_para = "";
+	global games
+	i = 0;
+	while i < len(current_games):
+		if current_games[i].game_id == data["game"]:
+			current_game = current_games[i];
+			break;
+		i += 1;
+	
+	for_para = "";
 
-    emit("parameter_update", {"game": data["game"], "parameter": data["parameter"], "new_value": data["new_value"], "for": for_para, "host": current_game.host}, broadcast=True);
+	emit("parameter_update", {"game": data["game"], "parameter": data["parameter"], "new_value": data["new_value"], "for": for_para, "host": current_game.host}, broadcast=True);
 
 @socket_io.on("end_turn")
 def endTurn(data):
-    global games
-    game = current_games[data["game"]];
-    commands = [];
-    print(f"doing this with: {data["account"]} and {game.turn_order[game.current_turn]["for"]}");
-    if data["account"] == game.country_players[game.turn_order[game.current_turn]["for"]]:
-        game.current_turn += 1;
-    
-    if game.turn_order[game.current_turn]["type"] == "endround":
-        game.current_round += 1;
-        game.current_turn = 0; # TODO THIS WILL NEED TO DO A LOT MORE. Like give units movement, armies hitpoints, turn undefended tiles into wins stuff. 
-        
-        for unit_id in game.units.keys():
-            if game.units[unit_id]["movement_points"] < game.units_data[game.units[unit_id]["unit_type"]]["Movement"]:
-                commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": [unit_id], "movement_points": game.units_data[game.units[unit_id]["unit_type"]]["Movement"] - game.units[unit_id]["movement_points"]});
-                game.units[unit_id]["movement_points"] = game.units_data[game.units[unit_id]["unit_type"]]["Movement"];
-                
-    commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
-    
-    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+	global games
+	game = current_games[data["game"]];
+	commands = [];
+	print(f"doing this with: {data["account"]} and {game.turn_order[game.current_turn]["for"]}");
+	if data["account"] == game.country_players[game.turn_order[game.current_turn]["for"]]:
+		game.current_turn += 1;
+	
+	if game.turn_order[game.current_turn]["type"] == "endround":
+		game.current_round += 1;
+		game.current_turn = 0; # TODO THIS WILL NEED TO DO A LOT MORE. Like give units movement, armies hitpoints, turn undefended tiles into wins stuff. 
+		
+		for unit_id in game.units.keys():
+			if game.units[unit_id]["movement_points"] < game.units_data[game.units[unit_id]["unit_type"]]["Movement"]:
+				commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": [unit_id], "movement_points": game.units_data[game.units[unit_id]["unit_type"]]["Movement"] - game.units[unit_id]["movement_points"]});
+				game.units[unit_id]["movement_points"] = game.units_data[game.units[unit_id]["unit_type"]]["Movement"];
+				
+	commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
+	
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
-    
+	
 @socket_io.on("make_move")
 def makeMove(data):
-    global games
-    game = current_games[data["game"]];
-    selected_units = data["selected_units"];
-    to_tile = data["to_tile"];
-    path_length = data["path_length"]; # Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result.
-    
-    commands = [];
-    
-    commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": -path_length});
-    
-    armies_fully_selected = [];
-    selected_in_armies = {};
-    
-    for unit_id in selected_units:
-        in_army = game.units[unit_id]["army"];
-        
-        if in_army not in selected_in_armies:
-            selected_in_armies[in_army] = [];
-        selected_in_armies[in_army].append(unit_id);
-        
-        if len(game.armies[in_army]["unit_ids"]) == len(selected_in_armies[in_army]):
-            armies_fully_selected.append(in_army);
-        
-        game.units[unit_id]["movement_points"] -= path_length;
-        
-    for army_id in selected_in_armies:
-        this_army = game.armies[army_id];
-        
-        for unit_id in selected_in_armies[army_id]:
-            game.units[unit_id]["location"] = to_tile;
-            
-        join_army = -1;
-        for other_army_id in game.army_locations[to_tile]:
-            other_army = game.armies[other_army_id];
-            print(other_army);
-            if other_army["owner"] == this_army["owner"] and other_army["unit_type"] == this_army["unit_type"] and other_army["hitpoints"] == this_army["hitpoints"]:
-                join_army = other_army_id;
-                break;
-        print(join_army);        
-        if join_army != -1:
-            for unit_id in selected_in_armies[army_id]:
-                game.armies[army_id]["unit_ids"].remove(unit_id);
-                game.armies[join_army]["unit_ids"].append(unit_id);
-                game.units[unit_id]["army"] = join_army;
-            if army_id in armies_fully_selected:
-                game.army_locations[game.armies[army_id]["location"]].remove(army_id);
-                game.armies.pop(army_id);
-            commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": join_army, "units_to_move": selected_in_armies[army_id], "destroy_original": army_id in armies_fully_selected});
-            
-        else:
-            if army_id in armies_fully_selected:
-                commands.append({"command": "MOVE_ARMY", "army_id": army_id, "to_tile": to_tile});
-                original_location = game.armies[army_id]["location"];
-                game.army_locations[original_location].remove(army_id);
-                game.army_locations[to_tile].append(army_id);
-                
-                game.armies[army_id]["location"] = to_tile;
-                
-            else:
-                new_army_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
-                new_army_dict = {"location": to_tile, "owner": game.armies[army_id]["owner"], "unit_type": game.armies[army_id]["unit_type"], "hitpoints": game.armies[army_id]["hitpoints"]};
-                commands.append({"command": "CREATE_ARMY", "army_id": new_army_id, "army_data": new_army_dict});
-                new_army_dict["unit_ids"] = [];
-                            
-                for unit_id in selected_in_armies[army_id]:
-                    new_army_dict["unit_ids"].append(unit_id);
-                    game.armies[army_id]["unit_ids"].remove(unit_id);
-                    game.units[unit_id]["army"] = new_army_id;
-                game.armies[new_army_id] = new_army_dict;
-                
-                game.army_locations[to_tile].append(new_army_id);
-                
-                commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False});
-        
-    attackers = {};
-    defenders = {};
-    for army in game.army_locations[to_tile]:
-        if game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "WAR":
-            if game.armies[army]["owner"] not in attackers:
-                attackers[game.armies[army]["owner"]] = [];
-            attackers[game.armies[army]["owner"]].append(army);
-        elif game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "ALLY":
-            if game.armies[army]["owner"] not in defenders:
-                defenders[game.armies[army]["owner"]] = [];
-            defenders[game.armies[army]["owner"]].append(army);
-    if len(list(attackers.keys())) > 0 and len(list(defenders.keys())) == 0:
-        new_owner = game.turn_order[game.current_turn]["for"];
-        game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
-        commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
-    elif len(list(attackers.keys())) > 0 and len(list(defenders.keys())) > 0:
-        if to_tile not in game.battles:
-            # This will cause a battle
-            game.battles[to_tile] = {
-                "attacking_country": game.turn_order[game.current_turn]["for"], # This is who possesses the territory if attackers win
-                "defending_country": game.owners[to_tile], # This is who will fight it on the defense when it is there turn. For things like unit selection it depends on actual army owner.
-                "attackers": attackers, # Note for both of these, these are armies not individual units
-                "defenders": defenders,
-                "round": 0,
-                "casualties_attacker": {},
-                "casualties_defender": {}
-            };
-        else:
-            # We only need to add the new attackers because thats the only way someone can enter the battle.
-            for attacker_country in attackers.keys():
-                game.battles[to_tile]["attackers"][attacker_country].extend(attackers[attacker_country]);
-                game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[to_tile]["attackers"][attacker_country]));
-        
-        commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
-    
-    print(f"Sending back commands: {commands}");
-    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+	global games
+	game = current_games[data["game"]];
+	selected_units = data["selected_units"];
+	to_tile = data["to_tile"];
+	path_length = data["path_length"]; # Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result.
+	
+	commands = [];
+	
+	commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": -path_length});
+	
+	armies_fully_selected = [];
+	selected_in_armies = {};
+   
+	print(game.units);
+ 
+	for unit_id in selected_units:
+		unit_id = str(unit_id);
+		in_army = game.units[unit_id]["army"];
+		
+		if in_army not in selected_in_armies:
+			selected_in_armies[in_army] = [];
+		selected_in_armies[in_army].append(unit_id);
+		
+		if len(game.armies[in_army]["unit_ids"]) == len(selected_in_armies[in_army]):
+			armies_fully_selected.append(in_army);
+		
+		game.units[unit_id]["movement_points"] -= path_length;
+		
+	for army_id in selected_in_armies:
+		this_army = game.armies[army_id];
+		
+		for unit_id in selected_in_armies[army_id]:
+			game.units[unit_id]["location"] = to_tile;
+			
+		join_army = -1;
+		for other_army_id in game.army_locations[to_tile]:
+			other_army = game.armies[other_army_id];
+			if other_army["owner"] == this_army["owner"] and other_army["unit_type"] == this_army["unit_type"] and other_army["hitpoints"] == this_army["hitpoints"]:
+				join_army = other_army_id;
+				break;
+		if join_army != -1:
+			for unit_id in selected_in_armies[army_id]:
+				game.armies[army_id]["unit_ids"].remove(unit_id);
+				game.armies[join_army]["unit_ids"].append(unit_id);
+				game.units[unit_id]["army"] = join_army;
+			if army_id in armies_fully_selected:
+				game.army_locations[game.armies[army_id]["location"]].remove(army_id);
+				game.armies.pop(army_id);
+			commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": join_army, "units_to_move": selected_in_armies[army_id], "destroy_original": army_id in armies_fully_selected});
+			
+		else:
+			if army_id in armies_fully_selected:
+				commands.append({"command": "MOVE_ARMY", "army_id": army_id, "to_tile": to_tile});
+				original_location = game.armies[army_id]["location"];
+				game.army_locations[original_location].remove(army_id);
+				game.army_locations[to_tile].append(army_id);
+				
+				game.armies[army_id]["location"] = to_tile;
+				
+			else:
+				new_army_id = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
+				new_army_dict = {"location": to_tile, "owner": game.armies[army_id]["owner"], "unit_type": game.armies[army_id]["unit_type"], "hitpoints": game.armies[army_id]["hitpoints"]};
+				commands.append({"command": "CREATE_ARMY", "army_id": new_army_id, "army_data": new_army_dict});
+				new_army_dict["unit_ids"] = [];
+							
+				for unit_id in selected_in_armies[army_id]:
+					new_army_dict["unit_ids"].append(unit_id);
+					game.armies[army_id]["unit_ids"].remove(unit_id);
+					game.units[unit_id]["army"] = new_army_id;
+				game.armies[new_army_id] = new_army_dict;
+				
+				game.army_locations[to_tile].append(new_army_id);
+				
+				commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False});
+		
+	attackers = {};
+	defenders = {};
+	for army in game.army_locations[to_tile]:
+		if game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "WAR":
+			if game.armies[army]["owner"] not in attackers:
+				attackers[game.armies[army]["owner"]] = [];
+			attackers[game.armies[army]["owner"]].append(army);
+		elif game.diplomacy[game.armies[army]["owner"]][game.owners[to_tile]] == "ALLY":
+			if game.armies[army]["owner"] not in defenders:
+				defenders[game.armies[army]["owner"]] = [];
+			defenders[game.armies[army]["owner"]].append(army);
+	if len(list(attackers.keys())) > 0 and len(list(defenders.keys())) == 0:
+		new_owner = game.turn_order[game.current_turn]["for"];
+		game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
+		commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
+	elif len(list(attackers.keys())) > 0 and len(list(defenders.keys())) > 0:
+		if to_tile not in game.battles:
+			# This will cause a battle
+			game.battles[to_tile] = {
+				"attacking_country": game.turn_order[game.current_turn]["for"], # This is who possesses the territory if attackers win
+				"defending_country": game.owners[to_tile], # This is who will fight it on the defense when it is there turn. For things like unit selection it depends on actual army owner.
+				"attackers": attackers, # Note for both of these, these are armies not individual units
+				"defenders": defenders,
+				"round": 0,
+				"casualties_attacker": {},
+				"casualties_defender": {}
+			};
+		else:
+			# We only need to add the new attackers because thats the only way someone can enter the battle.
+			for attacker_country in attackers.keys():
+				game.battles[to_tile]["attackers"][attacker_country].extend(attackers[attacker_country]);
+				game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[to_tile]["attackers"][attacker_country]));
+		
+		commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
+	
+	print(f"Sending back commands: {commands}");
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 @socket_io.on("progress_battle")
 def progressBattle(data):
-    global games
-    print("HERE");
-    game = current_games[data["game"]];
-    battle_location = data["battle_location"];
-    
-    print(game.battles);
-    battle = game.battles[battle_location];
-    
-    commands = [];
-    battle_over = False;
+	global games
+	print("HERE");
+	game = current_games[data["game"]];
+	battle_location = data["battle_location"];
+	
+	print(game.battles);
+	battle = game.battles[battle_location];
+	
+	commands = [];
+	battle_over = False;
+	turn_still_in_progress = False;
 
-    if (len(list(battle["attackers"].keys())) == 0) or (len(list(battle["defenders"].keys())) == 0):
-        commands.append({"command": "CLEAR_BATTLE", "tile": battle_location});
-        if (len(list(battle["defenders"].keys())) == 0):
-            game.owners[battle_location] = battle["attacking_country"];
-            commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
-        else:
-            commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]}); # purely for cosmetics
-        game.battles.pop(battle_location);
-        battle_over = True;
-    else:
-        # this would be actual battle
-        armies_for_rolls = [];
-        if battle["round"] % 2 == 0:
-            for attacker_country in battle["attackers"]:
-                armies_for_rolls.extend(battle["attackers"][attacker_country]);
-        else:
-            for defending_country in battle["defenders"]:
-                armies_for_rolls.extend(battle["defenders"][defending_country]);
-        
-        rolls = [];
-        rolls_out_of = [];
-        hits = 0;
-        for army in armies_for_rolls:
-            if battle["round"] % 2 == 0:
-                rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Attack"]] * len(game.armies[army]["unit_ids"]));
-                for _ in range(len(game.armies[army]["unit_ids"])):
-                    rolls.append(randint(1, game.max_dice_roll));
-                    if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Attack"]:
-                        hits += 1;
-            else:
-                rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Defense"]] * len(game.armies[army]["unit_ids"]));
-                for _ in range(len(game.armies[army]["unit_ids"])):
-                    rolls.append(randint(1, game.max_dice_roll));
-                    if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Defense"]:
-                        hits += 1;
-        print(rolls_out_of);
-        print(rolls);
-        commands.append({"command": "BATTLE_DICE_ROLLS", "location": battle_location, "rolls": rolls, "required_rolls": rolls_out_of, "current_turn": game.battles[battle_location]["round"] % 2});
-        # Now the player should decide what units to get rid of. If we only have 1 type of unit (or 1 army essentially) fighting this isn't an option.
-        if hits > 0:
-            if battle["round"] % 2 == 0:
-                enemy_units = battle["defenders"];
-            else:
-                enemy_units = battle["attackers"];
-            
-            if len(list(enemy_units.keys())) == 1 and len(enemy_units[list(enemy_units.keys())[0]]) == 1:
-                # here we can do it automatically
-                army_here = enemy_units[list(enemy_units.keys())[0]][0];
-                unit_group = game.armies[army_here]["unit_ids"];
-                
-                print(unit_group);
-                owner_here = game.armies[army_here]["owner"];
-                if hits >= len(unit_group):
-                    # Whole army is gone
-                    print("DELETING ARMY");
-                    hit_units = unit_group;
-                    if battle["round"] % 2 == 0:
-                        battle["defenders"][owner_here].remove(army_here);
-                        if len(battle["defenders"][owner_here]) == 0:
-                            battle["defenders"].pop(owner_here);
-                    else:
-                        battle["attackers"][owner_here].remove(army_here);
-                        if len(battle["attackers"][owner_here]) == 0:
-                            battle["attackers"].pop(owner_here);
-                    game.armies[army_here]["unit_ids"] = [];
-                    game.army_locations[battle_location].remove(army_here)
-                    print(game.army_locations);
-                      
-                    if battle["round"] % 2 == 0:
-                        game.owners[battle_location] = battle["attacking_country"];
-                        commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
-                    else:
-                        commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
-                    game.battles.pop(battle_location);
-                    game.armies.pop(army_here);
-                    battle_over = True;
-                else:
-                    print(f"hit: {hits}");
-                    print(f"unit_group: {unit_group}");
-                    # Maybe at some point preference with movement idk so units with higher movement aren't selected.
-                    hit_units = unit_group[0:hits];
-                    game.armies[army_here]["unit_ids"] = game.armies[army_here]["unit_ids"][hits:];
-                if not battle_over:
-                    print(f"HIT units: {hit_units}");
-                    print(f"units herE: {game.armies[army_here]["unit_ids"]}");
-                commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
-            else:
-                # here we would need to have player select what to get rid of (unless all units are removed)
-                commands.append({"command": "BATTLE_SELECT_CASUALTIES", "location": battle_location, "country": game.battles[battle_location]["defending_country" if battle["round"] % 2 == 0 else "attacking_country"], "amount": hits, "side": battle["round"] % 2}); # We can have it preselect the weakest units on the front end
-        
-        if not battle_over:
-            game.battles[battle_location]["round"] += 1;
-        commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": battle_over});
-    emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
-        
+	if (len(list(battle["attackers"].keys())) == 0) or (len(list(battle["defenders"].keys())) == 0):
+		commands.append({"command": "CLEAR_BATTLE", "tile": battle_location});
+		if (len(list(battle["defenders"].keys())) == 0):
+			game.owners[battle_location] = battle["attacking_country"];
+			commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
+		else:
+			commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]}); # purely for cosmetics
+		game.battles.pop(battle_location);
+		battle_over = True;
+	else:
+		# this would be actual battle
+		armies_for_rolls = [];
+		if battle["round"] % 2 == 0:
+			for attacker_country in battle["attackers"]:
+				armies_for_rolls.extend(battle["attackers"][attacker_country]);
+		else:
+			for defending_country in battle["defenders"]:
+				armies_for_rolls.extend(battle["defenders"][defending_country]);
+		
+		rolls = [];
+		rolls_out_of = [];
+		hits = 0;
+		for army in armies_for_rolls:
+			if battle["round"] % 2 == 0:
+				rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Attack"]] * len(game.armies[army]["unit_ids"]));
+				for _ in range(len(game.armies[army]["unit_ids"])):
+					rolls.append(randint(1, game.max_dice_roll));
+					if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Attack"]:
+						hits += 1;
+			else:
+				rolls_out_of.extend([game.units_data[game.armies[army]["unit_type"]]["Defense"]] * len(game.armies[army]["unit_ids"]));
+				for _ in range(len(game.armies[army]["unit_ids"])):
+					rolls.append(randint(1, game.max_dice_roll));
+					if rolls[-1] <= game.units_data[game.armies[army]["unit_type"]]["Defense"]:
+						hits += 1;
+		print(rolls_out_of);
+		print(rolls);
+		commands.append({"command": "BATTLE_DICE_ROLLS", "location": battle_location, "rolls": rolls, "required_rolls": rolls_out_of, "current_turn": game.battles[battle_location]["round"] % 2});
+		# Now the player should decide what units to get rid of. If we only have 1 type of unit (or 1 army essentially) fighting this isn't an option.
+		if hits > 0:
+			if battle["round"] % 2 == 0:
+				enemy_units = battle["defenders"];
+			else:
+				enemy_units = battle["attackers"];
+			
+			if len(list(enemy_units.keys())) == 1 and len(enemy_units[list(enemy_units.keys())[0]]) == 1:
+				# So here its 1 country, 1 army	
+				# here we can do it automatically
+				army_here = enemy_units[list(enemy_units.keys())[0]][0];
+				unit_group = game.armies[army_here]["unit_ids"];
+				
+				print(unit_group);
+				owner_here = game.armies[army_here]["owner"];
+				if hits >= len(unit_group):
+					# Whole army is gone
+					print("DELETING ARMY");
+					hit_units = unit_group;
+					if battle["round"] % 2 == 0:
+						battle["defenders"][owner_here].remove(army_here);
+						if len(battle["defenders"][owner_here]) == 0:
+							battle["defenders"].pop(owner_here);
+					else:
+						battle["attackers"][owner_here].remove(army_here);
+						if len(battle["attackers"][owner_here]) == 0:
+							battle["attackers"].pop(owner_here);
+					game.armies[army_here]["unit_ids"] = [];
+					game.army_locations[battle_location].remove(army_here)
+					print(game.army_locations);
+					  
+					battle_over = True;
+				else:
+					print(f"hit: {hits}");
+					print(f"unit_group: {unit_group}");
+					# Maybe at some point preference with movement idk so units with higher movement aren't selected.
+					hit_units = unit_group[0:hits];
+					game.armies[army_here]["unit_ids"] = game.armies[army_here]["unit_ids"][hits:];
+				if not battle_over:
+					print(f"HIT units: {hit_units}");
+					print(f"units herE: {game.armies[army_here]["unit_ids"]}");
+				commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
+			else:
+				# More than 1 army on the enemy side
+				enemy_unit_ids = [];
+				
+				for army_owner in enemy_units.keys():
+					for this_army in enemy_units[army_owner]:
+						enemy_unit_ids.extend(game.armies[this_army]["unit_ids"]);
+					
+				if (len(enemy_unit_ids) <= hits):	
+					hit_units = enemy_unit_ids;
+					
+					for army_owner in enemy_units.keys():
+						for this_army in enemy_units[army_owner]:
+							game.armies[this_army]["unit_ids"] = [];
+							game.army_locations[battle_location].remove(this_army);
+										
+					commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
+					battle_over = True;
+				else:
+					# here we would need to have player select what to get rid of 
+					commands.append({"command": "BATTLE_SELECT_CASUALTIES", "location": battle_location, "country": game.battles[battle_location]["defending_country" if battle["round"] % 2 == 0 else "attacking_country"], "amount": hits, "side": battle["round"] % 2}); # We can have it preselect the weakest units on the front end
+					turn_still_in_progress = True;
+		if not battle_over and not turn_still_in_progress:
+			game.battles[battle_location]["round"] += 1;	
+			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": game.battles[battle_location]});
+		elif battle_over:
+			if battle["round"] % 2 == 0:
+				game.owners[battle_location] = battle["attacking_country"];
+				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
+			else:
+				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
+			game.battles.pop(battle_location);
+			game.armies.pop(army_here);
+			
+			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": {}});
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+		
+@socket_io.on("battle_select_casualties")
+def battleSelectCasualties(data):
+	global games
+	game = current_games[data["game"]];
+	battle_location = data["battle_location"];
+	armies = data["armies"];
+	amounts = data["amounts"];
+	side = data["side"];	
+	
+	battle = game.battles[battle_location];
+	
+	commands = [];
+	units_hit = [];	
+	i = 0;
+	while i < len(armies):
+		army_id = armies[i];
+		unit_group = game.armies[army_id]["unit_ids"];	
+		units_hit.extend(unit_group[0:amounts[i]]);
+		game.armies[army_id]["unit_ids"] = unit_group[amounts[i]:];
+		owner_here = game.armies[army_id]["owner"];
+		print(game.battles[battle_location]);
+		if len(game.armies[army_id]["unit_ids"]) == 0:	
+			game.battles[battle_location]["attackers" if side == 1 else "defenders"][owner_here].remove(army_id);
+			game.army_locations[battle_location].remove(army_id); # HOWEVER, we do not need to check if battle is over since already implied by the fact that units are being selected not all removed
+		i += 1;
+	commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": units_hit, "side": battle["round"] % 2});
+
+	game.battles[battle_location]["round"] += 1;
+	commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": game.battles[battle_location]}); # battle cannot be over with this
+
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 if __name__ == '__main__':
-    socket_io.run(app, debug=True)
+	socket_io.run(app, debug=True)

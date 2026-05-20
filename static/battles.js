@@ -1,4 +1,4 @@
-function battleSelectCasualties(battle_location, side) {
+function battleSelectCasualties(battle_location, select_amount, side) {
 	// We need to initialize the panel with all current units
 	// We can use open_battle_info which should have a copy of this. However, if it doesn't this will probably cause this to not be updated.
 	
@@ -6,29 +6,100 @@ function battleSelectCasualties(battle_location, side) {
 	
 	// Will assume if the command is given to open this panel, that it is legitimate (no need to check for cases where it should be immediately closed).
 	casualty_selection_div.style.display = "flex";
-	
+	casualty_selection_div_open = true;	
 
-	var armies_to_show = [];
-	if (side === 0) {
+	var casualty_armies_to_show = [];
+	select_casualties_section_div.innerHTML = "";
+	casualty_selection_options = {};
+
+	if (side === 1) {
 		for (var attacking_country in open_battle_info["attackers"]) {
-			armies_to_show = armies_to_show.concat(open_battle_info["attackers"][attacking_country]); // So concatenates with all armies from this country
+			casualty_armies_to_show = casualty_armies_to_show.concat(open_battle_info["attackers"][attacking_country]); // So concatenates with all armies from this country
 		}	
 	} else  {
 		for (var defending_country in open_battle_info["defenders"]) {
-			armies_to_show = armies_to_show.concat(open_battle_info["defenders"][defending_country]); 
+			casualty_armies_to_show = casualty_armies_to_show.concat(open_battle_info["defenders"][defending_country]); 
 		}
 	}
 
 	// Nice thing is that we only need to go off armies here, not individual units
-	for (var army_to_show_i = 0; army_to_show_i < armies_to_show.length; army_to_show_i++) {
+	for (var army_to_show_i = 0; army_to_show_i < casualty_armies_to_show.length; army_to_show_i++) {
+		const this_army_id_here = casualty_armies_to_show[army_to_show_i];
 		const new_army_selection_panel_div = document.createElement("div");
+		
+		const new_army_selection_number_input = document.createElement("input");
+			
+		new_army_selection_number_input.type = "number";
+		new_army_selection_number_input.max = `${armies_per_id[this_army_id_here]["unit_ids"].length}`;	
+		new_army_selection_number_input.min = "0";
+		new_army_selection_number_input.value = "0";
+		
+		new_army_selection_number_input.classList.add("getpointerevents");
+		
+		casualty_selection_options[this_army_id_here] = new_army_selection_number_input;		
 
+		new_army_selection_number_input.onchange = function() {
+			var new_value = parseInt(this.value);
+				
+			const max_value = parseInt(this.max);
+			const min_value = parseInt(this.min); // technically this should always be 0
+			
+			var sum_of_selected_options = 0;
+			for (var army_id_here in casualty_selection_options) {
+				if (army_id_here === this_army_id_here) {
+					continue;
+				}
+				sum_of_selected_options += parseInt(casualty_selection_options[army_id_here].value);
+			}
+				
+			if (new_value > max_value) {
+				new_value = max_value;
+			} else if (new_value < min_value) {
+				new_value = min_value;
+			}
+			if (sum_of_selected_options + new_value > select_amount) {
+				new_value = select_amount - sum_of_selected_options;
+			}
+
+			this.value = `${new_value}`;
+			
+			if (sum_of_selected_options + new_value === select_amount) {
+				select_casualties_submit.disabled = false;
+			} else {
+				select_casualties_submit.disabled = true;
+			}
+		};
+		
+			
 		// This panel will contain the unit and the image TODO
-	}		
+		
+		new_army_selection_panel_div.appendChild(new_army_selection_number_input);
+		select_casualties_section_div.appendChild(new_army_selection_panel_div);
+	}	
+
+	// We also want to have it so that the weakest units are autoselected. Perhaps a setting for autoselecting weakest/cheapest units
 }
-function submitSelectedCasualties() {
+async function submitSelectedCasualties() {
 	casualty_selection_div.style.display = "none";
 	// TODO actually submit
+	var amounts_selected_here = [];
+	var armies_selected_here = [];
+	for (var army_id_here in casualty_selection_options) {
+		amounts_selected_here.push(parseInt(casualty_selection_options[army_id_here].value));
+		armies_selected_here.push(army_id_here);
+	}	
+	
+
+	socket.emit("battle_select_casualties", 
+		({
+			game: game_id,
+			account: account,
+			battle_location: current_battle_open,
+			armies: armies_selected_here,
+			amounts: amounts_selected_here,
+			side: open_battle_info["round"] % 2			
+		})
+	);
 }
 async function openBattle(battle_location, battle_here) {
 	// First check if no attackers/defenders at start of battle (in which case no interface is opened)
@@ -101,25 +172,8 @@ function initializeBattlePanel(battle_location, battle_info) {
 		const attacker_section_units_div = document.createElement("div");
 		
 		for (var attacker_army_i = 0; attacker_army_i < battle_info["attackers"][attacker_country].length; attacker_army_i++) {	
-			const this_army = armies_per_id[battle_info["attackers"][attacker_country][attacker_army_i]];
-			
-			const new_unit_battle_div = document.createElement("div");
-			const new_unit_battle_image = document.createElement("img");
-			const new_unit_battle_count_text = document.createElement("h5");
-			
-			new_unit_battle_div.classList.add("unitsbattlediv");
-			
-			new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
-			
-			new_unit_battle_count_text.style.position = "absolute";
-			new_unit_battle_count_text.style.left = `${unit_images[this_army["unit_type"]].width/2}px`;
-			new_unit_battle_count_text.style.top = `${(unit_images[this_army["unit_type"]].height/2) - 10}px`;
-			new_unit_battle_count_text.style.color = "#FFFFFF";
-			new_unit_battle_count_text.innerText = this_army["unit_ids"].length;
-			
-			new_unit_battle_div.appendChild(new_unit_battle_count_text);
-			new_unit_battle_div.appendChild(new_unit_battle_image);		
-			
+			const this_army = battle_info["attackers"][attacker_country][attacker_army_i];
+			const new_unit_battle_div = drawUnitSprite(this_army);
 			attacker_section_units_div.appendChild(new_unit_battle_div);
 			battle_attacker_units_divs[attacker_country][battle_info["attackers"][attacker_country][attacker_army_i]] = new_unit_battle_div;
 			
@@ -179,12 +233,12 @@ function initializeBattlePanel(battle_location, battle_info) {
 	attacker_dice_roll_section.style.opacity = "0";
 
 	if (battle_info["round"] % 2 === 0 && players_countries[battle_info["attacking_country"]] == account || battle_info["round"] % 2 === 1 && players_countries[battle_info["defending_country"]] == account ) { // For now we can have that both cases we continue the battle.
-		continuebattlebutton.style.display = "flex";
-		continuebattlebutton.innerText = "Roll";
+		continue_battle_button.style.display = "flex";
+		continue_battle_button.innerText = "Roll";
 	} else {
-		continuebattlebutton.style.display = "none";
+		continue_battle_button.style.display = "none";
 	}
-	continuebattlebutton.onclick = function() {
+	continue_battle_button.onclick = function() {
 		console.log(`current_battle_open: ${current_battle_open}`);
 		progressBattle(current_battle_open);
 	};
@@ -202,18 +256,18 @@ function progressBattle(battle_location) {
 }
 function incrementBattleTurn(battle_location, battle_over) {
 	if (battle_over) {
-		continuebattlebutton.style.display = "flex";
-		continuebattlebutton.innerText = "Battle Over (click to continue)";
-		continuebattlebutton.onclick = function() {
+		continue_battle_button.style.display = "flex";
+		continue_battle_button.innerText = "Battle Over (click to continue)";
+		continue_battle_button.onclick = function() {
 			endBattle(battle_location);
 		};
 	} else {
 		open_battle_info["round"] += 1;
 		if (open_battle_info["round"] % 2 === 0 && players_countries[open_battle_info["attacking_country"]] == account || open_battle_info["round"] % 2 === 1 && players_countries[open_battle_info["defending_country"]] == account ) { 
-			continuebattlebutton.style.display = "flex";
-			continuebattlebutton.innerText = "Roll";
+			continue_battle_button.style.display = "flex";
+			continue_battle_button.innerText = "Roll";
 		} else {
-			continuebattlebutton.style.display = "none";
+			continue_battle_button.style.display = "none";
 		}
 	}
 }

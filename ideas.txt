@@ -187,11 +187,13 @@ When dragging stuff some panels can have highlighting removed.
 
 Make current unit selection pop-up into panel sort of like current casualty selection panel
 
-I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future.
+I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
 
 The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).
 
 Production
+
+Hitpoints
 
 Turns (various other turns that aren't filled out, like production).
 
