@@ -309,6 +309,8 @@ async function loadGame(game_id) {
 	armies_per_id = data.armies_per_id;
 	armies_per_tile = data.armies_per_tile;
 	
+	var unit_data_images_temp = [];	
+	
 	for (var army_id in armies_per_id) {
 		const army = armies_per_id[army_id];
 		const army_div = document.createElement("div");
@@ -319,26 +321,31 @@ async function loadGame(game_id) {
 		army_image.classList.add("ignorepointerevents");
 		
 		if (!(army.unit_type in unit_images)) {
-			// Might as well get the hovered ones from here as well
-			const unit_data_image = new Image();
-			
-			unit_data_image.onload = function() {
-				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
-				unit_images[army.unit_type] = unit_image_data;
+			// Might as well get the hovered ones from here as well	
+			let new_promise = new Promise((resolve, reject) => {
+				const unit_data_image = new Image();
+				const unit_promise_index = unit_data_images_temp.length + 1;	
+				unit_data_image.onload = function() {
+					[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
+					unit_images[army.unit_type] = unit_image_data;
 				
-				if (hovered_unit_images[army.owner] === undefined) {
-					hovered_unit_images[army.owner] = {};
+					if (hovered_unit_images[army.owner] === undefined) {
+						hovered_unit_images[army.owner] = {};
+					}
+					hovered_unit_images[army.owner][army.unit_type] = hovered_source;
+				
+					army_unit_count.classList.add("ignorepointerevents");
+					army_unit_count.style.position = "absolute";
+					army_unit_count.style.left = `${unit_image_data.width/2}px`;
+					army_unit_count.style.top = `${(unit_image_data.height/2) - 10}px`;
+				
+					resolve(unit_images[army.unit_type].width);	
+					// We are doing this purely to make sure that the file is actually loaded. This actually became an issue specifically with trying to make refreshes show the currently open battle	
 				}
-				hovered_unit_images[army.owner][army.unit_type] = hovered_source;
-				
-				army_unit_count.classList.add("ignorepointerevents");
-				army_unit_count.style.position = "absolute";
-				army_unit_count.style.left = `${unit_image_data.width/2}px`;
-				army_unit_count.style.top = `${(unit_image_data.height/2) - 10}px`;
-				
-			}
 			
-			unit_data_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
+				unit_data_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
+			});
+			unit_data_images_temp.push(new_promise);
 		}
 		
 		army_unit_count.style.color = "#FFFFFF";
@@ -681,6 +688,20 @@ async function loadGame(game_id) {
 	is_current_turn = (account == players_countries[current_turn["for"]]);
 	
 	refreshTurnSection();
+	
+	console.log(unit_data_images_temp);	
+	for (var image_index_i = 0; image_index_i < unit_data_images_temp.length; image_index_i++) {
+		await unit_data_images_temp[image_index_i];
+		console.log(unit_data_images_temp[image_index_i].width);
+	}
+	console.log(unit_images);	
+	// So anything past this point will have all unit images loaded
+	console.log("HERE");	
+	// TODO setting for disabling anonymous battles
+	current_battle_open = data.current_ongoing_battle;
+	if (current_battle_open !== -1) {
+		openBattle(current_battle_open, battles[current_battle_open]);
+	}
 }
 
 function getCollisionWithTiles(click_x, click_y) {
@@ -1248,7 +1269,8 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 	new_unit_battle_div.classList.add("unitsbattlediv");
 			
 	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
-			
+	
+	console.log(unit_images);			
 	new_unit_battle_count_text.style.position = "absolute";
 	new_unit_battle_count_text.style.left = `${unit_images[unit_type].width/2}px`;
 	new_unit_battle_count_text.style.top = `${(unit_images[unit_type].height/2) - 10}px`;

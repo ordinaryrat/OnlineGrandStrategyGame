@@ -142,7 +142,7 @@ async function openBattle(battle_location, battle_here) {
 	// First check if no attackers/defenders at start of battle (in which case no interface is opened)
 	open_battle_info = battle_here;
 	console.log(battle_location);
-	if (Object.keys(battle_here["attackers"]).length == 0 || Object.keys(battle_here["defenders"]).length == 0 ) {
+	if (Object.keys(battle_here["attackers"]).length == 0 || (Object.keys(battle_here["defenders"]).length == 0 && Object.keys(battle_here["hit_back_casualties_defender"].length == 0 ))) {
 		socket.emit("progress_battle", 
 			({
 				game: game_id,

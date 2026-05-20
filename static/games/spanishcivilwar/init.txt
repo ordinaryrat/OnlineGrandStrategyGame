@@ -7,35 +7,35 @@
 			"owner": "Nationalists",
 			"location": 3,
 			"unit_type": "Infantry",
-			"quantity": 3,
+			"quantity": 6,
 			"hitpoints": 1
 		},
 		{
 			"owner": "Nationalists",
 			"location": 2,
 			"unit_type": "Militia",
-			"quantity": 2,
+			"quantity": 8,
 			"hitpoints": 1
 		},
 		{
 			"owner": "Nationalists",
 			"location": 2,
 			"unit_type": "Infantry",
-			"quantity": 2,
+			"quantity": 12,
 			"hitpoints": 1
 		},
 		{
 			"owner": "Republicans",
 			"location": 9,
 			"unit_type": "Infantry",
-			"quantity": 3,
+			"quantity": 6,
 			"hitpoints": 1
 		},
 		{
 			"owner": "Republicans",
 			"location": 9,
 			"unit_type": "Militia",
-			"quantity": 2,
+			"quantity": 10,
 			"hitpoints": 1
 		}
 	],
