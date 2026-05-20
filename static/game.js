@@ -505,7 +505,7 @@ async function loadGame(game_id) {
 		
 		const tile_selected = getCollisionWithTiles(click_x, click_y);
 		
-		if (!(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
+		if (!is_current_turn || !(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
 			return;
 		}
 		
@@ -518,6 +518,11 @@ async function loadGame(game_id) {
 			}
 			var next_units_to_add_from_tile = [];
 			for (var army_id_here = 0; army_id_here < armies_per_tile[tile_selected].length; army_id_here++) {
+				const army_owner  = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["owner"];
+				if (army_owner !== current_turn["for"]) {
+					continue;
+				}	
+		
 				const army_units_here = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["unit_ids"];
 				console.log(selected_units);
 				console.log(army_units_here);
@@ -646,13 +651,24 @@ async function loadGame(game_id) {
 	mini_map.onmousemove = (e) => {
 		if (scroll_mini_map) {			
 			const mini_map_rect = mini_map.getBoundingClientRect();
+			const map_location_box_width = parseInt(map_location_box.style.width);		
+			const map_location_box_height = parseInt(map_location_box.style.height);		
+		
+			const relative_click_x_pos = (e.clientX - mini_map_rect.left) - map_location_box_width/2;
+			const relative_click_y_pos = (e.clientY - mini_map_rect.top) - map_location_box_height/2;
 			
-			const relative_click_x_pos = e.clientX - mini_map_rect.left;
-			const relative_click_y_pos = e.clientY - mini_map_rect.top;
-			
-			// console.log(relative_click_x_pos);
-			// console.log(relative_click_y_pos);
-			
+			console.log(relative_click_x_pos);
+			console.log(relative_click_y_pos);
+			if (relative_click_x_pos < 0) {
+				relatve_click_x_pos = 0;
+			} else if (relative_click_x_pos + Math.floor(map_location_box_width/2) > mini_map_rect.width) {
+				relative_click_x_pos = mini_map_rect.width - Math.floor(map_location_box_width)/2;
+			}
+			if (relative_click_y_pos < 0) {
+				relatve_click_y_pos = 0;	
+			} else if (relative_click_y_pos + Math.floor(map_location_box_height/2) > mini_map_rect.height) {
+				relative_click_y_pos = mini_map_rect.height - Math.floor(map_location_box_height/2);
+			}
 			game_div.scrollLeft = relative_click_x_pos / map_minimap_scale; 
 			game_div.scrollTop = relative_click_y_pos / map_minimap_scale;
 		}
@@ -1096,8 +1112,8 @@ function initializeMinimap() {
 	map_location_box.style.top = "0px";
 	
 	game_div.onscroll = function(){
-		map_location_box.style.left = `${game_div.scrollLeft * map_minimap_scale}px`;
-		map_location_box.style.top = `${game_div.scrollTop * map_minimap_scale}px`;
+		map_location_box.style.left = `${Math.ceil(game_div.scrollLeft * map_minimap_scale)}px`;
+		map_location_box.style.top = `${Math.ceil(game_div.scrollTop * map_minimap_scale)}px`;
 	};
 }
 
@@ -1214,4 +1230,33 @@ function getPixelAlpha(image, x, y) {
 	
 	
 	return imageData.data;
+}
+
+function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
+	if (army_id !== -1) { // So this way this function can be called with either just the army_id or the actual info 
+		console.log(army_id);
+		console.log(armies_per_id);
+		unit_type = armies_per_id[army_id]["unit_type"];
+		owner = armies_per_id[army_id]["owner"];
+		count = armies_per_id[army_id]["unit_ids"].length;
+	}
+
+	const new_unit_battle_div = document.createElement("div");
+	const new_unit_battle_image = document.createElement("img");
+	const new_unit_battle_count_text = document.createElement("h5");
+			
+	new_unit_battle_div.classList.add("unitsbattlediv");
+			
+	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
+			
+	new_unit_battle_count_text.style.position = "absolute";
+	new_unit_battle_count_text.style.left = `${unit_images[unit_type].width/2}px`;
+	new_unit_battle_count_text.style.top = `${(unit_images[unit_type].height/2) - 10}px`;
+	new_unit_battle_count_text.style.color = "#FFFFFF";
+	new_unit_battle_count_text.innerText = count;
+			
+	new_unit_battle_div.appendChild(new_unit_battle_count_text);
+	new_unit_battle_div.appendChild(new_unit_battle_image);		
+	
+	return new_unit_battle_div;
 }
