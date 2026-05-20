@@ -651,13 +651,24 @@ async function loadGame(game_id) {
 	mini_map.onmousemove = (e) => {
 		if (scroll_mini_map) {			
 			const mini_map_rect = mini_map.getBoundingClientRect();
+			const map_location_box_width = parseInt(map_location_box.style.width);		
+			const map_location_box_height = parseInt(map_location_box.style.height);		
+		
+			const relative_click_x_pos = (e.clientX - mini_map_rect.left) - map_location_box_width/2;
+			const relative_click_y_pos = (e.clientY - mini_map_rect.top) - map_location_box_height/2;
 			
-			const relative_click_x_pos = e.clientX - mini_map_rect.left;
-			const relative_click_y_pos = e.clientY - mini_map_rect.top;
-			
-			// console.log(relative_click_x_pos);
-			// console.log(relative_click_y_pos);
-			
+			console.log(relative_click_x_pos);
+			console.log(relative_click_y_pos);
+			if (relative_click_x_pos < 0) {
+				relatve_click_x_pos = 0;
+			} else if (relative_click_x_pos + Math.floor(map_location_box_width/2) > mini_map_rect.width) {
+				relative_click_x_pos = mini_map_rect.width - Math.floor(map_location_box_width)/2;
+			}
+			if (relative_click_y_pos < 0) {
+				relatve_click_y_pos = 0;	
+			} else if (relative_click_y_pos + Math.floor(map_location_box_height/2) > mini_map_rect.height) {
+				relative_click_y_pos = mini_map_rect.height - Math.floor(map_location_box_height/2);
+			}
 			game_div.scrollLeft = relative_click_x_pos / map_minimap_scale; 
 			game_div.scrollTop = relative_click_y_pos / map_minimap_scale;
 		}
@@ -1101,8 +1112,8 @@ function initializeMinimap() {
 	map_location_box.style.top = "0px";
 	
 	game_div.onscroll = function(){
-		map_location_box.style.left = `${game_div.scrollLeft * map_minimap_scale}px`;
-		map_location_box.style.top = `${game_div.scrollTop * map_minimap_scale}px`;
+		map_location_box.style.left = `${Math.ceil(game_div.scrollLeft * map_minimap_scale)}px`;
+		map_location_box.style.top = `${Math.ceil(game_div.scrollTop * map_minimap_scale)}px`;
 	};
 }
 

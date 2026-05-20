@@ -30,8 +30,9 @@
 					<h4 id="casualtyselectionholdertitle" style="color: #FFFFFF"> Select Casualties </h4>
 				</div>
 				<div id="selectcasualtiessection" class="selectcasualtiessection">
-					
+				
 				</div>
+				<h6 id="casualtyselectionholderinfo" style="color: #FFFFFF; position: absolute; bottom: -5px; left: 5px; text-align: center;height: 15px;width: 200px;align-content: center;">Select _ more units</h6>
 				<button id="selectcasualtiessubmit" disabled="" class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitSelectedCasualties();">Submit Selected Casualties</button>
 			</div>
 			<div id="battleholder" style="scale: 0.75;" class="battleholder ignorepointerevents">
@@ -264,6 +265,9 @@
 			
 			var casualty_selection_div_open = false;	
 			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
+		
+			const casualty_selection_holder_info = document.getElementById("casualtyselectionholderinfo");	
+		
 			const casualty_selection_div_title = document.getElementById("casualtyselectionholdertitle");
 			const select_casualties_section_div = document.getElementById("selectcasualtiessection");
 			var casualty_selection_options = []; // Will store the actual user input elements for the panel			

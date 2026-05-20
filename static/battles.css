@@ -16,7 +16,7 @@
 	height: 400px;
 	background-color: #111111;
 	border: 1px;
-	
+	border-color: #000000;	
 	position: absolute;
 	z-index: 5;	
 }
@@ -25,7 +25,11 @@
 	width: 100%;
 	top: 60px;
 	min-height: 100px;
+	display: block;
+}
+.armycasselectionpanel {
 	display: flex;
+	align-items: center;
 }
 .battleholdertop {
 	width: 100%;

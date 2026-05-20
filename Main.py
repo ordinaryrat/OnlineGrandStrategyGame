@@ -849,7 +849,7 @@ def progressBattle(data):
 			game.battles.pop(battle_location);
 			game.armies.pop(army_here);
 			
-			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": {}});
+			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": True, "battle_info": {}});
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 		
 @socket_io.on("battle_select_casualties")

@@ -173,7 +173,7 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
 		15. Battle shows and remains on for 2nd player 
 		16. Battle working with two players. ✅ (5/17)
 		
-		17. Casualty selection in battle
+		17. Casualty selection in battle ✅ (5/19) 
 		18. Killed defender units get last hit.
 		19. Throughout bug check and fix
 		
@@ -181,7 +181,11 @@ Minor:  1. Cannot go into enemy territory during non-combat (path crossing and a
         2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. 
         3. Battles without one side are resolved instantly. ✅ (5/14)
 		4. Battle panel lists new casualties
-		5. Ending round resets unit movement
+		5. Ending round resets unit movement ✅ (5/17) 
+
+The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).
+
+Production
         
 When dragging stuff some panels can have highlighting removed.
 
@@ -189,9 +193,7 @@ Make current unit selection pop-up into panel sort of like current casualty sele
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
 
-The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).
 
-Production
 
 Hitpoints
 
@@ -206,3 +208,4 @@ Sounds?
 Add garnish whenever flags are shown
 
 Low luck setting
+

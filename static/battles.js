@@ -12,6 +12,16 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 	select_casualties_section_div.innerHTML = "";
 	casualty_selection_options = {};
 
+	var ender_here_1 = "ies";
+	var ender_here_2 = "s";
+
+	if (select_amount == 1) {
+		ender_here_1 = "y";
+		ender_here_2 = "";
+	}
+	casualty_selection_div_title.innerText = `Select ${select_amount} Casualt${ender_here_1}`;
+	casualty_selection_holder_info.innerText = `Select ${select_amount} more unit${ender_here_2}...`;
+
 	if (side === 1) {
 		for (var attacking_country in open_battle_info["attackers"]) {
 			casualty_armies_to_show = casualty_armies_to_show.concat(open_battle_info["attackers"][attacking_country]); // So concatenates with all armies from this country
@@ -26,9 +36,20 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 	for (var army_to_show_i = 0; army_to_show_i < casualty_armies_to_show.length; army_to_show_i++) {
 		const this_army_id_here = casualty_armies_to_show[army_to_show_i];
 		const new_army_selection_panel_div = document.createElement("div");
-		
 		const new_army_selection_number_input = document.createElement("input");
-			
+	
+		new_army_selection_panel_div.classList.add("armycasselectionpanel");
+	
+		const new_army_selection_image = drawUnitSprite(this_army_id_here);		
+
+		new_army_selection_number_input.style.position = "relative";
+		new_army_selection_number_input.style.left = "10px";
+
+		new_army_selection_number_input.style.maxHeight = "15px";
+	
+		new_army_selection_image.style.left = "5px";
+		new_army_selection_image.style.top = "0px";
+		
 		new_army_selection_number_input.type = "number";
 		new_army_selection_number_input.max = `${armies_per_id[this_army_id_here]["unit_ids"].length}`;	
 		new_army_selection_number_input.min = "0";
@@ -63,18 +84,34 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 
 			this.value = `${new_value}`;
 			
+			var ender_here = "s";
+			if (select_amount - (sum_of_selected_options + new_value) == 1) {
+				ender_here = "";
+			}
+			casualty_selection_holder_info.innerText = `Select ${select_amount - (sum_of_selected_options + new_value)} more unit${ender_here}...`;
+		
 			if (sum_of_selected_options + new_value === select_amount) {
 				select_casualties_submit.disabled = false;
+				casualty_selection_holder_info.style.display = "none";
 			} else {
 				select_casualties_submit.disabled = true;
+				casualty_selection_holder_info.style.removeProperty("display");
 			}
 		};
-		
+		select_casualties_submit.disabled = true;
 			
 		// This panel will contain the unit and the image TODO
 		
+		new_army_selection_panel_div.appendChild(new_army_selection_image);
 		new_army_selection_panel_div.appendChild(new_army_selection_number_input);
 		select_casualties_section_div.appendChild(new_army_selection_panel_div);
+
+		if (army_to_show_i === casualty_armies_to_show.length - 1) {
+			// So last one
+			const bounding_rect_at_bottom = (new_army_selection_panel_div.getBoundingClientRect());
+			const bounding_rect_at_top = casualty_selection_div.getBoundingClientRect();
+			casualty_selection_div.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 35}px`;
+		} 
 	}	
 
 	// We also want to have it so that the weakest units are autoselected. Perhaps a setting for autoselecting weakest/cheapest units
@@ -231,6 +268,8 @@ function initializeBattlePanel(battle_location, battle_info) {
 	defender_dice_roll_section.style.opacity = "0";
 	attacker_dice_roll_section.style.removeProperty("transition");
 	attacker_dice_roll_section.style.opacity = "0";
+	attacker_dice_hits.style.display = "none";
+	defender_dice_hits.style.display = "none";
 
 	if (battle_info["round"] % 2 === 0 && players_countries[battle_info["attacking_country"]] == account || battle_info["round"] % 2 === 1 && players_countries[battle_info["defending_country"]] == account ) { // For now we can have that both cases we continue the battle.
 		continue_battle_button.style.display = "flex";
@@ -292,10 +331,14 @@ function placeDiceRolls(dice_rolls, required_dice_rolls, current_turn) {
 		add_to_div = attacker_dice_roll_section;
 		defender_dice_roll_section.style.removeProperty("transition");
 		defender_dice_roll_section.style.opacity = "0";
+		defender_dice_hits.style.display = "none";
+		attacker_dice_hits.style.removeProperty("display");
 	} else {
 		add_to_div = defender_dice_roll_section;
 		attacker_dice_roll_section.style.removeProperty("transition");
-		attacker_dice_roll_section.style.opacity = "0";
+		attacker_dice_roll_section.style.opacity = "0";	
+		attacker_dice_hits.style.display = "none";
+		defender_dice_hits.style.removeProperty("display");
 	}
 	add_to_div.innerHTML = "";
 	
