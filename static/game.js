@@ -226,7 +226,7 @@ async function loadGame(game_id) {
 	game_canvas.width = game_div.clientWidth;
 	game_canvas.height = game_div.clientHeight;
 	
-	const tile_positions = data.positions;
+	tile_positions = data.positions;
 	tile_images = new Array(data.positions.length);
 	tile_owners = data.owners;
 	countries = data.countries;
@@ -680,8 +680,7 @@ async function loadGame(game_id) {
 			game_div.scrollTop = relative_click_y_pos / map_minimap_scale;
 		}
 	};
-	initializeMinimap();
-	
+
 	current_turn = data.current_turn;
 	
 	// We may need to have options at some points for having multiple countries for one player
@@ -702,6 +701,12 @@ async function loadGame(game_id) {
 	if (current_battle_open !== -1) {
 		openBattle(current_battle_open, battles[current_battle_open]);
 	}
+	if (players_countries[data.select_casualty_panel_open] === account) {
+		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
+	}
+	initializeMinimap();
+		
+	drawMinimap();
 }
 
 function getCollisionWithTiles(click_x, click_y) {
@@ -1119,6 +1124,9 @@ function loadFlagImage(country) {
 }
 
 function initializeMinimap() {
+	const minimap_width = parseInt(minimap.style.width);
+	const minimap_height = parseInt(minimap.style.height);
+	
 	// Minimap must have correct dimensions.
 	map_minimap_scale = (right_bar.offsetWidth * 0.75)/Math.max(map_size[0], map_size[1]);
 	// Main constraint is width of interface div. assuming maps won't be so vertically large that they exceed the height but not the width.
@@ -1136,6 +1144,7 @@ function initializeMinimap() {
 		map_location_box.style.left = `${Math.ceil(game_div.scrollLeft * map_minimap_scale)}px`;
 		map_location_box.style.top = `${Math.ceil(game_div.scrollTop * map_minimap_scale)}px`;
 	};
+
 }
 
 function getDataTileColor(image, color, modifier=-1) {	
@@ -1255,8 +1264,6 @@ function getPixelAlpha(image, x, y) {
 
 function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 	if (army_id !== -1) { // So this way this function can be called with either just the army_id or the actual info 
-		console.log(army_id);
-		console.log(armies_per_id);
 		unit_type = armies_per_id[army_id]["unit_type"];
 		owner = armies_per_id[army_id]["owner"];
 		count = armies_per_id[army_id]["unit_ids"].length;
@@ -1270,7 +1277,6 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 			
 	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
 	
-	console.log(unit_images);			
 	new_unit_battle_count_text.style.position = "absolute";
 	new_unit_battle_count_text.style.left = `${unit_images[unit_type].width/2}px`;
 	new_unit_battle_count_text.style.top = `${(unit_images[unit_type].height/2) - 10}px`;

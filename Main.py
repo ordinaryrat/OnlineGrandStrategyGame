@@ -46,7 +46,9 @@ class Game:
 		self.custom_dice = False;
 			
 		self.country_players = {}; # keys are player accounts, values are respective countries
-		
+		self.select_casualty_panel_open = False; # Need to store this on the server in case screen refreshes. False if no country otherwise a string corresponding to the country
+		self.select_casualty_panel_amount = 0;		
+	
 	def convertToDict(self):
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
@@ -458,6 +460,8 @@ def sendInitGameData():
 		"max_dice_roll": game.max_dice_roll,
 		"custom_dice": game.custom_dice,
 		"current_ongoing_battle": game.current_ongoing_battle,	
+		"select_casualty_panel_open": game.select_casualty_panel_open,
+		"select_casualty_panel_amount": game.select_casualty_panel_amount,
 	};
 	return data_dict;
 
@@ -737,6 +741,17 @@ def makeMove(data):
 	print(f"Sending back commands: {commands}");
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
+def addCasualties(current_casualties, hit_units, game):
+	for unit_id in hit_units:
+		this_unit_info = game.units[unit_id];
+		
+		if not this_unit_info["owner"] in current_casualties:
+			current_casualties[this_unit_info["owner"]] = {};
+		if not this_unit_info["unit_type"] in current_casualties[this_unit_info["owner"]]:
+			current_casualties[this_unit_info["owner"]][this_unit_info["unit_type"]] = 0;
+
+		current_casualties[this_unit_info["owner"]][this_unit_info["unit_type"]] += 1;
+	return current_casualties;	
 def generateUnitHitBackSection(hit_units, game):
 	current_section = {};
 	for unit_id in hit_units:
@@ -752,7 +767,7 @@ def generateUnitHitBackSection(hit_units, game):
 @socket_io.on("progress_battle")
 def progressBattle(data):
 	global games
-	print("HERE");
+	print("STARTING BATTLE PROGRESS HERE");
 	game = current_games[data["game"]];
 	battle_location = data["battle_location"];
 	
@@ -827,6 +842,7 @@ def progressBattle(data):
 				owner_here = game.armies[army_here]["owner"];
 				if hits >= len(unit_group):
 					# Whole army is gone
+					print("DELETING WHOLE ARMY HERE 845");
 					hit_units = unit_group;
 					if battle["round"] % 2 == 0:
 						battle["defenders"][owner_here].remove(army_here);
@@ -838,12 +854,16 @@ def progressBattle(data):
 							battle["attackers"].pop(owner_here);
 					game.armies[army_here]["unit_ids"] = [];
 					game.army_locations[battle_location].remove(army_here);
-					
 					if (battle["round"] % 2 == 0):	
 						game.battles[battle_location]["hit_back_casualties_defender"] = generateUnitHitBackSection(hit_units, game);
-					else:
+						game.battles[battle_location]["casualties_defender"] = addCasualties(game.battles[battle_location]["casualties_defender"], hit_units, game);
+				
+					else:	
+						game.battles[battle_location]["casualties_attacker"] = addCasualties(game.battles[battle_location]["casualties_attacker"], hit_units, game);
 						battle_over = True;
 					
+					game.armies.pop(army_here);	
+					commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
 				else:
 					# Maybe at some point preference with movement idk so units with higher movement aren't selected.
 					hit_units = unit_group[0:hits];
@@ -851,7 +871,10 @@ def progressBattle(data):
 						
 					if (battle["round"] % 2 == 0):	
 						game.battles[battle_location]["hit_back_casualties_defender"] = generateUnitHitBackSection(hit_units, game);
-				commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
+						game.battles[battle_location]["casualties_defender"] = addCasualties(game.battles[battle_location]["casualties_defender"], hit_units, game);
+					else:	
+						game.battles[battle_location]["casualties_attacker"] = addCasualties(game.battles[battle_location]["casualties_attacker"], hit_units, game);
+					commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
 			else:
 				# More than 1 army on the enemy side
 				enemy_unit_ids = [];
@@ -871,12 +894,20 @@ def progressBattle(data):
 					commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
 					if (side == 0):	
 						game.battles[battle_location]["hit_back_casualties_defender"] = generateUnitHitBackSection(hit_units, game);
-					else:
+						game.battles[battle_location]["casualties_defender"] = addCasualties(game.battles[battle_location]["casualties_defender"], hit_units, game);
+					else:	
+						game.battles[battle_location]["casualties_attacker"] = addCasualties(game.battles[battle_location]["casualties_attacker"], hit_units, game);
 						battle_over = True;
+					for army_owner in enemy_units.keys():
+						for this_army in enemy_units[army_owner]:
+							game.armies.pop(this_army);
 				else:
-					# here we would need to have player select what to get rid of 
-					commands.append({"command": "BATTLE_SELECT_CASUALTIES", "location": battle_location, "country": game.battles[battle_location]["defending_country" if battle["round"] % 2 == 0 else "attacking_country"], "amount": hits, "side": battle["round"] % 2}); # We can have it preselect the weakest units on the front end
+					# here we would need to have player select what to get rid of
+					this_country_here =  game.battles[battle_location]["defending_country" if battle["round"] % 2 == 0 else "attacking_country"];
+					commands.append({"command": "BATTLE_SELECT_CASUALTIES", "location": battle_location, "country": this_country_here, "amount": hits, "side": battle["round"] % 2}); # We can have it preselect the weakest units on the front end
 					turn_still_in_progress = True;
+					game.select_casualty_panel_open = this_country_here;
+					game.select_casualty_panel_amount = hits;
 		end_on_defender_loss = False;
 		if not battle_over and battle["round"] % 2 == 1:
 			game.battles[battle_location]["hit_back_casualties_defender"] = {};
@@ -890,7 +921,7 @@ def progressBattle(data):
 		if not battle_over and not turn_still_in_progress:
 			game.battles[battle_location]["round"] += 1;	
 			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": game.battles[battle_location]});
-		elif battle_over:
+		elif battle_over and not turn_still_in_progress:
 			if battle["round"] % 2 == 0 or end_on_defender_loss:
 				game.owners[battle_location] = battle["attacking_country"];
 				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
@@ -898,6 +929,7 @@ def progressBattle(data):
 				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
 			game.battles.pop(battle_location);
 			
+			game.current_ongoing_battle = -1;
 			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": True, "battle_info": {}});
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 		
@@ -924,14 +956,28 @@ def battleSelectCasualties(data):
 		print(game.battles[battle_location]);
 		if len(game.armies[army_id]["unit_ids"]) == 0:	
 			game.battles[battle_location]["attackers" if side == 1 else "defenders"][owner_here].remove(army_id);
-			game.army_locations[battle_location].remove(army_id); # HOWEVER, we do not need to check if battle is over since already implied by the fact that units are being selected not all removed
+			game.army_locations[battle_location].remove(army_id); 
+			game.armies.pop(army_id);	
 		i += 1;
 	commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": units_hit, "side": battle["round"] % 2});
 	
+	game.select_casualty_panel_open = False;
+	game.select_casualty_panel_amount = 0;
+	
 	if (side == 0):	
 		game.battles[battle_location]["hit_back_casualties_defender"] = generateUnitHitBackSection(units_hit, game);
+		game.battles[battle_location]["casualties_defender"] = addCasualties(game.battles[battle_location]["casualties_defender"], units_hit, game);
+	else:	
+		game.battles[battle_location]["casualties_attacker"] = addCasualties(game.battles[battle_location]["casualties_attacker"], units_hit, game);
+
+	battle_over = False;
+	if len(list(game.battles[battle_location]["defenders"].keys())) == 0:
+		battle_over = True;
+		game.current_ongoing_battle = -1;
+		game.owners[battle_location] = battle["attacking_country"];
+		commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
 	game.battles[battle_location]["round"] += 1;
-	commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": False, "battle_info": game.battles[battle_location]}); # battle cannot be over with this
+	commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": battle_over, "battle_info": game.battles[battle_location]}); # battle cannot be over with this
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 

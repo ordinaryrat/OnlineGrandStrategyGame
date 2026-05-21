@@ -7,6 +7,7 @@
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
+	<script src="{{ url_for('static', filename='minimap.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
 	<script src="{{ url_for('static', filename='commands.js') }}"></script>
 	<script src="{{ url_for('static', filename='turns.js') }}"></script>
@@ -89,6 +90,7 @@
 			<canvas id="gamecanvas" class="gamecanvasclass"> </canvas>
 			<div id="rightbar" class="rightbar">
 				<div id="minimap" class="minimap">
+					<div id="minimapholder" style="position: absolute; left: 0px; top: 0px;"> </div>
 					<div id="maplocationbox" class="maplocationbox"></div>
 				</div>
 				<h2 id="countryplayingtext" class="offleft"></h2>
@@ -195,11 +197,14 @@
 			
 			var connections = {};
 			var battles = []; // not updated live
-			
+		
+			var tile_positions = [];
+		
 			var map_minimap_scale;
 			var scroll_mini_map = false;
 			var map_size;
-			
+			const minimap_holder_div = document.getElementById("minimapholder");		
+	
 			var game_folder;
 			var countries;
 			var players_countries;
