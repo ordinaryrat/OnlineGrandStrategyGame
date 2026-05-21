@@ -21,6 +21,9 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 	}
 	casualty_selection_div_title.innerText = `Select ${select_amount} Casualt${ender_here_1}`;
 	casualty_selection_holder_info.innerText = `Select ${select_amount} more unit${ender_here_2}...`;
+	
+	// TODO now assuming we have some default unit selection at some point, this next line should be removed
+	casualty_selection_holder_info.display = "none";
 
 	if (side === 1) {
 		for (var attacking_country in open_battle_info["attackers"]) {
@@ -38,6 +41,8 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		const new_army_selection_panel_div = document.createElement("div");
 		const new_army_selection_number_input = document.createElement("input");
 	
+		const select_max_of_unit_type_button = document.createElement("button");
+
 		new_army_selection_panel_div.classList.add("armycasselectionpanel");
 	
 		const new_army_selection_image = drawUnitSprite(this_army_id_here);		
@@ -45,8 +50,6 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		new_army_selection_number_input.style.position = "relative";
 		new_army_selection_number_input.style.left = "10px";
 
-		new_army_selection_number_input.style.maxHeight = "15px";
-	
 		new_army_selection_image.style.left = "5px";
 		new_army_selection_image.style.top = "0px";
 		
@@ -54,10 +57,54 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		new_army_selection_number_input.max = `${armies_per_id[this_army_id_here]["unit_ids"].length}`;	
 		new_army_selection_number_input.min = "0";
 		new_army_selection_number_input.value = "0";
+
+		new_army_selection_number_input.style.width = "30px";
+		new_army_selection_number_input.style.height = "15px";
 		
 		new_army_selection_number_input.classList.add("getpointerevents");
+		select_max_of_unit_type_button.classList.add("getpointerevents");
 		
 		casualty_selection_options[this_army_id_here] = new_army_selection_number_input;		
+		select_max_of_unit_type_button.innerText = "Max";
+		select_max_of_unit_type_button.style.position = "relative";
+		select_max_of_unit_type_button.style.left = "30px";
+		select_max_of_unit_type_button.style.width = "40px";
+		select_max_of_unit_type_button.style.height = "20px";
+		
+		select_max_of_unit_type_button.onclick = function() {
+			var new_value = 0;
+			
+			var sum_of_selected_options = 0;
+			for (var army_id_here in casualty_selection_options) {
+				if (army_id_here === this_army_id_here) {
+					new_value = parseInt(casualty_selection_options[army_id_here].value);
+				} else{
+					sum_of_selected_options += parseInt(casualty_selection_options[army_id_here].value);
+				}
+			}
+				
+			new_value = armies_per_id[this_army_id_here]["unit_ids"].length;
+
+			if (sum_of_selected_options + new_value > select_amount) {
+				new_value = select_amount - sum_of_selected_options;
+			}
+
+			casualty_selection_options[this_army_id_here].value = new_value;
+			
+			var ender_here = "s";
+			if (select_amount - (sum_of_selected_options + new_value) == 1) {
+				ender_here = "";
+			}
+			casualty_selection_holder_info.innerText = `Select ${select_amount - (sum_of_selected_options + new_value)} more unit${ender_here}...`;
+		
+			if (sum_of_selected_options + new_value === select_amount) {
+				select_casualties_submit.disabled = false;
+				casualty_selection_holder_info.style.display = "none";
+			} else {
+				select_casualties_submit.disabled = true;
+				casualty_selection_holder_info.style.removeProperty("display");
+			}
+		}
 
 		new_army_selection_number_input.onchange = function() {
 			var new_value = parseInt(this.value);
@@ -98,12 +145,11 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 				casualty_selection_holder_info.style.removeProperty("display");
 			}
 		};
-		select_casualties_submit.disabled = true;
-			
-		// This panel will contain the unit and the image TODO
+		select_casualties_submit.disabled = true;	
 		
 		new_army_selection_panel_div.appendChild(new_army_selection_image);
 		new_army_selection_panel_div.appendChild(new_army_selection_number_input);
+		new_army_selection_panel_div.appendChild(select_max_of_unit_type_button);
 		select_casualties_section_div.appendChild(new_army_selection_panel_div);
 
 		if (army_to_show_i === casualty_armies_to_show.length - 1) {
@@ -142,7 +188,7 @@ async function openBattle(battle_location, battle_here) {
 	// First check if no attackers/defenders at start of battle (in which case no interface is opened)
 	open_battle_info = battle_here;
 	console.log(battle_location);
-	if (Object.keys(battle_here["attackers"]).length == 0 || Object.keys(battle_here["defenders"]).length == 0 ) {
+	if (Object.keys(battle_here["attackers"]).length == 0 || (Object.keys(battle_here["defenders"]).length == 0 && Object.keys(battle_here["hit_back_casualties_defender"].length == 0 ))) {
 		socket.emit("progress_battle", 
 			({
 				game: game_id,
@@ -281,6 +327,27 @@ function initializeBattlePanel(battle_location, battle_info) {
 		console.log(`current_battle_open: ${current_battle_open}`);
 		progressBattle(current_battle_open);
 	};
+
+	for (var attacker_country in battle_info["casualties_attacker"] ) {	
+		casualties_attacker_units_divs[attacker_country] = {};	
+		for (var unit_type in battle_info["casualties_attacker"][attacker_country]) {
+			const new_unit_battle_div = drawUnitSprite(army_id=-1, owner=attacker_country, unit_type=unit_type, count=battle_info["casualties_attacker"][attacker_country][unit_type]);
+			new_unit_battle_div.style.top = "0px";
+			attacker_casualty_section.appendChild(new_unit_battle_div);
+			casualties_attacker_units_divs[attacker_country][unit_type] = new_unit_battle_div;
+		}
+	}
+
+	
+	for (var defender_country in battle_info["casualties_defender"] ) {
+		casualties_defender_units_divs[defender_country] = {};	
+		for (var unit_type in battle_info["casualties_defender"][defender_country]) {
+			const new_unit_battle_div = drawUnitSprite(army_id=-1, owner=defender_country, unit_type=unit_type, count=battle_info["casualties_defender"][defender_country][unit_type]);
+			new_unit_battle_div.style.top = "0px";
+			defender_casualty_section.appendChild(new_unit_battle_div);
+			casualties_defender_units_divs[defender_country][unit_type] = new_unit_battle_div;
+		}
+	}
 }
 
 function progressBattle(battle_location) {
@@ -378,6 +445,8 @@ function placeDiceRolls(dice_rolls, required_dice_rolls, current_turn) {
 
 function battleDeleteUnits(battle_location, units_to_remove, side) {
 	if (current_battle_open === battle_location) {
+		console.log(`Deleting units: `);
+		console.log(units_to_remove);
 		for (var unit_to_remove_i = 0; unit_to_remove_i < units_to_remove.length; unit_to_remove_i++) {
 			var unit_to_remove = units_to_remove[unit_to_remove_i];
 			
@@ -385,7 +454,6 @@ function battleDeleteUnits(battle_location, units_to_remove, side) {
 			
 			if (side === 1) {
 				const unit_count_here = parseInt(battle_attacker_units_divs[armies_per_id[from_army]["owner"]][from_army].children[0].innerText) - 1;
-				
 				battle_attacker_units_divs[armies_per_id[from_army]["owner"]][from_army].children[0].innerText = unit_count_here;
 				
 				if (unit_count_here == 0) {
@@ -396,32 +464,14 @@ function battleDeleteUnits(battle_location, units_to_remove, side) {
 					casualties_attacker_units_divs[armies_per_id[from_army]["owner"]] = {};
 				}
 				if (casualties_attacker_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]] === undefined) {
-					const this_army = armies_per_id[from_army];
-					
-					const new_unit_battle_div = document.createElement("div");
-					const new_unit_battle_image = document.createElement("img");
-					const new_unit_battle_count_text = document.createElement("h5");
-					
-					new_unit_battle_div.classList.add("unitsbattlediv");
-					new_unit_battle_div.style.top =  "0px";
-					
-					new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
-					
-					new_unit_battle_count_text.style.position = "absolute";
-					new_unit_battle_count_text.style.left = `${unit_images[this_army["unit_type"]].width/2}px`;
-					new_unit_battle_count_text.style.top = `${(unit_images[this_army["unit_type"]].height/2) - 10}px`;
-					new_unit_battle_count_text.style.color = "#FFFFFF";
-					new_unit_battle_count_text.innerText = "1";
-					
-					new_unit_battle_div.appendChild(new_unit_battle_count_text);
-					new_unit_battle_div.appendChild(new_unit_battle_image);		
-					
+					const new_unit_battle_div = drawUnitSprite(army_id=-1, owner=armies_per_id[from_army]["owner"], unit_type=units_per_id[unit_to_remove]["unit_type"], count=1);
+					new_unit_battle_div.style.top = "0px";
 					attacker_casualty_section.appendChild(new_unit_battle_div);
-					
 					casualties_attacker_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]] = new_unit_battle_div;
 				} else {
 					const this_cas_div = casualties_attacker_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]];
 					const army_count_here = parseInt(this_cas_div.children[0].innerText);
+					console.log(`GETTING ARMY_COUNT HERE: ${army_count_here}`);
 					this_cas_div.children[0].innerText = army_count_here + 1;
 				}
 			} 
@@ -438,30 +488,9 @@ function battleDeleteUnits(battle_location, units_to_remove, side) {
 					casualties_defender_units_divs[armies_per_id[from_army]["owner"]] = {};
 				}
 				if (casualties_defender_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]] === undefined) {
-					const this_army = armies_per_id[from_army];
-					
-					const new_unit_battle_div = document.createElement("div");
-					const new_unit_battle_image = document.createElement("img");
-					const new_unit_battle_count_text = document.createElement("h5");
-					
-					// new_unit_battle_div.style.position = "relative";
-					// new_unit_battle_div.style.maxHeight = "70px";
-					new_unit_battle_div.classList.add("unitsbattlediv");
-					new_unit_battle_div.style.top =  "0px";
-					
-					new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
-					
-					new_unit_battle_count_text.style.position = "absolute";
-					new_unit_battle_count_text.style.left = `${unit_images[this_army["unit_type"]].width/2}px`;
-					new_unit_battle_count_text.style.top = `${(unit_images[this_army["unit_type"]].height/2) - 10}px`;
-					new_unit_battle_count_text.style.color = "#FFFFFF";
-					new_unit_battle_count_text.innerText = "1";
-					
-					new_unit_battle_div.appendChild(new_unit_battle_count_text);
-					new_unit_battle_div.appendChild(new_unit_battle_image);		
-					
+					const new_unit_battle_div = drawUnitSprite(army_id=-1, owner=armies_per_id[from_army]["owner"], unit_type=units_per_id[unit_to_remove]["unit_type"], count=1);
+					new_unit_battle_div.style.top = "0px";
 					defender_casualty_section.appendChild(new_unit_battle_div);
-					
 					casualties_defender_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]] = new_unit_battle_div;
 				} else {
 					const this_cas_div = casualties_defender_units_divs[armies_per_id[from_army]["owner"]][units_per_id[unit_to_remove]["unit_type"]];

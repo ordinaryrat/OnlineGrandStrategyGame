@@ -99,6 +99,7 @@
 	display: flex;
 	align-content: center;
 	justify-content: center;
+	align-items: center;
 }
 .defendercasualtysection {
 	left: 405px;
@@ -111,6 +112,7 @@
 	display: flex;
 	align-content: center;
 	justify-content: center;
+	align-items: center;
 }
 .attackerdicerollsection {
 	width: 390px;

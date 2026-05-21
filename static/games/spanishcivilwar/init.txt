@@ -7,7 +7,7 @@
 			"owner": "Nationalists",
 			"location": 3,
 			"unit_type": "Infantry",
-			"quantity": 3,
+			"quantity": 1,
 			"hitpoints": 1
 		},
 		{
@@ -28,7 +28,7 @@
 			"owner": "Republicans",
 			"location": 9,
 			"unit_type": "Infantry",
-			"quantity": 3,
+			"quantity": 1,
 			"hitpoints": 1
 		},
 		{

@@ -170,22 +170,22 @@ Major:  1. Some diplomacy mechanism ✅ (5/14)
 		13. Turn switching in battle. ✅ (5/17)
 		
 		14. Make lobby system allow 2 people to join a game. ✅ (5/17)
-		15. Battle shows and remains on for 2nd player 
+		15. Battle shows and remains on for 2nd player ✅ (5/20)
 		16. Battle working with two players. ✅ (5/17)
 		
 		17. Casualty selection in battle ✅ (5/19) 
-		18. Killed defender units get last hit.
-		19. Throughout bug check and fix
+		18. Killed defender units get last hit. ✅ (5/20)
+		19. Thorough bug check and fix ✅ (5/20)
 		
 Minor:  1. Cannot go into enemy territory during non-combat (path crossing and avoiding non-owned tiles as well) ✅ (5/14)
         2. If unit is on a tile that is enemy and undefended by end of turn, its ownership flips. 
         3. Battles without one side are resolved instantly. ✅ (5/14)
-		4. Battle panel lists new casualties
+		4. Battle panel lists new casualties for defender TODO in another sprint as part of general graphics cleanup
 		5. Ending round resets unit movement ✅ (5/17) 
 
 The minimap should be filled out and updated live. It should display the map accurately (this can be a canvas, with all points on the actual map scaled down).
 
-Production
+Unit production/Country Production
         
 When dragging stuff some panels can have highlighting removed.
 
@@ -209,3 +209,4 @@ Add garnish whenever flags are shown
 
 Low luck setting
 
+Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
