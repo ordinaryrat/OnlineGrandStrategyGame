@@ -31,7 +31,7 @@ class Game:
 		
 		self.countries = [];
 		self.country_data = {};
-		
+
 		self.folder = "";
 		self.map_size = [];
 		self.tile_positions = [];
@@ -329,7 +329,6 @@ def loadGameData():
 		data = literal_eval(countries_file.read());
 		countries = list(data["countries"].keys());
 		country_data = data["countries"];
-	
 	units_data = {};
 	
 	with open(f"static/games/{folder}/units.txt") as units_file:
@@ -460,8 +459,8 @@ def sendInitGameData():
 		"max_dice_roll": game.max_dice_roll,
 		"custom_dice": game.custom_dice,
 		"current_ongoing_battle": game.current_ongoing_battle,	
-		"select_casualty_panel_open": game.select_casualty_panel_open,
 		"select_casualty_panel_amount": game.select_casualty_panel_amount,
+		"current_round": game.current_round
 	};
 	return data_dict;
 
@@ -607,19 +606,39 @@ def endTurn(data):
 	global games
 	game = current_games[data["game"]];
 	commands = [];
+
+	# (cybersecurity) Checking if end turn is valid for the current country requires either going through all battles that they take part in and seeing if they are active (new option that can be added)
+
 	print(f"doing this with: {data["account"]} and {game.turn_order[game.current_turn]["for"]}");
-	if data["account"] == game.country_players[game.turn_order[game.current_turn]["for"]]:
-		game.current_turn += 1;
+	if data["account"] != game.country_players[game.turn_order[game.current_turn]["for"]] and game.turn_order[game.current_turn]["for"] != "":
+		#will need more checking than this
+		return;
 	
+	if game.turn_order[game.current_turn]["type"] == "endturn":	
+		# We gotta add to players current production units.
+		this_country = game.turn_order[game.current_turn]["for"];	
+		print(game.country_data);	
+		total_production = game.country_data[this_country]["production"];
+		for tile_id, owner in enumerate(game.owners):
+			if owner == this_country:	
+				total_production += game.tile_data[game.tiles[tile_id]]["value"];
+	
+		print(total_production);
+		
+		game.country_data[this_country]["production"] = total_production;
+		commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": total_production});
+	game.current_turn += 1;
+
+	# Final one
 	if game.turn_order[game.current_turn]["type"] == "endround":
 		game.current_round += 1;
-		game.current_turn = 0; # TODO THIS WILL NEED TO DO A LOT MORE. Like give units movement, armies hitpoints, turn undefended tiles into wins stuff. 
-		
+		game.current_turn = 0;
+	
 		for unit_id in game.units.keys():
 			if game.units[unit_id]["movement_points"] < game.units_data[game.units[unit_id]["unit_type"]]["Movement"]:
 				commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": [unit_id], "movement_points": game.units_data[game.units[unit_id]["unit_type"]]["Movement"] - game.units[unit_id]["movement_points"]});
 				game.units[unit_id]["movement_points"] = game.units_data[game.units[unit_id]["unit_type"]]["Movement"];
-				
+
 	commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
 	
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);

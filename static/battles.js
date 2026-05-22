@@ -188,6 +188,10 @@ async function openBattle(battle_location, battle_here) {
 	// First check if no attackers/defenders at start of battle (in which case no interface is opened)
 	open_battle_info = battle_here;
 	console.log(battle_location);
+
+	battle_buttons[battle_location].remove();
+	delete battle_buttons[battle_location];
+
 	if (Object.keys(battle_here["attackers"]).length == 0 || (Object.keys(battle_here["defenders"]).length == 0 && Object.keys(battle_here["hit_back_casualties_defender"].length == 0 ))) {
 		socket.emit("progress_battle", 
 			({
@@ -382,13 +386,8 @@ function endBattle(battle_location) {
 	battle_holder_div.style.display = "none";
 	current_battle_open = -1;
 	
-	if (battle_buttons[battle_location] != undefined) {
-		battle_buttons[battle_location].remove();
-		delete battle_buttons[battle_location];
-		
-		if (battle_buttons.length === 0) {
-			endTurn();
-		}
+	if (Object.keys(battle_buttons).length === 0) {	
+		endTurn();
 	}
 }
 

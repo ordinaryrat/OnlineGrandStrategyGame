@@ -23,8 +23,15 @@
 		
 		<br>
 		<div class="container">
-			<div id="unitsselectedsection" style="display: none;" class="unitsselectedsection">	
-				<!-- TODO this is for when a tile is clicked on (instead of having a popup -->
+			<div id="unitsselectedsection" style="display: none; scale: 1;" class="unitsselectedsection ignorepointerevents">	
+				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
+					<h4 style="color: #FFFFFF"> Select Units </h4>
+				</div>
+				<div id="selectunitssection" class="selectcasualtiessection">
+				
+				</div>
+
+				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitSelectedUnits();">Submit Selected Units</button>
 			</div>
 			<div id="casualtyselectionholder" style="display: none; scale: 1; " class="casualtyselectionholder ignorepointerevents">
 				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
@@ -90,11 +97,12 @@
 			<canvas id="gamecanvas" class="gamecanvasclass"> </canvas>
 			<div id="rightbar" class="rightbar">
 				<div id="minimap" class="minimap">
-					<div id="minimapholder" style="position: absolute; left: 0px; top: 0px;"> </div>
+					<div id="minimapholder" style="display: none; position: absolute; left: 0px; top: 0px;"> </div>
 					<div id="maplocationbox" class="maplocationbox"></div>
 				</div>
-				<h2 id="countryplayingtext" class="offleft"></h2>
+				<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
 				<div id="battlesection" class="battlesection"></div>
+				<div id="turninfo"> </div>
 			</div>
 			<div id="bottombar" class="bottombar">
 				<div id="unitinfodiv" class="horizontalcontainer"> 
@@ -138,8 +146,11 @@
 						<h5 id="thismovepossibleerror" style="color: #FF0000;"></h3>
 					</div>
 				</div>
-			</div> 
-			<div id="flagsection" class="flagsection">
+			</div>
+			<div id="rightbottombar" class="rightbottombar">
+				<div id="flagsection" style="position: absolute; right: 5px; bottom: 5px;">
+				</div>
+				<h5 id="currentroundtext" style="color: #FFFFFF;"> Round: 0</h5>
 			</div> 
 		</div>
 		<br>
@@ -160,6 +171,9 @@
 			const map_location_box = document.getElementById("maplocationbox");
 			
 			const battles_section = document.getElementById("battlesection");
+			
+			const turn_info_div = document.getElementById("turninfo");
+
 			const attacker_dice_roll_section = document.getElementById("attackerdicerollsection");
 			const defender_dice_roll_section = document.getElementById("defenderdicerollsection");
 			
@@ -167,7 +181,9 @@
 			const defender_dice_hits = document.getElementById("defenderdicehits");
 			
 			var open_battle_info;
-			
+		
+			var country_data;
+		
 			const battle_attacker_units_divs = {};
 			const battle_defender_units_divs = {};
 			
@@ -179,6 +195,8 @@
 		
 			const continue_battle_button = document.getElementById("continuebattlebutton");	
 			
+			const current_round_text = document.getElementById("currentroundtext");
+
 			var tile_owners = [];
 			var tile_images = [];
 			var tile_imgs = []; // Actual div elements
@@ -204,6 +222,7 @@
 			var scroll_mini_map = false;
 			var map_size;
 			const minimap_holder_div = document.getElementById("minimapholder");		
+			var minimap_tile_imgs = {};
 	
 			var game_folder;
 			var countries;
@@ -270,7 +289,18 @@
 			
 			var casualty_selection_div_open = false;	
 			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
+	
+			var mouse_x_pos_on_unit_selected_interface = 0;
+			var mouse_y_pos_on_unit_selected_interface = 0;
 		
+			var unit_groups_on_select_interface = [];
+			var unit_selection_options = [];
+	
+			var units_selected_div_open = false;	
+			const units_selected_section = document.getElementById("unitsselectedsection");	
+	
+			const select_units_section = document.getElementById("selectunitssection");	
+			
 			const casualty_selection_holder_info = document.getElementById("casualtyselectionholderinfo");	
 		
 			const casualty_selection_div_title = document.getElementById("casualtyselectionholdertitle");
@@ -372,6 +402,9 @@
 								continue_battle_button.style.display = "none";	
 							}
 							break;
+					
+						case "CHANGE_COUNTRY_RESOURCES":
+							changeResourceAmount(command["country"], command["new_amount"]);	
 					}
 				}
 			});

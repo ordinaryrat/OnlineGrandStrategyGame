@@ -20,6 +20,15 @@
 	position: absolute;
 	z-index: 5;	
 }
+.unitsselectedsection {
+	width: 200px;
+	height: 400px;
+	background-color: #111111;
+	border: 1px;
+	border-color: #000000;	
+	position: absolute;
+	z-index: 4;	
+}
 .selectcasualtiessection {
 	position: absolute;
 	width: 100%;

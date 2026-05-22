@@ -9,14 +9,6 @@ async function makeMove(selected_units, to_tile, path_length) {
 		})
 	);
 }
-async function endTurn() {
-	socket.emit("end_turn", 
-		({
-			game: game_id,
-			account: account
-		})
-	);
-}
 
 function getTileConnections(tile, end_tile, path) {
 	const end_tile_x = centers[end_tile][0];
@@ -286,6 +278,14 @@ async function loadGame(game_id) {
 			tile_imgs[id] = tile_image;
 			tile_images[id] = tile_data_here;
 			
+			const new_minimap_tile_image = tile_image.cloneNode(true);
+		
+			new_minimap_tile_image.style.left = `${tile_positions[id][0]}px`;
+			new_minimap_tile_image.style.top = `${tile_positions[id][1]}px`;
+			minimap_holder_div.appendChild(new_minimap_tile_image);
+
+			minimap_tile_imgs[id] = new_minimap_tile_image;	
+		
 			if (battles[id] != undefined) {
 				const this_battle = battles[id];
 				initiateBattleCosmetics(id, this_battle["attacking_country"], this_battle["defending_country"], direct_data=tile_data_here);
@@ -419,6 +419,19 @@ async function loadGame(game_id) {
 				}		
 			}
 		}
+
+		if (units_selected_div_open) {
+			const unit_selection_bounding_rect = units_selected_section.getBoundingClientRect();
+			const interface_scale = parseFloat(units_selected_section.style.scale);
+			
+			if (base_click_x > unit_selection_bounding_rect.left && base_click_x < unit_selection_bounding_rect.left + unit_selection_bounding_rect.width && base_click_y > unit_selection_bounding_rect.top && base_click_y < unit_selection_bounding_rect.top + unit_selection_bounding_rect.height) {
+				mouse_y_pos_on_unit_selected_interface = (base_click_y - unit_selection_bounding_rect.top);
+				if (mouse_y_pos_on_unit_selected_interface < 50 * interface_scale) {
+					holding_down_on_interface = 3;
+					mouse_x_pos_on_unit_selected_interface = (base_click_x - unit_selection_bounding_rect.left); 	
+				}		
+			}
+		}
 	};
 	game_div.addEventListener('click', (e) => {	
 		const base_click_x = e.pageX;
@@ -428,6 +441,12 @@ async function loadGame(game_id) {
 			const battle_bounding_rect = battle_holder_div.getBoundingClientRect();
 			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
 				// So click on main battle interface.
+				return;
+			}
+		}
+		if (units_selected_div_open) {
+			const unit_select_bounding_rect = units_selected_section.getBoundingClientRect();
+			if (base_click_x > unit_select_bounding_rect.left && base_click_x < unit_select_bounding_rect.left + unit_select_bounding_rect.width && base_click_y > unit_select_bounding_rect.top && base_click_y < unit_select_bounding_rect.top + unit_select_bounding_rect.height) {
 				return;
 			}
 		}
@@ -589,7 +608,7 @@ async function loadGame(game_id) {
 			selected_units = [];
 			mapRespondToMouse(-1);
 			ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
-		} else {
+		} else if (tile_selected !== -1) {
 			// So this is the tile being clicked on and no shift/ctrl or units selected.
 			var selectable_armies = {};
 			console.log(tile_selected);
@@ -615,40 +634,119 @@ async function loadGame(game_id) {
 			console.log(selectable_armies);
 			if (Object.keys(selectable_armies).length) {
 				// This is probably the most batshit insane way to do this... but it works
-				var new_window_html = "<p><b>Select Units</b></p>";
+					
+	
+			//	var new_window_html = "<p><b>Select Units</b></p>";
 				
 				
-				var send_in_data_function_code = "var unit_groups = []; var amounts = [];";
-				var fix_to_max_function_code = "";
+			//	var send_in_data_function_code = "var unit_groups = []; var amounts = [];";
+			//	var fix_to_max_function_code = "";
+			//	
+			//	for (var selectable_army in selectable_armies) {
+			//		for (var unit_movement_points in selectable_armies[selectable_army]) {
+			//		
+			//			new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[selectable_army]["owner"]}/${armies_per_id[selectable_army]["unit_type"]}.png"><h4>(MOV: ${unit_movement_points})</h4><input type="number" id="${selectable_army}_amount_${unit_movement_points}" name="quantity" value="0" min="0" max="${selectable_armies[selectable_army][unit_movement_points].length}" onchange=fixToMax()><label>  / ${selectable_armies[selectable_army][unit_movement_points].length}</label></div><br>`;
+			//			const ele = `ele_${selectable_army}_amount_${unit_movement_points}`;
+			//			fix_to_max_function_code += `const ${ele} = document.getElementById("${selectable_army}_amount_${unit_movement_points}"); value_here = parseInt(${ele}.value); if (value_here > parseInt(${ele}.max)) { ${ele}.value = parseInt(${ele}.max) } else if (value_here < parseInt(${ele}.min)) { ${ele}.value = parseInt(${ele}.min) }`;
+			//			
+			//			send_in_data_function_code += `unit_groups.push([]);`
+			//			for (var unit_id_i = 0; unit_id_i < selectable_armies[selectable_army][unit_movement_points].length; unit_id_i++) {
+			//				send_in_data_function_code += `unit_groups[unit_groups.length - 1].push(${selectable_armies[selectable_army][unit_movement_points][unit_id_i]});`
+			//			}
+			//			send_in_data_function_code += `amounts.push(document.getElementById("${selectable_army}_amount_${unit_movement_points}").value);`
+			//		}
+			//		
+					
+
+			//	}
 				
+			//	new_window_html += `<button onclick="sendInData();">Confirm</button><script>var rect_here = document.body.getBoundingClientRect(); window.resizeTo(400, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
+			//	new_window_html += `${fix_to_max_function_code}} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(unit_groups, amounts)}</script>`;
+			//	
+			//	unit_select_window = window.open("about:blank", "Select Units", `width=200,height=${60 * selectable_armies.length + 40},menubar=no,statusbar=no,left=100,top=100,toolbar=no,titlebar=no,resizable=no,location=no`); 
+			//	unit_select_window.document.write(new_window_html);
+
+			//	if (!unit_select_window) {  
+			//		alert("Pop-ups are blocked! These are required for this game to function :(. Please unblock them.");  
+			//	}
+			//	unit_select_window.document.close();
+				units_selected_div_open = true;
+				units_selected_section.style.display = "flex";
+				select_units_section.innerHTML = "";	
+				unit_groups_on_select_interface = [];
+				unit_selection_options = [];
 				for (var selectable_army in selectable_armies) {
 					for (var unit_movement_points in selectable_armies[selectable_army]) {
+						unit_groups_on_select_interface.push(selectable_armies[selectable_army][unit_movement_points]);
 					
-						new_window_html += `<div style="display: flex; text-align: center; justify-content: center; align-items: center;"><image src="static/games/${game_folder}/units/${armies_per_id[selectable_army]["owner"]}/${armies_per_id[selectable_army]["unit_type"]}.png"><h4>(MOV: ${unit_movement_points})</h4><input type="number" id="${selectable_army}_amount_${unit_movement_points}" name="quantity" value="0" min="0" max="${selectable_armies[selectable_army][unit_movement_points].length}" onchange=fixToMax()><label>  / ${selectable_armies[selectable_army][unit_movement_points].length}</label></div><br>`;
-						const ele = `ele_${selectable_army}_amount_${unit_movement_points}`;
-						fix_to_max_function_code += `const ${ele} = document.getElementById("${selectable_army}_amount_${unit_movement_points}"); value_here = parseInt(${ele}.value); if (value_here > parseInt(${ele}.max)) { ${ele}.value = parseInt(${ele}.max) } else if (value_here < parseInt(${ele}.min)) { ${ele}.value = parseInt(${ele}.min) }`;
-						
-						send_in_data_function_code += `unit_groups.push([]);`
-						for (var unit_id_i = 0; unit_id_i < selectable_armies[selectable_army][unit_movement_points].length; unit_id_i++) {
-							send_in_data_function_code += `unit_groups[unit_groups.length - 1].push(${selectable_armies[selectable_army][unit_movement_points][unit_id_i]});`
+						const new_army_selection_panel_div = document.createElement("div");
+						const new_army_selection_number_input = document.createElement("input");
+	
+						const select_max_of_unit_type_button = document.createElement("button");
+
+						new_army_selection_panel_div.classList.add("armycasselectionpanel");
+	
+						const new_army_selection_image = drawUnitSprite(army_id=-1, owner=armies_per_id[selectable_army]["owner"], unit_type=armies_per_id[selectable_army]["unit_type"], count=selectable_armies[selectable_army][unit_movement_points].length);		
+
+						new_army_selection_number_input.style.position = "relative";
+						new_army_selection_number_input.style.left = "10px";
+
+						new_army_selection_image.style.left = "5px";
+						new_army_selection_image.style.top = "0px";
+		
+						new_army_selection_number_input.type = "number";
+						new_army_selection_number_input.max = `${selectable_armies[selectable_army][unit_movement_points].length}`;	
+						new_army_selection_number_input.min = "0";
+						new_army_selection_number_input.value = "0";
+
+						new_army_selection_number_input.style.width = "30px";
+						new_army_selection_number_input.style.height = "15px";
+		
+						new_army_selection_number_input.classList.add("getpointerevents");
+						select_max_of_unit_type_button.classList.add("getpointerevents");
+			
+						unit_selection_options.push(new_army_selection_number_input);		
+						select_max_of_unit_type_button.innerText = "Max";
+						select_max_of_unit_type_button.style.position = "relative";
+						select_max_of_unit_type_button.style.left = "30px"; 
+						select_max_of_unit_type_button.style.width = "40px";
+						select_max_of_unit_type_button.style.height = "20px";
+   						
+						const related_unit_selection_option = unit_selection_options.length - 1;					
+	
+						select_max_of_unit_type_button.onclick = function() {
+							const related_option = unit_selection_options[related_unit_selection_option];
+							related_option.value = parseInt(related_option.max);	
 						}
-						send_in_data_function_code += `amounts.push(document.getElementById("${selectable_army}_amount_${unit_movement_points}").value);`
-					}
-					
-					
 
+						
+						new_army_selection_number_input.onchange = function() {
+							var our_value = parseInt(this.value);
+							const the_max = parseInt(this.max);
+							
+							if (our_value > the_max) {
+								our_value = the_max;
+							}
+							if (our_value < 0) {
+								our_value = 0;
+							}
+								
+							this.value = our_value;	
+						}
+						
+						new_army_selection_panel_div.appendChild(new_army_selection_image);
+						new_army_selection_panel_div.appendChild(new_army_selection_number_input);
+						new_army_selection_panel_div.appendChild(select_max_of_unit_type_button);
+						select_units_section.appendChild(new_army_selection_panel_div);
+					}	
 				}
-				
-				new_window_html += `<button onclick="sendInData();">Confirm</button><script>var rect_here = document.body.getBoundingClientRect(); window.resizeTo(400, rect_here.height + rect_here.top + 150);var value_here; function fixToMax() {  `;
-				new_window_html += `${fix_to_max_function_code}} function sendInData() {${send_in_data_function_code} window.opener.selectPartOfEachArmy(unit_groups, amounts)}</script>`;
-				
-				unit_select_window = window.open("about:blank", "Select Units", `width=200,height=${60 * selectable_armies.length + 40},menubar=no,statusbar=no,left=100,top=100,toolbar=no,titlebar=no,resizable=no,location=no`); 
-				unit_select_window.document.write(new_window_html);
-
-				if (!unit_select_window) {  
-					alert("Pop-ups are blocked! These are required for this game to function :(. Please unblock them.");  
-				}
-				unit_select_window.document.close();
+			
+				if (unit_selection_options.length) {
+					// So last one
+					const bounding_rect_at_bottom = (unit_selection_options[unit_selection_options.length - 1].getBoundingClientRect());
+					const bounding_rect_at_top = units_selected_section.getBoundingClientRect();
+					units_selected_section.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+				} 
 			}
 		}
 	});
@@ -664,8 +762,8 @@ async function loadGame(game_id) {
 			const relative_click_x_pos = (e.clientX - mini_map_rect.left) - map_location_box_width/2;
 			const relative_click_y_pos = (e.clientY - mini_map_rect.top) - map_location_box_height/2;
 			
-			console.log(relative_click_x_pos);
-			console.log(relative_click_y_pos);
+		//	console.log(relative_click_x_pos);
+		//	console.log(relative_click_y_pos);
 			if (relative_click_x_pos < 0) {
 				relatve_click_x_pos = 0;
 			} else if (relative_click_x_pos + Math.floor(map_location_box_width/2) > mini_map_rect.width) {
@@ -688,6 +786,9 @@ async function loadGame(game_id) {
 	
 	refreshTurnSection();
 	
+	current_round = data.current_round;
+	current_round_text.innerText = `Round: ${current_round}`;	
+	
 	console.log(unit_data_images_temp);	
 	for (var image_index_i = 0; image_index_i < unit_data_images_temp.length; image_index_i++) {
 		await unit_data_images_temp[image_index_i];
@@ -705,8 +806,11 @@ async function loadGame(game_id) {
 		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
 	}
 	initializeMinimap();
-		
-	drawMinimap();
+			
+	minimap_holder_div.style.scale = map_minimap_scale;
+	minimap_holder_div.style.backgroundColor = "#000000";
+	minimap_holder_div.style.removeProperty("display");
+	mapRespondToMouse(-1);
 }
 
 function getCollisionWithTiles(click_x, click_y) {
@@ -845,7 +949,31 @@ function mapRespondToMouse(e) {
 		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - casualty_selection_holder_rect .height), game_div_bounding_rect.top);
 		
 		casualty_selection_div.style.left = `${new_battle_pos_x - (100 * (1 - interface_scale))}px`;
-		casualty_selection_div.style.top = `${new_battle_pos_y - (200 * (1 - interface_scale))}px`;
+		casualty_selection_div.style.top = `${new_battle_pos_y - (game_div_bounding_rect.height/2 * (1 - interface_scale))}px`; // Because this is subject to change
+//		console.log(new_battle_pos_x);
+		if (e != -1) {
+			current_mouse_x = e.pageX;
+			current_mouse_y = e.pageY;
+		}
+		return;
+	} else if (holding_down_on_interface === 3) {
+		const game_div_bounding_rect = game_div.getBoundingClientRect();
+		const units_selected_section_rect = units_selected_section.getBoundingClientRect();
+		
+		const interface_scale = parseFloat(units_selected_section.style.scale);
+		
+//		battle_holder_div_bounding_rect.width *= interface_scale;
+//		battle_holder_div_bounding_rect.height *= interface_scale;
+		
+		click_x = current_mouse_x - (mouse_x_pos_on_unit_selected_interface);
+		click_y = current_mouse_y - (mouse_y_pos_on_unit_selected_interface);
+		
+//		console.log(game_div_bounding_rect.left);
+		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - units_selected_section_rect.width), game_div_bounding_rect.left);
+		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - units_selected_section_rect.height), game_div_bounding_rect.top);
+		
+		units_selected_section.style.left = `${new_battle_pos_x - (100 * (1 - interface_scale))}px`;
+		units_selected_section.style.top = `${new_battle_pos_y - (units_selected_section_rect.height/2 * (1 - interface_scale))}px`;
 //		console.log(new_battle_pos_x);
 		if (e != -1) {
 			current_mouse_x = e.pageX;
@@ -1145,6 +1273,7 @@ function initializeMinimap() {
 		map_location_box.style.top = `${Math.ceil(game_div.scrollTop * map_minimap_scale)}px`;
 	};
 
+	minimap_holder_div.style.scale = map_minimap_scale;
 }
 
 function getDataTileColor(image, color, modifier=-1) {	
