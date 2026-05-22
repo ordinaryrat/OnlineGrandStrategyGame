@@ -2,11 +2,13 @@
 	"countries": {
 		"Nationalists": {
 			"color": (222, 191, 9),
-			"flag": "Nationalists.png"
+			"flag": "Nationalists.png",
+			"production": 10,
 		}, 
 		"Republicans": {
 			"color": (99, 11, 87),
-			"flag": "Republicans.png"
+			"flag": "Republicans.png",
+			"production": 10,
 		},
 	}
 }

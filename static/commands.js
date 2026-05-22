@@ -84,7 +84,11 @@ function changeUnitsMovement(units_to_change, movement_points) {
 }
 function changeTileOwner(tile_to_change, to_owner) {
 	const tile_color = country_data[to_owner]["color"];
-	[_, tile_imgs[tile_to_change].src] = getDataTileColor(tile_imgs[tile_to_change], tile_color);
+	var tile_image_source = "";
+	[_, tile_image_source] = getDataTileColor(tile_imgs[tile_to_change], tile_color);
+	tile_imgs[tile_to_change].src = tile_image_source;
+	minimap_tile_imgs[tile_to_change].src = tile_image_source;
+	
 	tile_owners[tile_to_change] = to_owner;
 }
 function initiateBattleCosmetics(tile_to_change, attacker, defender, direct_data=-1) {
@@ -106,14 +110,13 @@ function clearBattle(location) {
 function changeTurn(new_turn, new_round) {
 	current_turn = new_turn;
 	current_round = new_round;
+	current_round_text.innerText = `Round: ${current_round}`;	
 	is_current_turn = (account == players_countries[current_turn["for"]]);
 	refreshTurnSection();
 }
 function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
-	// So whats going on here, is that because we are closing out of the window, this data will all be lost. So we need to save it in intermediary const.
 	const selected_unit_groups = selected_unit_groups_temp;
 	const chosen_amounts = chosen_amounts_temp;
-	unit_select_window.close();
 	
 	var next_units_to_add = [];
 	for (var chosen_unit_group_id = 0; chosen_unit_group_id < selected_unit_groups.length; chosen_unit_group_id++) {
@@ -129,8 +132,25 @@ function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
 			}
 		}	
 	}
-	console.log(`Adding units`);
 	console.log(next_units_to_add);
 	addUnitsToBottomBar(next_units_to_add);
 	mapRespondToMouse(-1);
+}
+function submitSelectedUnits() {
+	var selected_amounts_here = [];
+	for (var choose_amounts_i = 0; choose_amounts_i < unit_selection_options.length; choose_amounts_i++) {
+		selected_amounts_here.push(parseInt(unit_selection_options[choose_amounts_i].value));
+	}
+	console.log(unit_groups_on_select_interface);
+	console.log(selected_amounts_here);
+	selectPartOfEachArmy(unit_groups_on_select_interface, selected_amounts_here);
+	
+	units_selected_div_open = false;
+	units_selected_section.style.display = "none";
+}
+function changeResourceAmount(country_to_change, new_amount) {
+	console.log(country_to_change);
+	console.log(new_amount);
+	country_data[country_to_change]["production"] = new_amount;
+	// Potential interface changes when this occurs
 }

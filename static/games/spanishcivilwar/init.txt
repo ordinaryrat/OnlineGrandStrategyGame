@@ -56,19 +56,19 @@
 			"name": "Non-Combat Nationalist Turn"
 		},
 		{
-			"for": "Republicans",
-			"type": "combat",
-			"name": "Combat Republicans Turn"
+			"for": "Nationalists",
+			"type": "purchase",
+			"name": "Production Nationalists"			
 		},
 		{
-			"for": "Republicans",
-			"type": "non-combat",
-			"name": "Non-Combat Republicans Turn"
+			"for": "Nationalists",
+			"type": "place",
+			"name": "Place Nationalists"			
 		},
 		{
-			"for": "Republicans",
-			"type": "battle",
-			"name": "Battle Republicans Turn"
+			"for": "Nationalists",
+			"type": "endturn",
+			"name": "End Turn Nationalists"			
 		},
 		{
 			"for": "",
