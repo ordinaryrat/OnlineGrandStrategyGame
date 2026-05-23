@@ -190,11 +190,11 @@ Unit select window no longer an actual window ✅ (5/21)
 Unit production/Country Production. Want to have a seperate production/pu amount. PU and Production are outlined in bottom right panel. Every end of turn PU is added to by production. Production changes live when a tile is captured. When a capital is conquered all PU's are lost and transfered in that turn. When production round stars, a "window" "pops up" that has inputs for buying units. Can be hidden and opened again without ending turn. Each unit has a card where it says the att/def/mov/hitpoints as well as the cost with the respective icon. The exact production that a player can have depends on what is set in the files. There are factories which are required to place a unit. During place turn, the right hand panel displays units that can be placed. When a valid (like has a factory for instance) friendly tile is clicked, a panel "pops up" to select amount of units to place on that tile. Once all units are place this round ends immediately.
 
 Main:
-1. Current tile data system relies on tiles names instead of indexes 
+1. Current tile data system relies on tiles names instead of indexes ✅ (5/21) 
 2. Production is stored for countries ✅ (5/21)
 3. Production increments according to production of tiles when endturn is reached for a country ✅ (5/21)
-4. New production "window" that is automatically opened but can be opened with a button on right panel.
-5. Configuring unit production for countries
+4. New production "window" that is automatically opened but can be opened with a button on right panel. ✅ (5/21)
+5. Configuring unit production for countries ✅ (5/21)
 6. Unit boxes with stats/descriptions
 7. Buying units has limits (max buttons) according to production and costs.
 8. Bought units appear on right hand side during placement turn
@@ -205,8 +205,12 @@ Main:
 13. Placement is limited and turn auto ends when done.
 
 Minor:
-1. Current production/pu amounts displayed on bottom right
-2. Capital is conquered results in all pu's being lost and transferred to new owner
+1. Current production/pu amounts displayed on bottom right like 40 (+5)
+2. Current production amounts update on tile capture
+3. Some units stay in one spot on the tile unmoving. Like have an absolute position.
+4. Capital is conquered results in all pu's being lost and transferred to new owner
+5. Support decimal production costs
+6. Support multiple units in one production rule
  
 When dragging stuff some panels can have highlighting removed.
 

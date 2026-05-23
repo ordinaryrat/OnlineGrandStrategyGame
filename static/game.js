@@ -1,5 +1,4 @@
-async function makeMove(selected_units, to_tile, path_length) {
-	socket.emit("make_move", 
+async function makeMove(selected_units, to_tile, path_length) { socket.emit("make_move", 
 		({
 			game: game_id,
 			account: account,
@@ -398,13 +397,13 @@ async function loadGame(game_id) {
 			
 			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
 			
-				mouse_y_pos_on_battle_interface = (base_click_y - battle_bounding_rect.top);
-				if (mouse_y_pos_on_battle_interface < 75 * interface_scale) {
+				mouse_y_pos_on_interface = (base_click_y - battle_bounding_rect.top);
+				if (mouse_y_pos_on_interface < 75 * interface_scale) {
 					holding_down_on_interface = 1;
-					mouse_x_pos_on_battle_interface = (base_click_x - battle_bounding_rect.left);
+					mouse_x_pos_on_interface = (base_click_x - battle_bounding_rect.left);
 				}
-//				console.log(mouse_x_pos_on_battle_interface);
-//				console.log(mouse_y_pos_on_battle_interface);
+//				console.log(mouse_x_pos_on_interface);
+//				console.log(mouse_y_pos_on_interface);
 			}
 		}
 		if (casualty_selection_div_open) {
@@ -412,10 +411,10 @@ async function loadGame(game_id) {
 			const interface_scale = parseFloat(casualty_selection_div.style.scale);
 			
 			if (base_click_x > casualty_selection_bounding_rect.left && base_click_x < casualty_selection_bounding_rect.left + casualty_selection_bounding_rect.width && base_click_y > casualty_selection_bounding_rect.top && base_click_y < casualty_selection_bounding_rect.top + casualty_selection_bounding_rect.height) {
-				mouse_y_pos_on_casualty_interface = (base_click_y - casualty_selection_bounding_rect.top);
-				if (mouse_y_pos_on_casualty_interface < 50 * interface_scale) {
+				mouse_y_pos_on_interface = (base_click_y - casualty_selection_bounding_rect.top);
+				if (mouse_y_pos_on_interface < 50 * interface_scale) {
 					holding_down_on_interface = 2;
-					mouse_x_pos_on_casualty_interface = (base_click_x - casualty_selection_bounding_rect.left); 	
+					mouse_x_pos_on_interface = (base_click_x - casualty_selection_bounding_rect.left); 	
 				}		
 			}
 		}
@@ -425,10 +424,22 @@ async function loadGame(game_id) {
 			const interface_scale = parseFloat(units_selected_section.style.scale);
 			
 			if (base_click_x > unit_selection_bounding_rect.left && base_click_x < unit_selection_bounding_rect.left + unit_selection_bounding_rect.width && base_click_y > unit_selection_bounding_rect.top && base_click_y < unit_selection_bounding_rect.top + unit_selection_bounding_rect.height) {
-				mouse_y_pos_on_unit_selected_interface = (base_click_y - unit_selection_bounding_rect.top);
-				if (mouse_y_pos_on_unit_selected_interface < 50 * interface_scale) {
+				mouse_y_pos_on_interface = (base_click_y - unit_selection_bounding_rect.top);
+				if (mouse_y_pos_on_interface < 50 * interface_scale) {
 					holding_down_on_interface = 3;
-					mouse_x_pos_on_unit_selected_interface = (base_click_x - unit_selection_bounding_rect.left); 	
+					mouse_x_pos_on_interface = (base_click_x - unit_selection_bounding_rect.left); 	
+				}		
+			}
+		}
+
+		if (unit_production_panel_open) {
+			const unit_production_panel_rect = unit_production_panel.getBoundingClientRect();
+			const interface_scale = parseFloat(unit_production_panel.style.scale);
+			if (base_click_x > unit_production_panel_rect.left && base_click_x < unit_production_panel_rect.left + unit_production_panel_rect.width && base_click_y > unit_production_panel_rect.top && base_click_y < unit_production_panel_rect.top + unit_production_panel_rect.height) {
+				mouse_y_pos_on_interface = (base_click_y - unit_production_panel_rect.top);
+				if (mouse_y_pos_on_interface < 50 * interface_scale) {
+					holding_down_on_interface = 4;
+					mouse_x_pos_on_interface = (base_click_x - unit_production_panel_rect.left); 	
 				}		
 			}
 		}
@@ -907,73 +918,23 @@ function mapRespondToMouse(e) {
 	var click_x;
 	var click_y;
 	
-	if (holding_down_on_interface === 1) {
+	// We gotta have mouse_x_pos_on_interface to hold correct so replace specifics
+	if (holding_down_on_interface > 0) {
 		const game_div_bounding_rect = game_div.getBoundingClientRect();
-		const battle_holder_div_bounding_rect = battle_holder_div.getBoundingClientRect();
+	
+		const this_interface = [0, battle_holder_div, casualty_selection_div, units_selected_section, unit_production_panel][holding_down_on_interface];
 		
-		const interface_scale = parseFloat(battle_holder_div.style.scale);
-		
-//		battle_holder_div_bounding_rect.width *= interface_scale;
-//		battle_holder_div_bounding_rect.height *= interface_scale;
-		
-		click_x = current_mouse_x - (mouse_x_pos_on_battle_interface);
-		click_y = current_mouse_y - (mouse_y_pos_on_battle_interface);
-		
-//		console.log(game_div_bounding_rect.left);
-		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - battle_holder_div_bounding_rect.width), game_div_bounding_rect.left);
-		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - battle_holder_div_bounding_rect.height), game_div_bounding_rect.top);
-		
-		battle_holder_div.style.left = `${new_battle_pos_x - (400 * (1 - interface_scale))}px`;
-		battle_holder_div.style.top = `${new_battle_pos_y - (300 * (1 - interface_scale))}px`;
-//		console.log(new_battle_pos_x);
-		if (e != -1) {
-			current_mouse_x = e.pageX;
-			current_mouse_y = e.pageY;
-		}
-		return;
-	} 
-	else if (holding_down_on_interface === 2) {
-		const game_div_bounding_rect = game_div.getBoundingClientRect();
-		const casualty_selection_holder_rect = casualty_selection_div.getBoundingClientRect();
-		
-		const interface_scale = parseFloat(casualty_selection_div.style.scale);
-		
-//		battle_holder_div_bounding_rect.width *= interface_scale;
-//		battle_holder_div_bounding_rect.height *= interface_scale;
-		
-		click_x = current_mouse_x - (mouse_x_pos_on_casualty_interface);
-		click_y = current_mouse_y - (mouse_y_pos_on_casualty_interface);
-		
-//		console.log(game_div_bounding_rect.left);
-		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - casualty_selection_holder_rect .width), game_div_bounding_rect.left);
-		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - casualty_selection_holder_rect .height), game_div_bounding_rect.top);
-		
-		casualty_selection_div.style.left = `${new_battle_pos_x - (100 * (1 - interface_scale))}px`;
-		casualty_selection_div.style.top = `${new_battle_pos_y - (game_div_bounding_rect.height/2 * (1 - interface_scale))}px`; // Because this is subject to change
-//		console.log(new_battle_pos_x);
-		if (e != -1) {
-			current_mouse_x = e.pageX;
-			current_mouse_y = e.pageY;
-		}
-		return;
-	} else if (holding_down_on_interface === 3) {
-		const game_div_bounding_rect = game_div.getBoundingClientRect();
-		const units_selected_section_rect = units_selected_section.getBoundingClientRect();
-		
-		const interface_scale = parseFloat(units_selected_section.style.scale);
-		
-//		battle_holder_div_bounding_rect.width *= interface_scale;
-//		battle_holder_div_bounding_rect.height *= interface_scale;
-		
-		click_x = current_mouse_x - (mouse_x_pos_on_unit_selected_interface);
-		click_y = current_mouse_y - (mouse_y_pos_on_unit_selected_interface);
-		
-//		console.log(game_div_bounding_rect.left);
-		var new_battle_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - units_selected_section_rect.width), game_div_bounding_rect.left);
-		var new_battle_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - units_selected_section_rect.height), game_div_bounding_rect.top);
-		
-		units_selected_section.style.left = `${new_battle_pos_x - (100 * (1 - interface_scale))}px`;
-		units_selected_section.style.top = `${new_battle_pos_y - (units_selected_section_rect.height/2 * (1 - interface_scale))}px`;
+		const this_interface_bounding_rect = this_interface.getBoundingClientRect();
+		const this_interface_scale = parseFloat(this_interface.style.scale);
+
+		click_x = current_mouse_x - mouse_x_pos_on_interface;	
+		click_y = current_mouse_y - mouse_y_pos_on_interface;
+
+		const new_interface_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - this_interface_bounding_rect.width), game_div_bounding_rect.left);
+		const new_interface_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - this_interface_bounding_rect.height), game_div_bounding_rect.top);
+	
+		this_interface.style.left = `${new_interface_pos_x - (this_interface_bounding_rect.width/2 * (1 - this_interface_scale))}px`;
+		this_interface.style.top = `${new_interface_pos_y - (this_interface_bounding_rect.height/2 * (1 - this_interface_scale))}px`;
 //		console.log(new_battle_pos_x);
 		if (e != -1) {
 			current_mouse_x = e.pageX;
@@ -1208,7 +1169,7 @@ function mapRespondToMouse(e) {
 				tile_info_div.style.display = "flex";
 
 				tile_hovered_text.innerText = tile_names[tile_id];
-				tile_value_text.innerText = tile_data[tile_names[tile_id]]["value"]
+				tile_value_text.innerText = tile_data[tile_id]["value"]
 				tile_current_owner_text.innerText = tile_owners[tile_id];
 
 				tile_current_owner_flag.innerHTML = "";

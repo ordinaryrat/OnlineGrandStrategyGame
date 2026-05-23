@@ -29,29 +29,28 @@ async function getBattlesList() {
 async function refreshTurnSection() {
 	country_playing_text.innerText = current_turn["name"];
 	if (is_current_turn) {
+		end_turn_button.style.display = "flex";
 		if (current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "purchase" || current_turn["type"] == "place") {
 			turn_info_div.innerHTML = "";	
 			if (current_turn["type"] == "purchase") {
+				const open_production_panel_button = document.createElement("button");
+				open_production_panel_button.innerText = "Open Production Panel";
+				open_production_panel_button.onclick = function() {
+					if (!unit_production_panel_open) {
+						openProductionPanel();
+					}
+				};
+				turn_info_div.appendChild(open_production_panel_button);
+				
 				const country_production_amount = document.createElement("h5");
 				country_production_amount.innerText = `Current Resource Amount: ${country_data[current_turn["for"]]["production"]}`;	
 				turn_info_div.appendChild(country_production_amount);
-			}
-			if (!document.getElementById("endsectionturnbutton")) {
-				end_section_turn_button = document.createElement("button");
-				end_section_turn_button.id = "endsectionturnbutton";
-				end_section_turn_button.innerText = "END";
-				end_section_turn_button.onclick = function() {
-					endTurn();
-				};
 				
-				
-				right_bar.appendChild(end_section_turn_button);
+				openProductionPanel(); // open automatically			
 			}
-
 		} else if (current_turn["type"] == "battle") {
-			if (end_section_turn_button) {
-				end_section_turn_button.remove();
-			}
+			end_turn_button.style.display = "none";
+	
 			const battles_list_data = await getBattlesList();
 			var battles_list = battles_list_data.battles;
 			console.log(battles_list);
@@ -86,8 +85,8 @@ async function refreshTurnSection() {
 		} 
 	} else {
 	
-		if (end_section_turn_button) {
-			end_section_turn_button.remove();
+		if (end_turn_button) {
+			end_turn_button.style.display = "none";
 		}
 	}
 	flag_section.innerHTML = "";

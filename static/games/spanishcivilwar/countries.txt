@@ -4,6 +4,17 @@
 			"color": (222, 191, 9),
 			"flag": "Nationalists.png",
 			"production": 10,
+			"production_options": {
+				"Militia1": {"cost": 10},
+				"Militia21": {"cost": 10},
+				"Militia3": {"cost": 10},
+				"Militia4": {"cost": 10},
+				"Militia5": {"cost": 10},
+				"Militia6": {"cost": 10},
+				"Militia7": {"cost": 10},
+				"Militia8": {"cost": 10},
+				"Militia9": {"cost": 10},
+			}
 		}, 
 		"Republicans": {
 			"color": (99, 11, 87),
