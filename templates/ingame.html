@@ -3,15 +3,16 @@
 	<link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='battles.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='production.css') }}">
 	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
 	<script src="{{ url_for('static', filename='menu.js') }}"></script>
-	<script src="{{ url_for('static', filename='minimap.js') }}"></script>
 	<script src="{{ url_for('static', filename='game.js') }}"></script>
 	<script src="{{ url_for('static', filename='commands.js') }}"></script>
 	<script src="{{ url_for('static', filename='turns.js') }}"></script>
 	<script src="{{ url_for('static', filename='battles.js') }}"></script>
+	<script src="{{ url_for('static', filename='production.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
@@ -23,6 +24,16 @@
 		
 		<br>
 		<div class="container">
+			<div id="unitproductionsection" style="display: none; scale: 1;" class="unitproductionsection ignorepointerevents">	
+				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
+					<h4 style="color: #FFFFFF"> Production </h4>
+				</div>
+				<div id="selectproductionsection" class="selectproductionsection">
+				
+				</div>
+
+				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 100%;" onclick="buySelectedUnits();">Confirm</button>
+			</div>
 			<div id="unitsselectedsection" style="display: none; scale: 1;" class="unitsselectedsection ignorepointerevents">	
 				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
 					<h4 style="color: #FFFFFF"> Select Units </h4>
@@ -103,6 +114,7 @@
 				<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
 				<div id="battlesection" class="battlesection"></div>
 				<div id="turninfo"> </div>
+				<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
 			</div>
 			<div id="bottombar" class="bottombar">
 				<div id="unitinfodiv" class="horizontalcontainer"> 
@@ -227,14 +239,13 @@
 			var game_folder;
 			var countries;
 			var players_countries;
-			var current_country;
 			var selected_units = [];
 			var battle_buttons = {};
 			
 			var current_mouse_x;
 			var current_mouse_y;
 			
-			var end_section_turn_button;
+			var end_turn_button = document.getElementById("endturnbutton");
 			
 			var country_flag_images = {};
 			var current_turn;
@@ -245,8 +256,6 @@
 			
 			var current_battle_open = -1;
 			var holding_down_on_interface = 0; // 0 means none, 1 means battle interface, 2 means casualty selection interface
-			var mouse_x_pos_on_battle_interface = 0;
-			var mouse_y_pos_on_battle_interface = 0;
 			
 			const country_playing_text = document.getElementById("countryplayingtext");
 			const tile_hovered_text = document.getElementById("tilehoveredtext");
@@ -290,15 +299,20 @@
 			var casualty_selection_div_open = false;	
 			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
 	
-			var mouse_x_pos_on_unit_selected_interface = 0;
-			var mouse_y_pos_on_unit_selected_interface = 0;
+			var mouse_x_pos_on_interface = 0;
+			var mouse_y_pos_on_interface = 0;
 		
 			var unit_groups_on_select_interface = [];
 			var unit_selection_options = [];
-	
+
+			var unit_production_panel_open = false;	
+			const unit_production_panel = document.getElementById("unitproductionsection");	
+			const select_production_section = document.getElementById("selectproductionsection");	
+			var unit_production_options = {};
+				
+
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	
-	
 			const select_units_section = document.getElementById("selectunitssection");	
 			
 			const casualty_selection_holder_info = document.getElementById("casualtyselectionholderinfo");	
@@ -308,8 +322,6 @@
 			var casualty_selection_options = []; // Will store the actual user input elements for the panel			
 			const select_casualties_submit = document.getElementById("selectcasualtiessubmit");
 	
-			var mouse_x_pos_on_casualty_interface = 0;
-			var mouse_y_pos_on_casualty_interface = 0;
 	
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");

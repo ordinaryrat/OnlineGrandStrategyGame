@@ -313,7 +313,7 @@ def loadGameData():
 	
 	tile_data = {};
 	for tile in range(len(tiles)):
-		tile_data[tiles[tile]] = {"value": tile_values[tile]};
+		tile_data[tile] = {"value": tile_values[tile]};
 	
 	with open(f"static/games/{folder}/init.txt") as init_file:
 		data = literal_eval(init_file.read());
@@ -621,7 +621,7 @@ def endTurn(data):
 		total_production = game.country_data[this_country]["production"];
 		for tile_id, owner in enumerate(game.owners):
 			if owner == this_country:	
-				total_production += game.tile_data[game.tiles[tile_id]]["value"];
+				total_production += game.tile_data[tile_id]["value"];
 	
 		print(total_production);
 		
