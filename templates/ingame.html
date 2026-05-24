@@ -25,13 +25,16 @@
 		<br>
 		<div class="container">
 			<div id="unitproductionsection" style="display: none; scale: 1;" class="unitproductionsection ignorepointerevents">	
-				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
+				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px; position: absolute;"> 
 					<h4 style="color: #FFFFFF"> Production </h4>
 				</div>
 				<div id="selectproductionsection" class="selectproductionsection">
 				
 				</div>
-
+				<div id="productionamountsection" style="display: flex; width: 100%; height: 70px; position: absolute; align-items: center; justify-content: center; ">
+					<img id="tilevalueimage" src="/static/media/defaults/ProductionUnitIcon.png">
+					<h4 style="color: #FFFFFF" id="moneyproductionsection"> </h4>
+				</div>
 				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 100%;" onclick="buySelectedUnits();">Confirm</button>
 			</div>
 			<div id="unitsselectedsection" style="display: none; scale: 1;" class="unitsselectedsection ignorepointerevents">	
@@ -309,7 +312,9 @@
 			const unit_production_panel = document.getElementById("unitproductionsection");	
 			const select_production_section = document.getElementById("selectproductionsection");	
 			var unit_production_options = {};
-				
+			var unit_production_selected_amounts = {}; // will hold doc elements for selecting production
+			const current_production_amount  = document.getElementById("moneyproductionsection");	
+			const production_amount_section = document.getElementById("productionamountsection");		
 
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	

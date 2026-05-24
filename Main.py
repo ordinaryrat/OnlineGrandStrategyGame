@@ -1000,5 +1000,23 @@ def battleSelectCasualties(data):
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
+@socket_io.on("buy_units")
+def battleSelectCasualties(data):
+	global games
+	game = current_games[data["game"]];
+	country = data["country"];
+	'''if game.turns[game.current_turn]["for"] != country:
+		return;
+	
+	if game.turns[game.current_turn]["type"] != purchase:
+		return;
+	
+	bought_options = data["bought_unit_options"];
+	bought_amounts = data["bought_unit_amounts"];
+	
+	# First check that this is valid
+	# player_current_resources = 
+	'''
+
 if __name__ == '__main__':
 	socket_io.run(app, debug=True)
