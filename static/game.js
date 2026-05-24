@@ -1,4 +1,5 @@
-async function makeMove(selected_units, to_tile, path_length) { socket.emit("make_move", 
+async function makeMove(selected_units, to_tile, path_length) { 
+	socket.emit("make_move", 
 		({
 			game: game_id,
 			account: account,
@@ -795,8 +796,6 @@ async function loadGame(game_id) {
 	// We may need to have options at some points for having multiple countries for one player
 	is_current_turn = (account == players_countries[current_turn["for"]]);
 	
-	refreshTurnSection();
-	
 	current_round = data.current_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
 	
@@ -807,7 +806,8 @@ async function loadGame(game_id) {
 	}
 	console.log(unit_images);	
 	// So anything past this point will have all unit images loaded
-	console.log("HERE");	
+
+	refreshTurnSection(); // We actually do need this here since these screens can display unit images
 	// TODO setting for disabling anonymous battles
 	current_battle_open = data.current_ongoing_battle;
 	if (current_battle_open !== -1) {

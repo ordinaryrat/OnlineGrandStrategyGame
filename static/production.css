@@ -1,9 +1,22 @@
 .selectproductionsection {
 	position: absolute;
 	top: 50px;
-	display: grid;
+	display: grid;	
+	gap: 5px;
 }
 .unitproductionoptiondiv {
+	position: relative;
 	display: block;
 	text-align: center;
+	color: #FFFFFF;
+	width: 100px;
+	height: 100px;
+	border: 2px solid #FFFFFF;
+}
+.productionselectorfield {
+	position: absolute;
+	top: 86px;
+	height: 10px;
+	width: 92px;
+	left: 0px;	
 }

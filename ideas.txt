@@ -190,19 +190,20 @@ Unit select window no longer an actual window ✅ (5/21)
 Unit production/Country Production. Want to have a seperate production/pu amount. PU and Production are outlined in bottom right panel. Every end of turn PU is added to by production. Production changes live when a tile is captured. When a capital is conquered all PU's are lost and transfered in that turn. When production round stars, a "window" "pops up" that has inputs for buying units. Can be hidden and opened again without ending turn. Each unit has a card where it says the att/def/mov/hitpoints as well as the cost with the respective icon. The exact production that a player can have depends on what is set in the files. There are factories which are required to place a unit. During place turn, the right hand panel displays units that can be placed. When a valid (like has a factory for instance) friendly tile is clicked, a panel "pops up" to select amount of units to place on that tile. Once all units are place this round ends immediately.
 
 Main:
-1. Current tile data system relies on tiles names instead of indexes ✅ (5/21) 
+1. Current tile data system relies on tiles names instead of indexes ✅ (5/22) 
 2. Production is stored for countries ✅ (5/21)
 3. Production increments according to production of tiles when endturn is reached for a country ✅ (5/21)
-4. New production "window" that is automatically opened but can be opened with a button on right panel. ✅ (5/21)
-5. Configuring unit production for countries ✅ (5/21)
-6. Unit boxes with stats/descriptions
-7. Buying units has limits (max buttons) according to production and costs.
-8. Bought units appear on right hand side during placement turn
-9. When tile is clicked during placement turn, placement panel is opened
-10. Placement panel works and can create new units/armies
-11. Placing units can join with an army.
-12. Placing units has tile requirements (factory existing for now)
-13. Placement is limited and turn auto ends when done.
+4. New production "window" that is automatically opened but can be opened with a button on right panel. ✅ (5/22)
+5. Configuring unit production for countries ✅ (5/22)
+6. Unit boxes with stats/descriptions ✅ (5/23)
+7. Buying units has limits (max buttons) according to production and costs. ✅ (5/23)
+8. Can confirm purchase of units
+9. Bought units appear on right hand side during placement turn
+10. When tile is clicked during placement turn, placement panel is opened
+11. Placement panel works and can create new units/armies
+12. Placing units can join with an army.
+13. Placing units has tile requirements (factory existing for now)
+14. Placement is limited and turn auto ends when done.
 
 Minor:
 1. Current production/pu amounts displayed on bottom right like 40 (+5)
@@ -234,5 +235,9 @@ Add garnish whenever flags are shown
 Low luck setting
 
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
+
+Support for multiple resources
+
+Have it so that mouse motion doesn't pass through the panels
 
 Most of the cybersecurity work is going to center around having the server calls only work if its valid.

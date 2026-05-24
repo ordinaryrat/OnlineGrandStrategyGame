@@ -5,15 +5,8 @@
 			"flag": "Nationalists.png",
 			"production": 10,
 			"production_options": {
-				"Militia1": {"cost": 10},
-				"Militia21": {"cost": 10},
-				"Militia3": {"cost": 10},
-				"Militia4": {"cost": 10},
-				"Militia5": {"cost": 10},
-				"Militia6": {"cost": 10},
-				"Militia7": {"cost": 10},
-				"Militia8": {"cost": 10},
-				"Militia9": {"cost": 10},
+				"Militia": {"cost": 8, "unit_image": "Militia", "provides": [["Militia", 1]]},
+				"Infantry": {"cost": 8, "unit_image": "Infantry", "provides": [["Infantry", 1]]},
 			}
 		}, 
 		"Republicans": {
