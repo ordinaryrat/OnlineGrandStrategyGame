@@ -315,6 +315,8 @@
 			var unit_production_selected_amounts = {}; // will hold doc elements for selecting production
 			const current_production_amount  = document.getElementById("moneyproductionsection");	
 			const production_amount_section = document.getElementById("productionamountsection");		
+			var countries_current_purchases = {};
+			var production_rules;
 
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	
@@ -326,8 +328,9 @@
 			const select_casualties_section_div = document.getElementById("selectcasualtiessection");
 			var casualty_selection_options = []; // Will store the actual user input elements for the panel			
 			const select_casualties_submit = document.getElementById("selectcasualtiessubmit");
-	
-	
+
+			var new_units_purchased_section;
+
 			const game_canvas = document.getElementById("gamecanvas");
 			const ctx = game_canvas.getContext("2d");
 			
@@ -422,6 +425,12 @@
 					
 						case "CHANGE_COUNTRY_RESOURCES":
 							changeResourceAmount(command["country"], command["new_amount"]);	
+							break;
+
+						case "PLAYER_BOUGHT_UNITS":
+							addProductionUnits(command["country"], command["bought_productions"]);	
+							countries_current_purchases[command["country"]] = command["bought_productions"];	
+							break;
 					}
 				}
 			});

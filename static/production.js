@@ -1,16 +1,30 @@
 // Does work for the unit production panel
 
+function calculateRemainingMoney(this_obj) {
+	var current_cost_selected = 0;
+	
+	for (var production_option_selection in unit_production_selected_amounts) {
+		current_cost_selected += parseInt(unit_production_selected_amounts[production_option_selection].value) * production_rules[production_option_selection]["cost"];
+	}
+	console.log((country_data[current_turn["for"]]["production"] - current_cost_selected));
+	current_production_amount.innerText = (country_data[current_turn["for"]]["production"] - current_cost_selected);
+}
+
 function openProductionPanel() {
 	unit_production_panel_open = true;
 	unit_production_panel.style.display = "block";
 	
 	select_production_section.innerHTML = "";
+	
+	const this_current_country = current_turn["for"];
 
-	unit_production_options = country_data[current_turn["for"]]["production_options"];
+	unit_production_options = country_data[this_current_country]["production_options"];
 	
 	const production_options_count = Object.keys(unit_production_options).length;
 	const production_column_count = Math.ceil(production_options_count/Math.pow(production_options_count, (1/2.8)));
 	for (var production_option in unit_production_options) {
+		production_option = unit_production_options[production_option];
+
 		const new_unit_production_div = document.createElement("div");
 		new_unit_production_div.classList.add("unitproductionoptiondiv");
 		
@@ -19,18 +33,25 @@ function openProductionPanel() {
 		const new_unit_production_cost_div = document.createElement("div");
 		const new_unit_production_cost = document.createElement("h6");
 		const new_unit_production_cost_icon = document.createElement("img");
+	
+		const new_unit_production_image = drawUnitSprite(army_id=-1, owner=this_current_country, unit_type=production_rules[production_option]["image"], count=1);
+
+		// var new_unit_production_selected
+	
 		
-		const new_unit_production_image = drawUnitSprite(army_id=-1, owner=current_turn["for"], unit_type=unit_production_options[production_option]["unit_image"], count=1);
-		
-		var new_unit_production_selected
-		
+
 		if (unit_production_selected_amounts[production_option] === undefined) {
 			new_unit_production_selected = document.createElement("input");
 			
 			new_unit_production_selected.classList.add("getpointerevents");
 			new_unit_production_selected.classList.add("productionselectorfield");
 			new_unit_production_selected.type = "number";
-			new_unit_production_selected.value = 0;
+			
+			if (countries_current_purchases[this_current_country][production_option] === undefined) {
+				new_unit_production_selected.value = 0;
+			} else {
+				new_unit_production_selected.value = countries_current_purchases[this_current_country][production_option];
+			}
 		
 			new_unit_production_selected.onchange = function() {
 				var current_selected_amount = parseInt(this.value);
@@ -49,15 +70,15 @@ function openProductionPanel() {
 					if (production_option_selection === this_production_option) {
 						continue;
 					} 
-					current_cost_selected += parseInt(unit_production_selected_amounts[production_option_selection].value) * unit_production_options[production_option_selection]["cost"];
+					current_cost_selected += parseInt(unit_production_selected_amounts[production_option_selection].value) * production_rules[production_option_selection]["cost"];
 				}
-				const max_amount_to_get = Math.floor((country_data[current_turn["for"]]["production"] - current_cost_selected)/unit_production_options[this_production_option]["cost"]);
+				const max_amount_to_get = Math.floor((country_data[this_current_country]["production"] - current_cost_selected)/production_rules[this_production_option]["cost"]);
 				if (current_selected_amount > max_amount_to_get) {
 					current_selected_amount = max_amount_to_get;	
 				}
 				
 				this.value = current_selected_amount; 
-				current_production_amount.innerText = (country_data[current_turn["for"]]["production"] - current_cost_selected) - (current_selected_amount * unit_production_options[this_production_option]["cost"]); 
+				current_production_amount.innerText = (country_data[this_current_country]["production"] - current_cost_selected) - (current_selected_amount * production_rules[this_production_option]["cost"]); 
 			};
 
 			unit_production_selected_amounts[production_option] = new_unit_production_selected;		
@@ -92,7 +113,7 @@ function openProductionPanel() {
 		new_unit_production_cost_div.appendChild(new_unit_production_cost_icon);		
 		new_unit_production_cost_div.appendChild(new_unit_production_cost);		
 		
-		const production_rule_cost = unit_production_options[production_option]["cost"];
+		const production_rule_cost = production_rules[production_option]["cost"];
 		new_unit_production_title.innerText = production_option;	
 		new_unit_production_cost.innerText = production_rule_cost; 
 
@@ -117,8 +138,12 @@ function openProductionPanel() {
 	const production_rows_height = 	Math.ceil(production_options_count/production_column_count) * 108 + 50; 
 	unit_production_panel.style.height = `${production_rows_height + 60}px`;
 	
-	current_production_amount.innerText = country_data[current_turn["for"]]["production"];	
+	current_production_amount.innerText = country_data[this_current_country]["production"];	
 	production_amount_section.style.top = `${production_rows_height - 15}px`;
+
+	if (Object.keys(countries_current_purchases[this_current_country]).length > 0) {
+		calculateRemainingMoney();
+	}
 }
 
 function buySelectedUnits() {	
@@ -129,12 +154,15 @@ function buySelectedUnits() {
 	for (var production_rule in unit_production_selected_amounts) {
 		production_bought_unit_amounts[production_rule] = parseInt(unit_production_selected_amounts[production_rule].value);
 	}
+	console.log(production_bought_unit_amounts);	
+	if (Math.sumPrecise(Object.values(production_bought_unit_amounts)) === 0) {
+		return;
+	}
 	socket.emit("buy_units", 
 		({
 			game: game_id,
 			account: account,
 			country: current_turn["for"],
-			bought_unit_options: unit_production_options,
 			bought_unit_amounts: production_bought_unit_amounts, 
 		})
 	);

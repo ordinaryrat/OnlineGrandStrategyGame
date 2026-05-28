@@ -4,15 +4,13 @@
 			"color": (222, 191, 9),
 			"flag": "Nationalists.png",
 			"production": 10,
-			"production_options": {
-				"Militia": {"cost": 8, "unit_image": "Militia", "provides": [["Militia", 1]]},
-				"Infantry": {"cost": 8, "unit_image": "Infantry", "provides": [["Infantry", 1]]},
-			}
+			"production_options": ["Buy Militia", "Buy Infantry"]
 		}, 
 		"Republicans": {
 			"color": (99, 11, 87),
 			"flag": "Republicans.png",
 			"production": 10,
+			"production_options": ["Buy Militia", "Buy Infantry"]
 		},
 	}
 }

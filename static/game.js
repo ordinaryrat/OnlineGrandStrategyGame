@@ -226,7 +226,9 @@ async function loadGame(game_id) {
 	players_countries = data.players_and_countries;
 	units_template_data = data.units_template_data;
 	battles = data.battles;
-	
+
+	production_rules = data.production_rules;
+
 	countries.forEach(loadFlagImage);
 	
 	tile_names = data.tiles;
@@ -795,7 +797,8 @@ async function loadGame(game_id) {
 	
 	// We may need to have options at some points for having multiple countries for one player
 	is_current_turn = (account == players_countries[current_turn["for"]]);
-	
+
+	countries_current_purchases = data.countries_current_purchases;
 	current_round = data.current_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
 	

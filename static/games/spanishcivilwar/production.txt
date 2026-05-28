@@ -1,0 +1,18 @@
+{
+	"production_rules": {
+		"Buy Militia":	{
+			"cost": 3,
+			"image": "Militia",
+			"provides": [
+				["Militia", 1],
+			],
+		},
+		"Buy Infantry": {
+			"cost": 4,
+			"image": "Infantry",
+			"provides": [
+				["Infantry", 1],
+			],
+		}
+	}	
+}

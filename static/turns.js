@@ -31,8 +31,18 @@ async function refreshTurnSection() {
 	if (is_current_turn) {
 		end_turn_button.style.display = "flex";
 		if (current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "purchase" || current_turn["type"] == "place") {
-			turn_info_div.innerHTML = "";	
-			if (current_turn["type"] == "purchase") {
+			turn_info_div.innerHTML = "";
+			if (current_turn["type"] === "place") {
+				const this_country_here = current_turn["for"];
+				if (Object.keys(countries_current_purchases[this_country_here]).length === 0) {
+					endTurn();
+				} else {
+					new_units_purchased_section = document.createElement("div");
+					turn_info_div.appendChild(new_units_purchased_section);
+					
+					addProductionUnits(this_country_here, countries_current_purchases[this_country_here]);
+				}
+			} else if (current_turn["type"] === "purchase") {
 				const open_production_panel_button = document.createElement("button");
 				open_production_panel_button.innerText = "Open Production Panel";
 				open_production_panel_button.onclick = function() {
@@ -42,11 +52,23 @@ async function refreshTurnSection() {
 				};
 				turn_info_div.appendChild(open_production_panel_button);
 				
+
+				const this_country_here = current_turn["for"];
+
 				const country_production_amount = document.createElement("h5");
-				country_production_amount.innerText = `Current Resource Amount: ${country_data[current_turn["for"]]["production"]}`;	
+				country_production_amount.innerText = `Current Resource Amount: ${country_data[this_country_here]["production"]}`;	
+				country_production_amount.style.color = "#FFFFFF";
+
+				new_units_purchased_section = document.createElement("div");
+			
 				turn_info_div.appendChild(country_production_amount);
-				
-				openProductionPanel(); // open automatically			
+				turn_info_div.appendChild(new_units_purchased_section);
+
+				if (Object.keys(countries_current_purchases[this_country_here]).length === 0) {
+					openProductionPanel(); // open automatically	
+				} else {
+					addProductionUnits(this_country_here, countries_current_purchases[this_country_here]);
+				}
 			}
 		} else if (current_turn["type"] == "battle") {
 			end_turn_button.style.display = "none";
@@ -82,7 +104,10 @@ async function refreshTurnSection() {
 				battle_buttons[location_here] = battle_button_doc;
 				battles_section.appendChild(battle_button_doc);
 			} 
-		} 
+		} else {
+			end_turn_button.style.display = "none";
+			endTurn();
+		}
 	} else {
 	
 		if (end_turn_button) {
