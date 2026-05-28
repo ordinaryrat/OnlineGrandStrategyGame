@@ -20,3 +20,8 @@
 	width: 92px;
 	left: 0px;	
 }
+.purchasedsectionclass {
+	overflow: scroll;
+	max-height: 70px;
+	width: fit-content;
+}

@@ -154,3 +154,20 @@ function changeResourceAmount(country_to_change, new_amount) {
 	country_data[country_to_change]["production"] = new_amount;
 	// Potential interface changes when this occurs
 }
+
+function addProductionUnits(country, purchased_productions) {
+	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
+	if (players_countries[country] != account) {
+		return;
+	}
+		
+	new_units_purchased_section.innerHTML = "";
+	for (var purchased_production in purchased_productions) {
+		if (purchased_productions[purchased_production] === 0) {
+			continue;
+		}
+		const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=production_rules[purchased_production]["image"], count=purchased_productions[purchased_production]);
+		new_unit_div.style.top = "0px";
+		new_units_purchased_section.appendChild(new_unit_div);
+	}
+}

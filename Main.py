@@ -47,8 +47,12 @@ class Game:
 			
 		self.country_players = {}; # keys are player accounts, values are respective countries
 		self.select_casualty_panel_open = False; # Need to store this on the server in case screen refreshes. False if no country otherwise a string corresponding to the country
-		self.select_casualty_panel_amount = 0;		
-	
+		self.select_casualty_panel_amount = 0;
+
+		self.production_rules = [];
+
+		self.countries_current_purchases = {}; # Stored because could carry over as well
+
 	def convertToDict(self):
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
@@ -69,6 +73,13 @@ def getDatabase():
 	if "db" not in g:
 		g.db = sqlite3.connect("Data.db");
 	return g.db;
+
+def verifyCurrentProduction(game, country, bought_amounts):
+	player_current_resources = game.country_data[country]["production"];
+	total_resource_cost = 0;
+	for this_option in bought_amounts:
+		total_resource_cost += game.production_rules[this_option]["cost"] * bought_amounts[this_option]; 
+	return player_current_resources - total_resource_cost;
 
 @app.teardown_appcontext
 def closeDatabase(exception):
@@ -335,6 +346,10 @@ def loadGameData():
 		data = literal_eval(units_file.read());
 		units_data = data["Unit Data"];
 	
+	with open(f"static/games/{folder}/production.txt") as production_file:
+		data = literal_eval(production_file.read());
+		production_rules = data["production_rules"];
+	
 	armies_per_tile = [];
 	armies_per_id = {};
 	units_per_id = {};
@@ -399,12 +414,19 @@ def loadGameData():
 				break;
 				
 	
+	countries_current_purchases = {};
+
 	# TODO Temporary (just setting the players in order)
+	
+
 	players_and_countries = {};
+	
 	for index, country in enumerate(countries):
 		if index >= len(game.players):
 			break;
 		players_and_countries[country] = game.players[index];
+		countries_current_purchases[country] = {};
+		
 	game.turn_order = turn_order;
 	game.country_players = players_and_countries;
 	game.folder = folder;
@@ -419,12 +441,14 @@ def loadGameData():
 	game.countries = countries;
 	game.connections = connections;
 	game.country_data = country_data;
+	game.countries_current_purchases = countries_current_purchases;
 	
 	game.tile_centers = centers;
 	game.tile_positions = positions;
 	game.background_color = background_color;
 	
 	game.diplomacy = diplomacy;
+	game.production_rules = production_rules;
 	
 	return {};
 	
@@ -460,10 +484,12 @@ def sendInitGameData():
 		"custom_dice": game.custom_dice,
 		"current_ongoing_battle": game.current_ongoing_battle,	
 		"select_casualty_panel_amount": game.select_casualty_panel_amount,
-		"current_round": game.current_round
+		"current_round": game.current_round,
+		"countries_current_purchases": game.countries_current_purchases, 
+		"production_rules": game.production_rules,
 	};
 	return data_dict;
-
+	
 @app.route('/get_game_chat', methods=['POST'])
 def getGameChat():
 	data = request.json;
@@ -574,7 +600,7 @@ def kickPlayer(data):
 @socket_io.on("open_battle")
 def openBattle(data):
 	global games
-	
+
 	game_id = data["game"];
 	if game_id not in current_games:
 		return;
@@ -613,7 +639,13 @@ def endTurn(data):
 	if data["account"] != game.country_players[game.turn_order[game.current_turn]["for"]] and game.turn_order[game.current_turn]["for"] != "":
 		#will need more checking than this
 		return;
-	
+	if game.turn_order[game.current_turn]["type"] == "purchase":
+		this_country = game.turn_order[game.current_turn]["for"];
+		new_player_resources = verifyCurrentProduction(game, this_country, game.countries_current_purchases[this_country]);
+		
+		print(f"setting current resources to: {new_player_resources}");
+		game.country_data[this_country]["production"] = new_player_resources;
+		commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": new_player_resources}); 
 	if game.turn_order[game.current_turn]["type"] == "endturn":	
 		# We gotta add to players current production units.
 		this_country = game.turn_order[game.current_turn]["for"];	
@@ -1001,22 +1033,40 @@ def battleSelectCasualties(data):
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 @socket_io.on("buy_units")
-def battleSelectCasualties(data):
+def buyUnits(data):
 	global games
+	
+	# This is the thing when confirm is pressed on the production menu
 	game = current_games[data["game"]];
 	country = data["country"];
-	'''if game.turns[game.current_turn]["for"] != country:
+	if game.turn_order[game.current_turn]["for"] != country:
 		return;
 	
-	if game.turns[game.current_turn]["type"] != purchase:
+	if game.turn_order[game.current_turn]["type"] != "purchase":
 		return;
 	
-	bought_options = data["bought_unit_options"];
 	bought_amounts = data["bought_unit_amounts"];
+
+	game.countries_current_purchases[country] = {};
+
+	commands = [];
+
+	print(bought_amounts);
+	game_current_purchase_options = game.production_rules;
 	
-	# First check that this is valid
-	# player_current_resources = 
-	'''
+	leftover_money = verifyCurrentProduction(game, country, bought_amounts);
+
+	if leftover_money >= 0:
+		game.countries_current_purchases[country] = bought_amounts;
+	#	for bought_option in bought_options:
+	#		game.countries_current_purchases[country][bought_option] = bought_amounts[bought_option];
+	#		for unit_production in game_current_purchase_options[bought_option]["provides"]:
+	#			if unit_production[0] not in game.countries_current_purchases[country]:
+	#				game.countries_current_purchases[country][unit_production[0]] = 0;
+	#			game.countries_current_purchases[country][unit_production[0]] += unit_production[1] * bought_amounts[bought_option];
+		commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": country, "bought_productions": game.countries_current_purchases[country]});	
+
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 if __name__ == '__main__':
 	socket_io.run(app, debug=True)
