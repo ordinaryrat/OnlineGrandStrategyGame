@@ -34,13 +34,13 @@ async function refreshTurnSection() {
 			turn_info_div.innerHTML = "";
 			if (current_turn["type"] === "place") {
 				const this_country_here = current_turn["for"];
-				if (Object.keys(countries_current_purchases[this_country_here]).length === 0) {
+				if (Object.keys(countries_current_purchases_placement[this_country_here]).length === 0) {
 					endTurn();
 				} else {
 					new_units_purchased_section = document.createElement("div");
 					turn_info_div.appendChild(new_units_purchased_section);
 					
-					addProductionUnits(this_country_here, countries_current_purchases[this_country_here]);
+					addProductionUnits(this_country_here, countries_current_purchases_placement[this_country_here]);
 				}
 			} else if (current_turn["type"] === "purchase") {
 				const open_production_panel_button = document.createElement("button");
@@ -64,10 +64,10 @@ async function refreshTurnSection() {
 				turn_info_div.appendChild(country_production_amount);
 				turn_info_div.appendChild(new_units_purchased_section);
 
-				if (Object.keys(countries_current_purchases[this_country_here]).length === 0) {
+				if (Object.keys(countries_current_purchases_placement[this_country_here]).length === 0) {
 					openProductionPanel(); // open automatically	
 				} else {
-					addProductionUnits(this_country_here, countries_current_purchases[this_country_here]);
+					addProductionUnits(this_country_here, countries_current_purchases_placement[this_country_here]);
 				}
 			}
 		} else if (current_turn["type"] == "battle") {

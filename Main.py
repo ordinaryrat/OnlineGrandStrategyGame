@@ -52,8 +52,10 @@ class Game:
 		self.production_rules = [];
 
 		self.countries_current_purchases = {}; # Stored because could carry over as well
-
+		self.countries_current_purchases_placement = {}; 
+		
 	def convertToDict(self):
+		# Is for getting rudimentary game data on lobby
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
 current_games = {};
@@ -68,7 +70,7 @@ def processCookie(cookie):
 
 app = Flask(__name__);
 socket_io = SocketIO(app);
-
+	
 def getDatabase():
 	if "db" not in g:
 		g.db = sqlite3.connect("Data.db");
@@ -415,7 +417,8 @@ def loadGameData():
 				
 	
 	countries_current_purchases = {};
-
+	countries_current_purchases_placement = {};
+	
 	# TODO Temporary (just setting the players in order)
 	
 
@@ -426,6 +429,7 @@ def loadGameData():
 			break;
 		players_and_countries[country] = game.players[index];
 		countries_current_purchases[country] = {};
+		countries_current_purchases_placement[country] = {};
 		
 	game.turn_order = turn_order;
 	game.country_players = players_and_countries;
@@ -442,6 +446,7 @@ def loadGameData():
 	game.connections = connections;
 	game.country_data = country_data;
 	game.countries_current_purchases = countries_current_purchases;
+	game.countries_current_purchases_placement = countries_current_purchases_placement;
 	
 	game.tile_centers = centers;
 	game.tile_positions = positions;
@@ -486,6 +491,7 @@ def sendInitGameData():
 		"select_casualty_panel_amount": game.select_casualty_panel_amount,
 		"current_round": game.current_round,
 		"countries_current_purchases": game.countries_current_purchases, 
+		"countries_current_purchases_placement": game.countries_current_purchases_placement, 
 		"production_rules": game.production_rules,
 	};
 	return data_dict;
@@ -1056,15 +1062,17 @@ def buyUnits(data):
 	
 	leftover_money = verifyCurrentProduction(game, country, bought_amounts);
 
-	if leftover_money >= 0:
+	if leftover_money >= 0:	
+		game.countries_current_purchases_placement[country] = {};
+		for bought_option in bought_amounts:
+			for unit_production in game.production_rules[bought_option]["provides"]:
+				if unit_production[0] not in game.countries_current_purchases_placement[country]:
+					game.countries_current_purchases_placement[country][unit_production[0]] = 0;
+				game.countries_current_purchases_placement[country][unit_production[0]] += unit_production[1] * bought_amounts[bought_option];
+		
 		game.countries_current_purchases[country] = bought_amounts;
-	#	for bought_option in bought_options:
-	#		game.countries_current_purchases[country][bought_option] = bought_amounts[bought_option];
-	#		for unit_production in game_current_purchase_options[bought_option]["provides"]:
-	#			if unit_production[0] not in game.countries_current_purchases[country]:
-	#				game.countries_current_purchases[country][unit_production[0]] = 0;
-	#			game.countries_current_purchases[country][unit_production[0]] += unit_production[1] * bought_amounts[bought_option];
-		commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": country, "bought_productions": game.countries_current_purchases[country]});	
+		
+		commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": country, "bought_productions": game.countries_current_purchases[country], "bought_units": game.countries_current_purchases_placement[country]});	
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
