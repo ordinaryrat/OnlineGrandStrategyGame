@@ -132,7 +132,6 @@ function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
 			}
 		}	
 	}
-	console.log(next_units_to_add);
 	addUnitsToBottomBar(next_units_to_add);
 	mapRespondToMouse(-1);
 }
@@ -141,32 +140,29 @@ function submitSelectedUnits() {
 	for (var choose_amounts_i = 0; choose_amounts_i < unit_selection_options.length; choose_amounts_i++) {
 		selected_amounts_here.push(parseInt(unit_selection_options[choose_amounts_i].value));
 	}
-	console.log(unit_groups_on_select_interface);
-	console.log(selected_amounts_here);
 	selectPartOfEachArmy(unit_groups_on_select_interface, selected_amounts_here);
 	
 	units_selected_div_open = false;
 	units_selected_section.style.display = "none";
 }
 function changeResourceAmount(country_to_change, new_amount) {
-	console.log(country_to_change);
-	console.log(new_amount);
 	country_data[country_to_change]["production"] = new_amount;
 	// Potential interface changes when this occurs
 }
 
-function addProductionUnits(country, purchased_productions) {
+function addProductionUnits(country, purchased_units) {
 	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
 	if (players_countries[country] != account) {
 		return;
 	}
 		
 	new_units_purchased_section.innerHTML = "";
-	for (var purchased_production in purchased_productions) {
-		if (purchased_productions[purchased_production] === 0) {
+	for (var purchased_unit in purchased_units) {
+		if (purchased_units[purchased_unit] === 0) {
 			continue;
 		}
-		const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=production_rules[purchased_production]["image"], count=purchased_productions[purchased_production]);
+		//const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=production_rules[purchased_production]["image"], count=purchased_units[purchased_production]);
+		const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=purchased_unit, count=purchased_units[purchased_unit]);
 		new_unit_div.style.top = "0px";
 		new_units_purchased_section.appendChild(new_unit_div);
 	}

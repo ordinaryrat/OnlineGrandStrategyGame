@@ -200,7 +200,7 @@ Main:
 8. Can confirm purchase of units to add units to purchase ✅ (5/27)  
 9. Bought units appear on right hand side during purchase turn ✅ (5/27)
 10. Bought units appear on right hand side during placement turn ✅ (5/27)
-11. When tile is clicked during placement turn, placement panel is opened
+11. When tile is clicked during placement turn, placement panel is opened ✅ (5/28)
 12. Placement panel works and can create new units/armies
 13. Placing units can join with an army.
 14. Placing units has tile requirements (factory existing for now)

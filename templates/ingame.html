@@ -24,6 +24,16 @@
 		
 		<br>
 		<div class="container">
+			<div id="placeunitssection" style="display: none; scale: 1;" class="unitsselectedsection ignorepointerevents">	
+				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
+					<h4 style="color: #FFFFFF"> Place Units </h4>
+				</div>
+				<div id="selectplaceunitssection" class="selectcasualtiessection">
+				
+				</div>
+
+				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitPlaceUnits();">Submit Units</button>
+			</div>
 			<div id="unitproductionsection" style="display: none; scale: 1;" class="unitproductionsection ignorepointerevents">	
 				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px; position: absolute;"> 
 					<h4 style="color: #FFFFFF"> Production </h4>
@@ -308,6 +318,11 @@
 			var unit_groups_on_select_interface = [];
 			var unit_selection_options = [];
 
+			var unit_place_panel_open = false;	
+			const unit_place_panel = document.getElementById("placeunitssection");	
+			const select_placement_section = document.getElementById("selectplaceunitssection");	
+			var placement_selection_options = {};
+
 			var unit_production_panel_open = false;	
 			const unit_production_panel = document.getElementById("unitproductionsection");	
 			const select_production_section = document.getElementById("selectproductionsection");	
@@ -316,6 +331,7 @@
 			const current_production_amount  = document.getElementById("moneyproductionsection");	
 			const production_amount_section = document.getElementById("productionamountsection");		
 			var countries_current_purchases = {};
+			var countries_current_purchases_placement = {};
 			var production_rules;
 
 			var units_selected_div_open = false;	
@@ -428,8 +444,9 @@
 							break;
 
 						case "PLAYER_BOUGHT_UNITS":
-							addProductionUnits(command["country"], command["bought_productions"]);	
+							addProductionUnits(command["country"], command["bought_units"]);
 							countries_current_purchases[command["country"]] = command["bought_productions"];	
+							countries_current_purchases_placement[command["country"]] = command["bought_units"];
 							break;
 					}
 				}

@@ -446,6 +446,18 @@ async function loadGame(game_id) {
 				}		
 			}
 		}
+		
+		if (unit_place_panel_open) {
+			const unit_place_panel_rect = unit_place_panel.getBoundingClientRect();
+			const interface_scale = parseFloat(unit_place_panel.style.scale);
+			if (base_click_x > unit_place_panel_rect.left && base_click_x < unit_place_panel_rect.left + unit_place_panel_rect.width && base_click_y > unit_place_panel_rect.top && base_click_y < unit_place_panel_rect.top + unit_place_panel_rect.height) {
+				mouse_y_pos_on_interface = (base_click_y - unit_place_panel_rect.top);
+				if (mouse_y_pos_on_interface < 50 * interface_scale) {
+					holding_down_on_interface = 5;
+					mouse_x_pos_on_interface = (base_click_x - unit_place_panel_rect.left); 	
+				}		
+			}
+		}
 	};
 	game_div.addEventListener('click', (e) => {	
 		const base_click_x = e.pageX;
@@ -543,12 +555,109 @@ async function loadGame(game_id) {
 			return;
 		}
 		
-		const tile_selected = getCollisionWithTiles(click_x, click_y);
 		
-		if (!is_current_turn || !(current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
+		if (!is_current_turn || !(current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "place")) {
 			return;
 		}
 		
+		const tile_selected = getCollisionWithTiles(click_x, click_y);
+		
+		if (current_turn["type"] == "place") {
+			if (tile_selected !== -1) { 
+				// Tile being clicked on and its place mode, so we should open placement panel
+				unit_place_panel_open = true;
+				unit_place_panel.style.display = "flex";
+			
+				select_placement_section.innerHTML = "";
+				const this_country_here = current_turn["for"];
+			
+				placement_selection_options = {};
+
+				for (var unit_type_here in countries_current_purchases_placement[this_country_here]) {
+					if (countries_current_purchases_placement[this_country_here][unit_type_here] === 0) {
+						placement_selection_options[unit_type_here] = 0;
+					
+						if (Object.keys(placement_selection_options).length === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
+							const bounding_rect_at_bottom = new_placement_panel_number_input.getBoundingClientRect();
+							const bounding_rect_at_top = select_placement_section.getBoundingClientRect();
+							unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+						}
+						continue;
+					}
+
+					const new_placement_panel_div = document.createElement("div");
+					const new_placement_panel_number_input = document.createElement("input");
+
+					const select_max_of_unit_type_button = document.createElement("button");
+
+					new_placement_panel_div.classList.add("armycasselectionpanel");
+
+					const new_placement_panel_image = drawUnitSprite(army_id=-1, owner=this_country_here, unit_type=unit_type_here, count=countries_current_purchases_placement[this_country_here][unit_type_here]);		
+
+					new_placement_panel_number_input.style.position = "relative";
+					new_placement_panel_number_input.style.left = "10px";
+
+					new_placement_panel_image.style.left = "5px";
+					new_placement_panel_image.style.top = "0px";
+	
+					new_placement_panel_number_input.type = "number";
+					new_placement_panel_number_input.max = `${countries_current_purchases_placement[this_country_here][unit_type_here]}`;	
+					new_placement_panel_number_input.min = "0";
+					new_placement_panel_number_input.value = "0";
+
+					new_placement_panel_number_input.style.width = "30px";
+					new_placement_panel_number_input.style.height = "15px";
+	
+					new_placement_panel_number_input.classList.add("getpointerevents");
+					select_max_of_unit_type_button.classList.add("getpointerevents");
+		
+					unit_selection_options.push(new_placement_panel_number_input);		
+					select_max_of_unit_type_button.innerText = "Max";
+					select_max_of_unit_type_button.style.position = "relative";
+					select_max_of_unit_type_button.style.left = "30px"; 
+					select_max_of_unit_type_button.style.width = "40px";
+					select_max_of_unit_type_button.style.height = "20px";
+					
+					const related_unit_selection_option = unit_selection_options.length - 1;					
+
+					select_max_of_unit_type_button.onclick = function() {
+						const related_option = unit_selection_options[related_unit_selection_option];
+						related_option.value = parseInt(related_option.max);	
+					}
+
+					
+					new_placement_panel_number_input.onchange = function() {
+						var our_value = parseInt(this.value);
+						const the_max = parseInt(this.max);
+						
+						if (our_value > the_max) {
+							our_value = the_max;
+						}
+						if (our_value < 0) {
+							our_value = 0;
+						}
+							
+						this.value = our_value;	
+					}
+					
+					new_placement_panel_div.appendChild(new_placement_panel_image);
+					new_placement_panel_div.appendChild(new_placement_panel_number_input);
+					new_placement_panel_div.appendChild(select_max_of_unit_type_button);
+					
+					placement_selection_options[unit_type_here] = new_placement_panel_number_input;
+					select_placement_section.appendChild(new_placement_panel_div);
+
+					if (Object.keys(placement_selection_options).length === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
+						const bounding_rect_at_bottom = select_placement_section.getBoundingClientRect();
+						const bounding_rect_at_top = unit_place_panel.getBoundingClientRect();
+						unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+					}
+				}	
+			}
+			return;
+		}
+		
+
 		if (pressedKeys["16"]) { // 16 --> SHIFT KEY
 			if (selected_units.length && units_per_id[selected_units[0]].location != tile_selected) {
 				addUnitsToArmyDisplay(selected_units);
@@ -799,6 +908,7 @@ async function loadGame(game_id) {
 	is_current_turn = (account == players_countries[current_turn["for"]]);
 
 	countries_current_purchases = data.countries_current_purchases;
+	countries_current_purchases_placement = data.countries_current_purchases_placement;
 	current_round = data.current_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
 	
@@ -925,7 +1035,7 @@ function mapRespondToMouse(e) {
 	if (holding_down_on_interface > 0) {
 		const game_div_bounding_rect = game_div.getBoundingClientRect();
 	
-		const this_interface = [0, battle_holder_div, casualty_selection_div, units_selected_section, unit_production_panel][holding_down_on_interface];
+		const this_interface = [0, battle_holder_div, casualty_selection_div, units_selected_section, unit_production_panel, unit_place_panel][holding_down_on_interface];
 		
 		const this_interface_bounding_rect = this_interface.getBoundingClientRect();
 		const this_interface_scale = parseFloat(this_interface.style.scale);
@@ -1361,7 +1471,7 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 		owner = armies_per_id[army_id]["owner"];
 		count = armies_per_id[army_id]["unit_ids"].length;
 	}
-
+	console.log(unit_type);
 	const new_unit_battle_div = document.createElement("div");
 	const new_unit_battle_image = document.createElement("img");
 	const new_unit_battle_count_text = document.createElement("h5");
