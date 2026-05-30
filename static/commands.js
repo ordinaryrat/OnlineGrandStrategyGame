@@ -76,6 +76,15 @@ function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_
 	}
 	addUnitsToArmyDisplay(units_to_move); 
 }
+function addUnitsToArmy(new_army_id, units_to_add) {
+	for (var unit_to_add_num in units_to_add) {
+		const unit_id_here = units_to_add[unit_to_add_num];
+		units_per_id[unit_id_here]["army"] = new_army_id;
+		units_per_id[unit_id_here]["location"] = armies_per_id[new_army_id]["location"];
+		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
+	}
+	addUnitsToArmyDisplay(units_to_add); 
+}
 function changeUnitsMovement(units_to_change, movement_points) {
 	for (var units_to_change_num = 0; units_to_change_num < units_to_change.length; units_to_change_num++) {
 		const unit_id_here = units_to_change[units_to_change_num];
@@ -157,6 +166,8 @@ function addProductionUnits(country, purchased_units) {
 	}
 		
 	new_units_purchased_section.innerHTML = "";
+	rightbar_production_divs = {};
+
 	for (var purchased_unit in purchased_units) {
 		if (purchased_units[purchased_unit] === 0) {
 			continue;
@@ -164,6 +175,20 @@ function addProductionUnits(country, purchased_units) {
 		//const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=production_rules[purchased_production]["image"], count=purchased_units[purchased_production]);
 		const new_unit_div = drawUnitSprite(unit_id=-1, owner=country, unit_type=purchased_unit, count=purchased_units[purchased_unit]);
 		new_unit_div.style.top = "0px";
+		rightbar_production_divs[purchased_unit] = new_unit_div;
 		new_units_purchased_section.appendChild(new_unit_div);
+	}
+}
+function removeProductionUnits(country, unit_type, amount) {
+	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
+	if (players_countries[country] != account) {
+		return;
+	}
+
+	countries_current_purchases_placement[country][unit_type] -= amount;
+	if (countries_current_purchases_placement[country][unit_type] === 0) {
+		rightbar_production_divs[unit_type].remove();
+	} else {
+		rightbar_production_divs[unit_type].children[0].innerText = countries_current_purchases_placement[country][unit_type];
 	}
 }

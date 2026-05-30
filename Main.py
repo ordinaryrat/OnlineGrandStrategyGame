@@ -651,7 +651,11 @@ def endTurn(data):
 		
 		print(f"setting current resources to: {new_player_resources}");
 		game.country_data[this_country]["production"] = new_player_resources;
+		
+		game.countries_current_purchases[this_country] = {};
 		commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": new_player_resources}); 
+		commands.append({"command": "RESET_COUNTRY_PURCHASES", "country": this_country}); 
+	
 	if game.turn_order[game.current_turn]["type"] == "endturn":	
 		# We gotta add to players current production units.
 		this_country = game.turn_order[game.current_turn]["for"];	
@@ -1075,6 +1079,61 @@ def buyUnits(data):
 		commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": country, "bought_productions": game.countries_current_purchases[country], "bought_units": game.countries_current_purchases_placement[country]});	
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+
+@socket_io.on("place_units")
+def placeUnits(data):
+	global games
+	# needs some more work to verify this is possible
+	game = current_games[data["game"]];
+	country = data["country"];
+
+	units_to_place = data["placed_units"];	
+	place_location = data["place_location"];
+
+	commands = [];
+
+	for unit_type in units_to_place:
+		if units_to_place[unit_type] <= 0:
+			continue;
+
+		army_to_add_to = -1;
+		army_is_new = False;
+		hitpoints = game.units_data[unit_type]["HitPoints"];
+
+		for army in game.army_locations[place_location]:
+			# gonna need to check for hitpoints as well when that is done
+			if game.armies[army]["owner"] == country and game.armies[army]["unit_type"] == unit_type:
+				army_to_add_to = army;
+				break;
+
+		unit_ids = [];
+		for _ in range(units_to_place[unit_type]):
+			unit_ids.append(str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)));		
+
+		if army_to_add_to == -1:
+			army_to_add_to = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
+			new_army_dict = {"owner": country, "location": place_location, "unit_type": unit_type, "unit_ids": unit_ids, "hitpoints": hitpoints};
+			commands.append({"command": "CREATE_ARMY", "army_id": army_to_add_to, "army_data": new_army_dict});
+			army_is_new = True;
+			game.armies[army_to_add_to] = new_army_dict;
+			game.army_locations[place_location].append(army_to_add_to);
+		else:
+			game.armies[army_to_add_to]["unit_ids"].extend(unit_ids); 
+		for unit_id in unit_ids:
+			new_unit_dict = {"unit_type": unit_type, "army": army_to_add_to, "hitpoints": hitpoints, "location": place_location, "movement_points": game.units_data[unit_type]["Movement"]};
+			game.units[unit_id] = new_unit_dict;
+			commands.append({"command": "CREATE_UNIT", "new_unit_id": unit_id, "new_unit_dict": new_unit_dict});
+
+		# This is for modifying the interface
+		commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
+
+		# Decrement from production
+		game.countries_current_purchases_placement[country][unit_type] -= units_to_place[unit_type];
+		commands.append({"command": "PLAYER_REMOVE_FROM_PLACE", "country": country, "unit_type": unit_type, "amount": units_to_place[unit_type]});
+		
+
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
+
 
 if __name__ == '__main__':
 	socket_io.run(app, debug=True)

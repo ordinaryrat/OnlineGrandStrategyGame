@@ -201,10 +201,10 @@ Main:
 9. Bought units appear on right hand side during purchase turn ✅ (5/27)
 10. Bought units appear on right hand side during placement turn ✅ (5/27)
 11. When tile is clicked during placement turn, placement panel is opened ✅ (5/28)
-12. Placement panel works and can create new units/armies
-13. Placing units can join with an army.
-14. Placing units has tile requirements (factory existing for now)
-15. Placement is limited and turn auto ends when done.
+12. Placement panel works and can create new units/armies ✅ (5/30)
+13. Placing units can join with an army. ✅ (5/30)
+14. Placing units has tile requirements (owner and factory existing for now)
+15. Placement is limited and turn auto ends when done. ✅ (5/30)
 
 Minor:
 1. Current production/pu amounts displayed on bottom right like 40 (+5)
@@ -230,6 +230,8 @@ Turns (various other turns that aren't filled out, like production).
 
 Developing interfaces ingame (like current round)
 
+History and undo?
+
 Programming language
 
 Sounds?
@@ -238,10 +240,12 @@ Add garnish whenever flags are shown
 
 Low luck setting
 
+Map wrapping
+
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
 
 Support for multiple resources
 
 Have it so that mouse motion doesn't pass through the panels
 
-Most of the cybersecurity work is going to center around having the server calls only work if its valid.
+Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.

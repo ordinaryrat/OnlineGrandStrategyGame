@@ -1,6 +1,7 @@
 async function endTurn() {
 	units_selected_div_open = false;
 	units_selected_section.style.display = "none";
+
 	socket.emit("end_turn", 
 		({
 			game: game_id,

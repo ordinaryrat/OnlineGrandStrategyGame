@@ -567,7 +567,10 @@ async function loadGame(game_id) {
 				// Tile being clicked on and its place mode, so we should open placement panel
 				unit_place_panel_open = true;
 				unit_place_panel.style.display = "flex";
-			
+		
+				unit_placement_current_location = tile_selected;
+				unit_place_panel_title.innerText = `Place Units in ${tile_names[tile_selected]}`;	
+
 				select_placement_section.innerHTML = "";
 				const this_country_here = current_turn["for"];
 			

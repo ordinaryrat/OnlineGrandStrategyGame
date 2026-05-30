@@ -26,7 +26,7 @@
 		<div class="container">
 			<div id="placeunitssection" style="display: none; scale: 1;" class="unitsselectedsection ignorepointerevents">	
 				<div style="text-align: center; background-color: #555555; width: 100%; height: 50px;"> 
-					<h4 style="color: #FFFFFF"> Place Units </h4>
+					<h4 id="placeunitstitle" style="color: #FFFFFF"> Place Units </h4>
 				</div>
 				<div id="selectplaceunitssection" class="selectcasualtiessection">
 				
@@ -320,8 +320,10 @@
 
 			var unit_place_panel_open = false;	
 			const unit_place_panel = document.getElementById("placeunitssection");	
+			const unit_place_panel_title = document.getElementById("placeunitstitle");	
 			const select_placement_section = document.getElementById("selectplaceunitssection");	
 			var placement_selection_options = {};
+			var unit_placement_current_location = -1;
 
 			var unit_production_panel_open = false;	
 			const unit_production_panel = document.getElementById("unitproductionsection");	
@@ -333,6 +335,8 @@
 			var countries_current_purchases = {};
 			var countries_current_purchases_placement = {};
 			var production_rules;
+
+			var rightbar_production_divs = {};
 
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	
@@ -447,6 +451,34 @@
 							addProductionUnits(command["country"], command["bought_units"]);
 							countries_current_purchases[command["country"]] = command["bought_productions"];	
 							countries_current_purchases_placement[command["country"]] = command["bought_units"];
+							break;
+					
+						case "RESET_COUNTRY_PURCHASES":
+							countries_current_purchases[command["country"]] = {};
+							break;
+
+						case "PLAYER_REMOVE_FROM_PLACE":
+							// Just going to be removing from possible production
+							removeProductionUnits(command["country"], command["unit_type"], command["amount"]);
+							console.log(countries_current_purchases_placement);	
+							console.log(command["country"]);	
+							
+							console.log(countries_current_purchases_placement[command["country"]]);	
+							if (is_current_turn && Math.sumPrecise(Object.values(countries_current_purchases_placement[command["country"]])) === 0) {
+								endTurn();
+							}
+							break;
+						
+						case "CREATE_UNIT":
+							units_per_id[command["new_unit_id"]] = command["new_unit_dict"];
+							break;
+					
+						case "ADD_UNITS_TO_ARMY":
+							addUnitsToArmy(command["to_army_id"], command["unit_ids"]);
+							break;
+
+						case "ADD_UNITS_TO_ARMY_DISPLAY":
+							addUnitsToArmyDisplay(command["unit_ids"]); 
 							break;
 					}
 				}
