@@ -13,6 +13,6 @@
 			"provides": [
 				["Infantry", 1],
 			],
-		}
+		}	
 	}	
 }

@@ -19,6 +19,13 @@
 		},
 		{
 			"owner": "Nationalists",
+			"location": 25,
+			"unit_type": "Factory",
+			"quantity": 1,
+			"hitpoints": 1
+		},
+		{
+			"owner": "Nationalists",
 			"location": 2,
 			"unit_type": "Infantry",
 			"quantity": 2,

@@ -175,7 +175,11 @@ function submitPlaceUnits() {
 
 	const units_to_place_amounts = {};
 	for (var unit_type_here in countries_current_purchases_placement[this_country]) {
-		units_to_place_amounts[unit_type_here] = parseInt(placement_selection_options[unit_type_here].value);
+		if (placement_selection_options[unit_type_here] === undefined) {
+			units_to_place_amounts[unit_type_here] = 0;
+		} else {
+			units_to_place_amounts[unit_type_here] = parseInt(placement_selection_options[unit_type_here].value);
+		}
 	}
 	if (Math.sumPrecise(Object.values(units_to_place_amounts)) === 0) {
 		return;

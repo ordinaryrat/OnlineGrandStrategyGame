@@ -78,7 +78,7 @@ function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_
 }
 function addUnitsToArmy(new_army_id, units_to_add) {
 	for (var unit_to_add_num in units_to_add) {
-		const unit_id_here = units_to_add[unit_to_add_num];
+	const unit_id_here = units_to_add[unit_to_add_num];
 		units_per_id[unit_id_here]["army"] = new_army_id;
 		units_per_id[unit_id_here]["location"] = armies_per_id[new_army_id]["location"];
 		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);

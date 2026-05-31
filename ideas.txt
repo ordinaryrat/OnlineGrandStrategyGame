@@ -203,8 +203,9 @@ Main:
 11. When tile is clicked during placement turn, placement panel is opened ✅ (5/28)
 12. Placement panel works and can create new units/armies ✅ (5/30)
 13. Placing units can join with an army. ✅ (5/30)
-14. Placing units has tile requirements (owner and factory existing for now)
+14. Placing units has tile requirements owner. ✅ (5/30)
 15. Placement is limited and turn auto ends when done. ✅ (5/30)
+16. Add some factory. Units can require a unit on tile to place. ✅ (5/30)
 
 Minor:
 1. Current production/pu amounts displayed on bottom right like 40 (+5)
@@ -213,12 +214,16 @@ Minor:
 4. Capital is conquered results in all pu's being lost and transferred to new owner
 5. Support decimal production costs
 6. Support multiple units in one production rule
+7. Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring ✅ (5/28)
+8. Units with no movement total (unit templates has 0 movement) are not hoverable/clickable.
 
-Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring
+Map wrapping
 
 When dragging stuff some panels can have highlighting removed.
 
 Rightbar should say all things the player is doing
+
+When there is only 1 of a unit, it should not have a number next to it. This number can just be hidden but value/element can still be there. May involve implementing drawUnitSprite() for areas with duplicated and similar code.
 
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
 
@@ -232,15 +237,13 @@ Developing interfaces ingame (like current round)
 
 History and undo?
 
-Programming language
+Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
 
 Sounds?
 
 Add garnish whenever flags are shown
 
 Low luck setting
-
-Map wrapping
 
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
 

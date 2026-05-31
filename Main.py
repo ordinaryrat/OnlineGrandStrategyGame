@@ -1124,7 +1124,7 @@ def placeUnits(data):
 			game.units[unit_id] = new_unit_dict;
 			commands.append({"command": "CREATE_UNIT", "new_unit_id": unit_id, "new_unit_dict": new_unit_dict});
 
-		# This is for modifying the interface
+	# This is for modifying the interface
 		commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
 
 		# Decrement from production
