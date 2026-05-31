@@ -5,12 +5,24 @@
             "Defense": 1,
             "HitPoints": 1,
             "Movement": 1,
+			"Infrastructure": False,
+        	"RequiresUnits": [],
         },
         "Infantry": {
             "Attack": 1,
             "Defense": 2,
             "HitPoints": 1,
             "Movement": 1,
+			"Infrastructure": False,
+        	"RequiresUnits": ["Factory"],
+		},
+		"Factory": {
+            "Attack": 0,
+            "Defense": 0,
+            "HitPoints": 1,
+            "Movement": 0,
+			"Infrastructure": True,
+        	"RequiresUnits": [],
         }
     }
 }

@@ -167,3 +167,30 @@ function buySelectedUnits() {
 		})
 	);
 }
+
+function submitPlaceUnits() {
+	unit_place_panel_open = false;
+	unit_place_panel.style.display = "none";
+	const this_country = current_turn["for"];
+
+	const units_to_place_amounts = {};
+	for (var unit_type_here in countries_current_purchases_placement[this_country]) {
+		if (placement_selection_options[unit_type_here] === undefined) {
+			units_to_place_amounts[unit_type_here] = 0;
+		} else {
+			units_to_place_amounts[unit_type_here] = parseInt(placement_selection_options[unit_type_here].value);
+		}
+	}
+	if (Math.sumPrecise(Object.values(units_to_place_amounts)) === 0) {
+		return;
+	}
+	socket.emit("place_units", 
+		({
+			game: game_id,
+			account: account,
+			country: current_turn["for"],
+			place_location: unit_placement_current_location,
+			placed_units: units_to_place_amounts, 
+		})
+	);
+}
