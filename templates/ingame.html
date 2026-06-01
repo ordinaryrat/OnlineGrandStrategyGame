@@ -129,53 +129,73 @@
 				<div id="turninfo"> </div>
 				<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
 			</div>
-			<div id="bottombar" class="bottombar">
-				<div id="unitinfodiv" class="horizontalcontainer"> 
-					<div id="uniticonname"  class="regvaluediv"> 
-						<div id="uniticonimage"> </div>
-						<h2 id="unitlabeltext" class="whitetext"> </h2>
+			<div class="bottombar">
+				<div id="bottombar">
+					<div id="unitinfodiv" class="horizontalcontainer"> 
+						<div id="uniticonname"  class="regvaluediv"> 
+							<div id="uniticonimage"> </div>
+							<h2 id="unitlabeltext" class="whitetext"> </h2>
+						</div>
+						<div id="unitstatstextdiv"class="tilevaluediv"> 
+							<h3 id="unitstatstext" class="whitetext"> </h3>
+						</div>
+						<div id="unitcurrentowner" class="tilevaluediv"> 	
+							<div id="unitcurrentownerflag"> </div>
+							<h3 id="unitcurrentownertext" class="whitetext"> 0 </h3>
+						</div>
 					</div>
-					<div id="unitstatstextdiv"class="tilevaluediv"> 
-						<h3 id="unitstatstext" class="whitetext"> </h3>
+					<div id="tileinfodiv" class="horizontalcontainer">
+						<h2 class="whitetext" id="tilehoveredtext"> None </h2>
+						<div id="tilevaluediv" class="tilevaluediv"> 
+							<img id="tilevalueimage" src="/static/media/defaults/ProductionUnitIcon.png">
+							<h3 id="tilevaluetext" class="whitetext"> 0 </h3>
+						</div>
+						<div id="tilecurrentownerdiv" class="tilevaluediv"> 	
+							<div id="tilecurrentownerflag"> </div>
+							<h3 id="tilecurrentownertext" class="whitetext"> 0 </h3>
+						</div>
 					</div>
-					<div id="unitcurrentowner" class="tilevaluediv"> 	
-						<div id="unitcurrentownerflag"> </div>
-						<h3 id="unitcurrentownertext" class="whitetext"> 0 </h3>
+					<div id="tilemovediv" class="horizontalcontainer">
+						<div id="unitsmovingdiv" style="justify-content: flex; align-items: center; display: flex;"></div>
+						<h4 class="whitetext" id="tilemovetotext"> None </h4>
+						<div id="unitsmovingmovementrangedisplay" class="tilevaluediv"> 
+							<h5 class="whitetext" id="unitsmovingmovementrange"> 0 </h5>
+						</div>
+						<div id="tilemovementcostdisplay1" class="tilevaluediv"> 
+							<h5 id="tilemovecosttext" class="whitetext"> 0 </h5>
+						</div>
+						<!-- <div id="tilemovementcostdisplay2" class="tilevaluediv"> 
+							<h5 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
+						</div>
+						-->
+						<div id="tilemovementcostdisplay3" class="tilevaluediv"> 
+							<h5 id="thismovepossibleerror" style="color: #FF0000;"></h5>
+						</div>
 					</div>
 				</div>
-				<div id="tileinfodiv" class="horizontalcontainer">
-					<h2 class="whitetext" id="tilehoveredtext"> None </h2>
-					<div id="tilevaluediv" class="tilevaluediv"> 
-						<img id="tilevalueimage" src="/static/media/defaults/ProductionUnitIcon.png">
-						<h3 id="tilevaluetext" class="whitetext"> 0 </h3>
-					</div>
-					<div id="tilecurrentownerdiv" class="tilevaluediv"> 	
-						<div id="tilecurrentownerflag"> </div>
-						<h3 id="tilecurrentownertext" class="whitetext"> 0 </h3>
-					</div>
-				</div>
-				<div id="tilemovediv" class="horizontalcontainer">
-				    <div id="unitsmovingdiv" style="justify-content: flex; align-items: center; display: flex;"></div>
-					<h4 class="whitetext" id="tilemovetotext"> None </h2>
-					<div id="unitsmovingmovementrangedisplay" class="tilevaluediv"> 
-						<h5 class="whitetext" id="unitsmovingmovementrange"> 0 </h2>
-					</div>
-					<div id="tilemovementcostdisplay1" class="tilevaluediv"> 
-						<h5 id="tilemovecosttext" class="whitetext"> 0 </h3>
-					</div>
-					<!-- <div id="tilemovementcostdisplay2" class="tilevaluediv"> 
-						<h5 id="tilemoveunitlefttext" class="whitetext"> 0 </h3>
-					</div>
-					-->
-					<div id="tilemovementcostdisplay3" class="tilevaluediv"> 
-						<h5 id="thismovepossibleerror" style="color: #FF0000;"></h3>
-					</div>
+				<div id="playerproduction" style="position: absolute; right: 10px; align-items: center; justify-content: center; display: flex;">
+					<img src="/static/media/defaults/ProductionUnitIcon.png">
+					<h3 id="playercurrentproduction" class="whitetext"> 0 </h3>
 				</div>
 			</div>
 			<div id="rightbottombar" class="rightbottombar">
-				<div id="flagsection" style="position: absolute; right: 5px; bottom: 5px;">
-				</div>
-				<h5 id="currentroundtext" style="color: #FFFFFF;"> Round: 0</h5>
+				<button id="chatpanelbutton" style="position: absolute; left: 5px;">
+					<svg xmlns="http://www.w3.org/2000/svg" width="25px" height= "25px" viewBox="0 0 24 24" fill="none">	
+						<path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" fill="#000000"/>
+					</svg>
+				</button>
+				<button id="playerlistbutton" style="position: absolute; left: 45px; height: 30px;">
+					<svg fill="#000000" width="25px" height="25px" viewBox="0 0 32 32" id="Outlined" xmlns="http://www.w3.org/2000/svg">
+						<g id="Fill">
+							<path d="M20,19a5,5,0,1,0-5-5A5,5,0,0,0,20,19Zm0-8a3,3,0,1,1-3,3A3,3,0,0,1,20,11Z"/>
+							<path d="M8.94,10a4,4,0,1,0-4-4A4,4,0,0,0,8.94,10Zm0-6a2,2,0,1,1-2,2A2,2,0,0,1,8.94,4Z"/>
+							<path d="M25,20H15a5,5,0,0,0-5,5v5h2V25a3,3,0,0,1,3-3H25a3,3,0,0,1,3,3v5h2V25A5,5,0,0,0,25,20Z"/>
+							<path d="M13,11H6a4,4,0,0,0-4,4v4H4V15a2,2,0,0,1,2-2h7Z"/>
+						</g>
+					</svg>
+				</button>
+				<img id="flagimage" style="position: absolute; right: 5px; width: 45px; height: 27px;"> </img>
+				<h5 id="currentroundtext" style="color: #FFFFFF; position: absolute; right: 60px;"> Round: 0</h5>
 			</div> 
 		</div>
 		<br>
@@ -230,6 +250,7 @@
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
 			var tile_unit_container_divs = {};
+			var tile_infrastructure_container_divs = {};
 			var army_divs = {}; // contains actual DOC div elements
 			var army_images = {}; // contains actual DOC img elements
 			var armies_per_tile = [];
@@ -262,9 +283,10 @@
 			
 			var country_flag_images = {};
 			var current_turn;
-			var nits_template_data = {}; // stores unit template stats (attack, defense, movement)
+			var units_template_data = {}; // stores unit template stats (attack, defense, movement)
 			var diplomacy = {};
-			
+			var capitals = {};
+
 			var current_round;
 			
 			var current_battle_open = -1;
@@ -297,8 +319,6 @@
 			const tile_move_possible_error = document.getElementById("thismovepossibleerror");
 			
 			const battle_section_title = document.getElementById("battletitle");
-			
-			const flag_section = document.getElementById("flagsection");
 			
 			const selected_units_div = document.getElementById("selectedunitsdiv");
 			
@@ -341,7 +361,9 @@
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	
 			const select_units_section = document.getElementById("selectunitssection");	
-			
+		
+			const player_current_production = document.getElementById("playercurrentproduction");
+
 			const casualty_selection_holder_info = document.getElementById("casualtyselectionholderinfo");	
 		
 			const casualty_selection_div_title = document.getElementById("casualtyselectionholdertitle");
@@ -359,7 +381,10 @@
 			
 			var custom_dice;
 			var max_dice_roll;
-			
+		
+			const right_bottom_bar = document.getElementById("rightbottombar");
+			const flag_image = document.getElementById("flagimage");
+
 			const socket = io();
 			
 			loadGame(game_id);

@@ -54,6 +54,8 @@ class Game:
 		self.countries_current_purchases = {}; # Stored because could carry over as well
 		self.countries_current_purchases_placement = {}; 
 		
+		self.capitals = {}; 
+		
 	def convertToDict(self):
 		# Is for getting rudimentary game data on lobby
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
@@ -342,6 +344,7 @@ def loadGameData():
 		data = literal_eval(countries_file.read());
 		countries = list(data["countries"].keys());
 		country_data = data["countries"];
+		capitals = data["capitals"];
 	units_data = {};
 	
 	with open(f"static/games/{folder}/units.txt") as units_file:
@@ -455,6 +458,8 @@ def loadGameData():
 	game.diplomacy = diplomacy;
 	game.production_rules = production_rules;
 	
+	game.capitals = capitals;
+	
 	return {};
 	
 @app.route('/get_init_game_data', methods=['POST'])
@@ -493,6 +498,7 @@ def sendInitGameData():
 		"countries_current_purchases": game.countries_current_purchases, 
 		"countries_current_purchases_placement": game.countries_current_purchases_placement, 
 		"production_rules": game.production_rules,
+		"capitals": game.capitals,
 	};
 	return data_dict;
 	
@@ -1120,7 +1126,7 @@ def placeUnits(data):
 		else:
 			game.armies[army_to_add_to]["unit_ids"].extend(unit_ids); 
 		for unit_id in unit_ids:
-			new_unit_dict = {"unit_type": unit_type, "army": army_to_add_to, "hitpoints": hitpoints, "location": place_location, "movement_points": game.units_data[unit_type]["Movement"]};
+			new_unit_dict = {"unit_type": unit_type, "owner": country, "army": army_to_add_to, "hitpoints": hitpoints, "location": place_location, "movement_points": game.units_data[unit_type]["Movement"]};
 			game.units[unit_id] = new_unit_dict;
 			commands.append({"command": "CREATE_UNIT", "new_unit_id": unit_id, "new_unit_dict": new_unit_dict});
 

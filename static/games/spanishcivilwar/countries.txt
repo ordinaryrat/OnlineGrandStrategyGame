@@ -12,5 +12,9 @@
 			"production": 10,
 			"production_options": ["Buy Militia", "Buy Infantry"]
 		},
+	},
+	"capitals": {
+		26: "Republicans",
+		3: "Nationalists",
 	}
 }
