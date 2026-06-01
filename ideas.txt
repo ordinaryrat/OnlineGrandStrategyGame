@@ -208,14 +208,15 @@ Main:
 16. Add some factory. Units can require a unit on tile to place. ✅ (5/30)
 
 Minor:
-1. Current production/pu amounts displayed on bottom right like 40 (+5)
-2. Current production amounts update on tile capture
-3. Some units stay in one spot on the tile unmoving. Like have an absolute position.
-4. Capital is conquered results in all pu's being lost and transferred to new owner
-5. Support decimal production costs
-6. Support multiple units in one production rule
-7. Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring ✅ (5/28)
-8. Units with no movement total (unit templates has 0 movement) are not hoverable/clickable.
+1. Current production/pu amounts displayed on bottom right like 40 (+5) ✅ (5/31)
+2. Current production amounts update on tile capture  ✅ (5/31)
+3. Some units stay in one spot on the tile unmoving. Like have an absolute position. (TODO for future)
+4. Capital's work and can be seen ✅ (5/31)
+5. Capital is conquered results in all pu's being lost and transferred to new owner
+6. Support decimal production costs (just kinda dumb)
+7. Support multiple units in one production rule ✅ (5/28)
+8. Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring ✅ (5/28)
+9. Units with no movement total (unit templates has 0 movement) are not hoverable/clickable. ✅ (5/31)
 
 Map wrapping
 
@@ -247,8 +248,10 @@ Low luck setting
 
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
 
-Support for multiple resources
+Support for multiple resources. Would require initializing some divs with the icons.
 
 Have it so that mouse motion doesn't pass through the panels
 
 Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
+
+Support having decorations

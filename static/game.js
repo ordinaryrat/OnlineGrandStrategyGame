@@ -227,6 +227,8 @@ async function loadGame(game_id) {
 	units_template_data = data.units_template_data;
 	battles = data.battles;
 
+	capitals = data.capitals;
+
 	production_rules = data.production_rules;
 
 	countries.forEach(loadFlagImage);
@@ -489,6 +491,9 @@ async function loadGame(game_id) {
 			const mouse_touching_army = getCollisionWithUnits(click_x, click_y);
 			if (mouse_touching_army != -1 && armies_per_id[mouse_touching_army]["owner"] == current_turn["for"]) {
 				got_click = true;
+				if (units_template_data[armies_per_id[mouse_touching_army]["unit_type"]]["Movement"] === 0) {
+					return;
+				}
 				if (pressedKeys["17"]) { // 17 --> CTRL KEY
 					var next_units_to_remove = [];
 					const army_units = armies_per_id[mouse_touching_army]["unit_ids"];
@@ -706,10 +711,13 @@ async function loadGame(game_id) {
 			}
 			var next_units_to_add_from_tile = [];
 			for (var army_id_here = 0; army_id_here < armies_per_tile[tile_selected].length; army_id_here++) {
-				const army_owner  = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["owner"];
+				const army_owner = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["owner"];
 				if (army_owner !== current_turn["for"]) {
 					continue;
-				}	
+				}
+				if (units_template_data[armies_per_id[armies_per_tile[tile_selected][army_id_here]]["unit_type"]]["Movement"] === 0) {
+					continue;
+				}
 		
 				const army_units_here = armies_per_id[armies_per_tile[tile_selected][army_id_here]]["unit_ids"];
 				console.log(selected_units);
@@ -777,6 +785,10 @@ async function loadGame(game_id) {
 			for (var army_on_tile_i = 0; army_on_tile_i < armies_per_tile[tile_selected].length; army_on_tile_i++) {
 				const army_here = armies_per_tile[tile_selected][army_on_tile_i];
 				
+				if (units_template_data[armies_per_id[army_here]["unit_type"]]["Movement"] === 0) {
+					continue;
+				}
+
 				if (players_countries[armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"]] === account) {
 					const units_in_army = armies_per_id[army_here]["unit_ids"];
 					var movement_levels_in_army = [];
@@ -1120,7 +1132,9 @@ function mapRespondToMouse(e) {
 	if (mouse_touching_army != -1) {
 		got_collision = true;
 		if (is_current_turn && current_turn["for"] == armies_per_id[mouse_touching_army]["owner"] && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {
-			army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["owner"]][armies_per_id[mouse_touching_army]["unit_type"]];
+			if (units_template_data[armies_per_id[mouse_touching_army]["unit_type"]]["Movement"] > 0) {
+				army_images[mouse_touching_army].src = hovered_unit_images[armies_per_id[mouse_touching_army]["owner"]][armies_per_id[mouse_touching_army]["unit_type"]];
+			}
 		}
 		unit_info_div.style.display = "flex";
 		
@@ -1139,7 +1153,7 @@ function mapRespondToMouse(e) {
 		unit_current_owner_text.innerText = armies_per_id[mouse_touching_army]["owner"];
 		unit_current_owner_flag.innerHTML = "";
 		unit_current_owner_flag.appendChild(country_flag_images[armies_per_id[mouse_touching_army]["owner"]]);
-		
+	
 		const min_army_movement = getArmyLowestMovement(armies_per_id[mouse_touching_army]["unit_ids"]);
 		const max_army_movement = getArmyMaxMovement(armies_per_id[mouse_touching_army]["unit_ids"]);
 		var movement_text_here;
@@ -1150,7 +1164,11 @@ function mapRespondToMouse(e) {
 		}
 		
 		unit_stats_text.innerText = `(${units_template_data[unit_type_name]["Attack"]} ATT, ${units_template_data[unit_type_name]["Defense"]} DEF, ${armies_per_id[mouse_touching_army]["hitpoints"]}/${units_template_data[unit_type_name]["HitPoints"]} HIT, ${movement_text_here}/${units_template_data[unit_type_name]["Movement"]} MOV)`;
-		
+
+
+		if (units_template_data[armies_per_id[mouse_touching_army]["unit_type"]]["Infrastructure"]) {
+			unit_stats_text.innerText += " Is Infrastructure";
+		}
 		// ${armies_per_id[mouse_touching_army]["movement_points"]}/ 
 		// Movement points are not stored in the army since individual units have that trait. Perhaps average movement points or min movement points. Either way though does not give the full picture and could be misleading.
 
@@ -1321,7 +1339,12 @@ function mapRespondToMouse(e) {
 				tile_info_div.style.display = "flex";
 
 				tile_hovered_text.innerText = tile_names[tile_id];
-				tile_value_text.innerText = tile_data[tile_id]["value"]
+				tile_value_text.innerText = tile_data[tile_id]["value"];
+			
+				if (capitals[tile_id] !== undefined) {
+					tile_value_text.innerText += ` |  Capital of ${capitals[tile_id]}`;
+				}
+
 				tile_current_owner_text.innerText = tile_owners[tile_id];
 
 				tile_current_owner_flag.innerHTML = "";

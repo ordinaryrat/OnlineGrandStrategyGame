@@ -115,7 +115,6 @@ async function refreshTurnSection() {
 			end_turn_button.style.display = "none";
 		}
 	}
-	flag_section.innerHTML = "";
-	const this_flag = country_flag_images[current_turn["for"]].cloneNode(true);
-	flag_section.appendChild(this_flag);
+	flag_image.src = country_flag_images[current_turn["for"]].src;
+	player_current_production.innerText = `${country_data[current_turn["for"]]["production"]} (+${calculatePlayerProductionGain(current_turn["for"])})`;
 }

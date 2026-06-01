@@ -97,8 +97,17 @@ function changeTileOwner(tile_to_change, to_owner) {
 	[_, tile_image_source] = getDataTileColor(tile_imgs[tile_to_change], tile_color);
 	tile_imgs[tile_to_change].src = tile_image_source;
 	minimap_tile_imgs[tile_to_change].src = tile_image_source;
+
+	var effects_current_turnholder = false;
 	
+	if (tile_owners[tile_to_change] === current_turn["for"] || to_owner === current_turn["for"]) {
+		effects_current_turnholder = true;
+	}
 	tile_owners[tile_to_change] = to_owner;
+
+	if (effects_current_turnholder) {
+		player_current_production.innerText = `${country_data[current_turn["for"]]["production"]} (+${calculatePlayerProductionGain(current_turn["for"])})`;
+	}
 }
 function initiateBattleCosmetics(tile_to_change, attacker, defender, direct_data=-1) {
 	const tile_color_1 = country_data[attacker]["color"];
@@ -191,4 +200,16 @@ function removeProductionUnits(country, unit_type, amount) {
 	} else {
 		rightbar_production_divs[unit_type].children[0].innerText = countries_current_purchases_placement[country][unit_type];
 	}
+}
+
+function calculatePlayerProductionGain(for_country) {
+	var production_gain = 0;
+
+	for (var tile_id_num in tile_owners) {
+		if (tile_owners[tile_id_num] === for_country) {
+			production_gain += tile_data[tile_id_num]["value"];
+		}
+	}
+
+	return production_gain;
 }
