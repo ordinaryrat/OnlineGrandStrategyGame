@@ -35,7 +35,7 @@ async function refreshTurnSection() {
 			turn_info_div.innerHTML = "";
 			if (current_turn["type"] === "place") {
 				const this_country_here = current_turn["for"];
-				if (Object.keys(countries_current_purchases_placement[this_country_here]).length === 0) {
+				if (Math.sumPrecise(Object.values(countries_current_purchases_placement[this_country_here])) === 0) {
 					endTurn();
 				} else {
 					new_units_purchased_section = document.createElement("div");

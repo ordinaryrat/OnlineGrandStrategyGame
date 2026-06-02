@@ -212,7 +212,7 @@ Minor:
 2. Current production amounts update on tile capture  ✅ (5/31)
 3. Some units stay in one spot on the tile unmoving. Like have an absolute position. (TODO for future)
 4. Capital's work and can be seen ✅ (5/31)
-5. Capital is conquered results in all pu's being lost and transferred to new owner
+5. Capital is conquered results in all pu's being lost and transferred to new owner ✅ (6/01)
 6. Support decimal production costs (just kinda dumb)
 7. Support multiple units in one production rule ✅ (5/28)
 8. Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring ✅ (5/28)
@@ -244,6 +244,8 @@ Sounds?
 
 Add garnish whenever flags are shown
 
+Multiple capitals?
+
 Low luck setting
 
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
@@ -255,3 +257,11 @@ Have it so that mouse motion doesn't pass through the panels
 Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
 
 Support having decorations
+
+Ships
+
+Transport Ships
+
+Some interfaces should hide when end turn pressed.
+
+Territory is reconquered from allies

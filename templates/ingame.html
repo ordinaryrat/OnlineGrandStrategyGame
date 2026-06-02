@@ -470,6 +470,9 @@
 					
 						case "CHANGE_COUNTRY_RESOURCES":
 							changeResourceAmount(command["country"], command["new_amount"]);	
+							if (command["country"] === current_turn["for"]) {
+								player_current_production.innerText = `${country_data[current_turn["for"]]["production"]} (+${calculatePlayerProductionGain(current_turn["for"])})`;
+							}
 							break;
 
 						case "PLAYER_BOUGHT_UNITS":

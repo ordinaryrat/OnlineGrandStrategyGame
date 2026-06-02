@@ -55,6 +55,7 @@ class Game:
 		self.countries_current_purchases_placement = {}; 
 		
 		self.capitals = {}; 
+		self.country_capitals = {}; 
 		
 	def convertToDict(self):
 		# Is for getting rudimentary game data on lobby
@@ -459,7 +460,8 @@ def loadGameData():
 	game.production_rules = production_rules;
 	
 	game.capitals = capitals;
-	
+	game.country_capitals = dict(zip(list(capitals.values()), list(capitals.keys()))); #just a little helper dictionary to speed up finding country capitals 
+
 	return {};
 	
 @app.route('/get_init_game_data', methods=['POST'])
@@ -665,16 +667,16 @@ def endTurn(data):
 	if game.turn_order[game.current_turn]["type"] == "endturn":	
 		# We gotta add to players current production units.
 		this_country = game.turn_order[game.current_turn]["for"];	
-		print(game.country_data);	
-		total_production = game.country_data[this_country]["production"];
-		for tile_id, owner in enumerate(game.owners):
-			if owner == this_country:	
-				total_production += game.tile_data[tile_id]["value"];
-	
-		print(total_production);
 		
-		game.country_data[this_country]["production"] = total_production;
-		commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": total_production});
+		print(game.country_capitals);
+		if (game.owners[game.country_capitals[this_country]] == this_country):
+			total_production = game.country_data[this_country]["production"];
+			for tile_id, owner in enumerate(game.owners):
+				if owner == this_country:	
+						total_production += game.tile_data[tile_id]["value"];
+				
+				game.country_data[this_country]["production"] = total_production;
+				commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": total_production});
 	game.current_turn += 1;
 
 	# Final one
@@ -784,6 +786,14 @@ def makeMove(data):
 		new_owner = game.turn_order[game.current_turn]["for"];
 		game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
 		commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
+		
+		if to_tile in game.capitals:
+			game.country_data[new_owner]["production"] += game.country_data[game.capitals[to_tile]]["production"]; 
+			commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": new_owner, "new_amount": game.country_data[new_owner]["production"]});
+			
+			game.country_data[game.capitals[to_tile]]["production"] = 0;
+			commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": game.capitals[to_tile], "new_amount": 0});
+
 	elif len(list(attackers.keys())) > 0 and len(list(defenders.keys())) > 0:
 		if to_tile not in game.battles:
 			# This will cause a battle
@@ -853,6 +863,12 @@ def progressBattle(data):
 			game.owners[battle_location] = battle["attacking_country"];
 			commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
 
+			if battle_location in game.capitals:
+				game.country_data[battle["attacking_country"]]["production"] += game.country_data[battle_location]["production"]; 
+				commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": battle["attacking_country"], "new_amount": game.country_data[new_owner]["production"]});
+				
+				game.country_data[game.capitals[battle_location]]["production"] = 0;
+				commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": game.capitals[battle_location], "new_amount": 0});
 		game.battles.pop(battle_location);
 		battle_over = True;
 	else:
@@ -992,6 +1008,13 @@ def progressBattle(data):
 			if battle["round"] % 2 == 0 or end_on_defender_loss:
 				game.owners[battle_location] = battle["attacking_country"];
 				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["attacking_country"]});
+					
+				if battle_location in game.capitals:
+					game.country_data[battle["attacking_country"]]["production"] += game.country_data[battle_location]["production"]; 
+					commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": battle["attacking_country"], "new_amount": game.country_data[new_owner]["production"]});
+					
+					game.country_data[game.capitals[battle_location]]["production"] = 0;
+					commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": game.capitals[battle_location], "new_amount": 0});
 			else:
 				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
 			game.battles.pop(battle_location);
