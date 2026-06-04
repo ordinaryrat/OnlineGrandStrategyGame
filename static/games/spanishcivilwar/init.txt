@@ -90,5 +90,8 @@
 		"Republicans": {
 			"Nationalists": "WAR",
 		}
+	},
+	"rules":  {
+		"worldwrap": True,
 	}
 }
