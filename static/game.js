@@ -227,6 +227,8 @@ async function loadGame(game_id) {
 	units_template_data = data.units_template_data;
 	battles = data.battles;
 
+	game_rules = data.game_rules;
+
 	capitals = data.capitals;
 
 	production_rules = data.production_rules;
@@ -255,60 +257,125 @@ async function loadGame(game_id) {
 		tile_container_div.classList.add("tilecontainerdiv");
 		
 		this_tile.onload = function() {
-			const tile_image = document.createElement("img");
-			var tile_data_here;
-			[tile_data_here, tile_image.src] = getDataTileColor(this_tile, tile_color);
+			for (var side = 0; side <= 2; side++) {
+				if (side === 1 && !game_rules["worldwrap"]) {
+					break;
+				}
+				const tile_image = document.createElement("img");
+				var tile_data_here;
+				[tile_data_here, tile_image.src] = getDataTileColor(this_tile, tile_color);
+				
+				tile_image.style.left = `${(map_size[0] * (side)) + x}px`;
+				tile_image.style.top = `${y}px`;
+				tile_image.style.position = "absolute";
+					
+				tile_image.classList.add("ignorepointerevents")
+				
+				tile_image.setAttribute("role", "button");
+				tile_image.id = `${id}`;
+				tiles_section.appendChild(tile_image);
+				
+				if (game_rules["worldwrap"]) {
+					switch (side) {
+						case 0:
+							tile_l_imgs[id] = tile_image;
+							break;
+						case 1:
+							tile_imgs[id] = tile_image;
+							break;
+						case 2:
+							tile_r_imgs[id] = tile_image;
+							break;
+					}
+				} else {
+					tile_imgs[id] = tile_image;
+				}
+				
+				tile_images[id] = tile_data_here;
+				
+				const new_minimap_tile_image = tile_image.cloneNode(true);
 			
-			tile_image.style.left = `${x}px`;
-			tile_image.style.top = `${y}px`;
-			tile_image.style.position = "absolute";
-			
-			tile_container_div.style.left = `${x}px`;
-			tile_container_div.style.top = `${y}px`;
-			
-			tile_container_div.style.width = `${(centers[id][0] - x) * 2}px`;
-			tile_container_div.style.height = `${(centers[id][1] - y) * 2}px`;
-			
-			tile_container_div.style.position = "absolute";
-			tile_container_div.style.alignItems = "center";
-			tile_container_div.style.display = "flex";
-			
-			tile_image.classList.add("ignorepointerevents")
-			
-			tile_image.setAttribute("role", "button");
-			tile_image.id = `${id}`;
-			tiles_section.appendChild(tile_image);
-			
-			tile_imgs[id] = tile_image;
-			tile_images[id] = tile_data_here;
-			
-			const new_minimap_tile_image = tile_image.cloneNode(true);
-		
-			new_minimap_tile_image.style.left = `${tile_positions[id][0]}px`;
-			new_minimap_tile_image.style.top = `${tile_positions[id][1]}px`;
-			minimap_holder_div.appendChild(new_minimap_tile_image);
+				new_minimap_tile_image.style.left = `${tile_positions[id][0]}px`;
+				new_minimap_tile_image.style.top = `${tile_positions[id][1]}px`;
+				minimap_holder_div.appendChild(new_minimap_tile_image);
 
-			minimap_tile_imgs[id] = new_minimap_tile_image;	
-		
+				minimap_tile_imgs[id] = new_minimap_tile_image;	
+				
+			}	
+
 			if (battles[id] != undefined) {
 				const this_battle = battles[id];
 				initiateBattleCosmetics(id, this_battle["attacking_country"], this_battle["defending_country"], direct_data=tile_data_here);
 			}
 		};
 		this_tile.src = `static/games/${game_folder}/tiles/${i}.png`;
-	    units_section.appendChild(tile_container_div);
-		tile_unit_container_divs[id] = tile_container_div;
-	}
-	// console.log("here");
-	const relief_image = document.createElement("img");
-	relief_image.src = `static/games/${game_folder}/relief.png`;
-	relief_image.style.position = "absolute";
-	// relief_image.style.left = "20px";
-	// relief_image.style.top = "80px";
-	relief_image.style.zIndex = "2";
-	relief_image.classList.add("ignorepointerevents");
-	game_div.appendChild(relief_image);
+
+		tile_container_div.style.left = `${(map_size[0] * (side)) + x}px`;
+		tile_container_div.style.top = `${y}px`;
+		
+		tile_container_div.style.width = `${(centers[id][0] - x) * 2}px`;
+		tile_container_div.style.height = `${(centers[id][1] - y) * 2}px`;
+		
+		tile_container_div.style.position = "absolute";
+		tile_container_div.style.alignItems = "center";
+		tile_container_div.style.display = "flex";
+		
+		units_section.appendChild(tile_container_div);
+		
+		if (game_rules["worldwrap"]) {
+			tile_unit_l_container_divs[id] = tile_container_div;
+			
+			const tile_c_container_div = tile_container_div.cloneNode(true);
+			const tile_r_container_div = tile_container_div.cloneNode(true);
+				
+			tile_c_container_div.style.left = `${map_size[0] + x}px`;
+			tile_r_container_div.style.left = `${(map_size[0] * 2) + x}px`;
+
+			tile_c_container_div.style.top = `${y}px`;
+			
+			tile_c_container_div.style.width = `${(centers[id][0] - x) * 2}px`;
+			tile_c_container_div.style.height = `${(centers[id][1] - y) * 2}px`;
+			
+			tile_c_container_div.style.position = "absolute";
+			tile_c_container_div.style.alignItems = "center";
+			tile_c_container_div.style.display = "flex";
 	
+			tile_r_container_div.style.top = `${y}px`;
+			
+			tile_r_container_div.style.width = `${(centers[id][0] - x) * 2}px`;
+			tile_r_container_div.style.height = `${(centers[id][1] - y) * 2}px`;
+			
+			tile_r_container_div.style.position = "absolute";
+			tile_r_container_div.style.alignItems = "center";
+			tile_r_container_div.style.display = "flex";
+		
+
+
+			tile_unit_container_divs[id] = tile_c_container_div;
+			tile_unit_r_container_divs[id] = tile_r_container_div;
+		
+			units_section.appendChild(tile_c_container_div);
+			units_section.appendChild(tile_r_container_div);
+		} else {
+			tile_unit_container_divs[id] = tile_container_div;
+		}
+	}
+	// console.log("here")k;
+
+
+	for (var side = 0; side <= 2; side++) {
+		if (side === 1 && !game_rules["worldwrap"]) {
+			break;
+		}
+		const relief_image = document.createElement("img");
+		relief_image.src = `static/games/${game_folder}/relief.png`;
+		relief_image.style.position = "absolute";
+		relief_image.style.left = `${side * map_size[0]}px`;
+		// relief_image.style.top = "80px";
+		relief_image.style.zIndex = "2";
+		relief_image.classList.add("ignorepointerevents");
+		game_div.appendChild(relief_image);
+	}	
 	units_per_id = data.units_per_id;
 	armies_per_id = data.armies_per_id;
 	armies_per_tile = data.armies_per_tile;
@@ -365,8 +432,39 @@ async function loadGame(game_id) {
 		
 		army_div.appendChild(army_image);
 		army_div.appendChild(army_unit_count);
-		tile_unit_container_divs[army.location].appendChild(army_div);
+	
+		console.log(tile_unit_l_container_divs);
+	
+		if (game_rules["worldwrap"]) {
+			tile_unit_l_container_divs[army.location].appendChild(army_div);
+			
+			const army_div_c = army_div.cloneNode(true);
+			const army_div_r = army_div.cloneNode(true);
+			
+			army_div_c.style.position = "relative";
+			army_div_c.style.zIndex = "3";
+			army_div_c.id = army_id;
+
+			army_div_r.style.position = "relative";
+			army_div_r.style.zIndex = "3";
+			army_div_r.id = army_id;
 		
+			const army_div_c_count = army_div_c.children[0];
+			const army_div_r_count = army_div_r.children[0];
+			
+			army_div_c_count.style.position = "absolute";
+			army_div_c_count.style.left = `${unit_image_data.width/2}px`;
+			army_div_c_count.style.top = `${(unit_image_data.height/2) - 10}px`;
+
+			army_div_r_count.style.position = "absolute";
+			army_div_r_count.style.left = `${unit_image_data.width/2}px`;
+			army_div_r_count.style.top = `${(unit_image_data.height/2) - 10}px`;
+			
+			tile_unit_container_divs[army.location].appendChild(army_div_c);
+			tile_unit_r_container_divs[army.location].appendChild(army_div_r);
+		} else {
+			tile_unit_container_divs[army.location].appendChild(army_div);
+		}
 		// unit_image.addEventListener('mouseenter', (e) => {	
 			// if (current_turn["for"] == current_country) {
 				// const unit_here = e.currentTarget;
@@ -948,7 +1046,11 @@ async function loadGame(game_id) {
 			} else if (relative_click_y_pos + Math.floor(map_location_box_height/2) > mini_map_rect.height) {
 				relative_click_y_pos = mini_map_rect.height - Math.floor(map_location_box_height/2);
 			}
-			game_div.scrollLeft = relative_click_x_pos / map_minimap_scale; 
+			if (game_rules["worldwrap"]) {
+				game_div.scrollLeft = map_size[0] + (relative_click_x_pos / map_minimap_scale); 
+			} else {
+				game_div.scrollLeft = relative_click_x_pos / map_minimap_scale; 
+			}
 			game_div.scrollTop = relative_click_y_pos / map_minimap_scale;
 		}
 	};
@@ -963,6 +1065,7 @@ async function loadGame(game_id) {
 	current_round = data.current_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
 	
+
 	console.log(unit_data_images_temp);	
 	for (var image_index_i = 0; image_index_i < unit_data_images_temp.length; image_index_i++) {
 		await unit_data_images_temp[image_index_i];
@@ -981,11 +1084,15 @@ async function loadGame(game_id) {
 		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
 	}
 	initializeMinimap();
-			
+
 	minimap_holder_div.style.scale = map_minimap_scale;
 	minimap_holder_div.style.backgroundColor = "#000000";
 	minimap_holder_div.style.removeProperty("display");
 	mapRespondToMouse(-1);
+	
+	if (game_rules["worldwrap"]) {
+		game_div.scrollLeft = map_size[0];
+	}
 }
 
 function getCollisionWithTiles(click_x, click_y) {
@@ -1405,8 +1512,15 @@ function initializeMinimap() {
 	map_location_box.style.top = "0px";
 	
 	game_div.onscroll = function(){
-		map_location_box.style.left = `${Math.ceil(game_div.scrollLeft * map_minimap_scale)}px`;
-		map_location_box.style.top = `${Math.ceil(game_div.scrollTop * map_minimap_scale)}px`;
+		if (game_rules["worldwrap"]) {
+			if (game_div.scrollLeft < map_size[0] * 0.5) {
+				game_div.scrollLeft += map_size[0];
+			} else if (game_div.scrollLeft > map_size[0] * 1.5) {
+				game_div.scrollLeft -= map_size[0];
+			}
+		}
+		map_location_box.style.left = `${Math.ceil((game_div.scrollLeft %  map_size[0])  * map_minimap_scale)}px`;
+		map_location_box.style.top = `${Math.ceil((game_div.scrollTop % map_size[1]) * map_minimap_scale)}px`;
 	};
 
 	minimap_holder_div.style.scale = map_minimap_scale;
