@@ -28,7 +28,7 @@ function createArmy(new_army_id, new_army_data) {
 	army_image.classList.add("ignorepointerevents");
 	
 	if (!(army_unit_type in unit_images)) {
-		// Technoically can get stuff from here
+		// Technically can get stuff from here
 		const unit_data_image = new Image();
 		
 		unit_data_image.onload = function() {
