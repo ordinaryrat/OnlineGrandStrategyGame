@@ -122,7 +122,8 @@
 			<div id="rightbar" class="rightbar">
 				<div id="minimap" class="minimap">
 					<div id="minimapholder" style="display: none; position: absolute; left: 0px; top: 0px;"> </div>
-					<div id="maplocationbox" class="maplocationbox"></div>
+					<div id="maplocationbox1" class="maplocationbox"></div>
+					<div id="maplocationbox2" class="maplocationbox" style="display: none;"></div>
 				</div>
 				<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
 				<div id="battlesection" class="battlesection"></div>
@@ -213,8 +214,11 @@
 			const units_section = document.getElementById("units");
 			const right_bar = document.getElementById("rightbar");
 			const mini_map = document.getElementById("minimap");
-			const map_location_box = document.getElementById("maplocationbox");
-			
+			const map_location_box_1 = document.getElementById("maplocationbox1");
+			const map_location_box_2 = document.getElementById("maplocationbox2");
+			var map_location_box_width;
+			var map_location_box_height;
+
 			const battles_section = document.getElementById("battlesection");
 			
 			const turn_info_div = document.getElementById("turninfo");
@@ -244,14 +248,24 @@
 
 			var tile_owners = [];
 			var tile_images = [];
-			var tile_imgs = []; // Actual div elements
-			
+			var tile_l_imgs = []; // Left worldwrap divs
+			var tile_imgs = []; // Center/Default worldwrap divs
+			var tile_r_imgs = []; // Right worldwrap divs
+
 			var tile_names = [];
 			var unit_images = {}; // a bit weird here. this one stores the actual data
 			var hovered_unit_images = {}; // this one stores links to canvas versions of the hovered ones
+			
+			var tile_unit_l_container_divs = {};
 			var tile_unit_container_divs = {};
+			var tile_unit_r_container_divs = {};
+
 			var tile_infrastructure_container_divs = {};
 			var army_divs = {}; // contains actual DOC div elements
+			var army_divs_r = {}; // contains actual DOC div elements
+			var army_divs_l = {}; // contains actual DOC div elements
+			var unit_data_images_temp = [];	
+
 			var army_images = {}; // contains actual DOC img elements
 			var armies_per_tile = [];
 			var armies_per_id = {};
@@ -263,7 +277,9 @@
 			var battles = []; // not updated live
 		
 			var tile_positions = [];
-		
+	
+			var game_rules = [];
+
 			var map_minimap_scale;
 			var scroll_mini_map = false;
 			var map_size;

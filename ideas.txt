@@ -218,50 +218,49 @@ Minor:
 8. Perhaps make it so that production rules are stored and production rule sets just need to be added to player in configuring ✅ (5/28)
 9. Units with no movement total (unit templates has 0 movement) are not hoverable/clickable. ✅ (5/31)
 
+Map Wrapping:
+1. Worldwrap option ✅ (6/03)
+2. Map Tiles Wrap around ✅ (6/03)
+3. Minimap Current Position Box goes to correct location (loops over) ✅ (6/04)
+4. Units are placed and selectable on all 3. ✅ (6/04)
+5. Make sure world wrap properly works with commands ✅ (6/04)
+
+Will need to take look at how units are created on tiles and then modify it to place on all three in all cases.
+
+
+We should make a new scenario where all this stuff matters more
+Navies and worldwrap. Maybe allies.
+
+GAME:
 Map wrapping
 
 When dragging stuff some panels can have highlighting removed.
-
 Rightbar should say all things the player is doing
-
 When there is only 1 of a unit, it should not have a number next to it. This number can just be hidden but value/element can still be there. May involve implementing drawUnitSprite() for areas with duplicated and similar code.
-
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
-
 Every point with max button could get min button.
-
 Hitpoints
-
-Turns (various other turns that aren't filled out, like production).
-
+Turns (various other turns that aren't filled out, like bidding).
 Developing interfaces ingame (like current round)
-
 History and undo?
-
 Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
-
 Sounds?
-
 Add garnish whenever flags are shown
-
 Multiple capitals?
-
 Low luck setting
-
 Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
-
 Support for multiple resources. Would require initializing some divs with the icons.
-
 Have it so that mouse motion doesn't pass through the panels
-
 Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
-
 Support having decorations
-
 Ships
-
 Transport Ships
-
 Some interfaces should hide when end turn pressed.
-
 Territory is reconquered from allies
+Diplomacy panel
+Add a variety of miscellaneous rules
+
+WEBSITE:
+Actually develop out lobby system. Allows for country selection.
+Develop profile personalization
+Forum Posts
