@@ -150,37 +150,6 @@ function addUnitsToBottomBar(units_to_add) {
 //		}
 	}
 }
-
-function removeUnitsToArmyDisplay(units_to_remove, destroy_original = false) {
-	// Because this function uses the army values for these units, it needs to be done first before and units/armies are deleted.
-	for (var this_unit_id = 0; this_unit_id < units_to_remove.length; this_unit_id++) {
-		const unit_id = units_to_remove[this_unit_id];
-		const army_size_value = parseInt(army_divs[units_per_id[unit_id]["army"]].children[1].innerText) - 1;
-		army_divs[units_per_id[unit_id]["army"]].children[1].innerText = army_size_value;
-		
-		if (army_size_value === 0) {
-			if (destroy_original) {
-				army_divs[units_per_id[unit_id]["army"]].remove();
-				army_images[units_per_id[unit_id]["army"]].remove();
-			} else {
-				army_divs[units_per_id[unit_id]["army"]].style.display = "none";
-			}
-		}
-	}
-}
-function addUnitsToArmyDisplay(units_to_add) {
-	for (var this_unit_id = 0; this_unit_id < units_to_add.length; this_unit_id++) {
-		const unit_id = units_to_add[this_unit_id];
-		const unit_army_div = army_divs[units_per_id[unit_id]["army"]];
-
-		if (unit_army_div.style.display === "none") {
-			unit_army_div.style.removeProperty("display");
-		}
-		const army_size_value = parseInt(unit_army_div.children[1].innerText) + 1;
-		unit_army_div.children[1].innerText = army_size_value;
-	}
-}
-
 async function loadGame(game_id) {
 	const response = await fetch("/get_init_game_data", {
 		method: "POST",
@@ -310,7 +279,7 @@ async function loadGame(game_id) {
 		};
 		this_tile.src = `static/games/${game_folder}/tiles/${i}.png`;
 
-		tile_container_div.style.left = `${(map_size[0] * (side)) + x}px`;
+		tile_container_div.style.left = `${x}px`;
 		tile_container_div.style.top = `${y}px`;
 		
 		tile_container_div.style.width = `${(centers[id][0] - x) * 2}px`;
@@ -349,8 +318,6 @@ async function loadGame(game_id) {
 			tile_r_container_div.style.alignItems = "center";
 			tile_r_container_div.style.display = "flex";
 		
-
-
 			tile_unit_container_divs[id] = tile_c_container_div;
 			tile_unit_r_container_divs[id] = tile_r_container_div;
 		
@@ -380,126 +347,10 @@ async function loadGame(game_id) {
 	armies_per_id = data.armies_per_id;
 	armies_per_tile = data.armies_per_tile;
 	
-	var unit_data_images_temp = [];	
+	unit_data_images_temp = [];	
 	
 	for (var army_id in armies_per_id) {
-		const army = armies_per_id[army_id];
-		const army_div = document.createElement("div");
-		const army_image = document.createElement("img");
-		const army_unit_count = document.createElement("h5");	
-	
-		const army_unit_count_c = document.createElement("h5");	
-		const army_unit_count_r = document.createElement("h5");	
-	
-		army_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
-		army_image.classList.add("ignorepointerevents");
-		
-		if (!(army.unit_type in unit_images)) {
-			// Might as well get the hovered ones from here as well	
-			let new_promise = new Promise((resolve, reject) => {
-				const unit_data_image = new Image();
-				const unit_promise_index = unit_data_images_temp.length + 1;	
-				unit_data_image.onload = function() {
-					[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
-					unit_images[army.unit_type] = unit_image_data;
-				
-					if (hovered_unit_images[army.owner] === undefined) {
-						hovered_unit_images[army.owner] = {};
-					}
-					hovered_unit_images[army.owner][army.unit_type] = hovered_source;
-				
-					army_unit_count.classList.add("ignorepointerevents");
-					army_unit_count.style.position = "absolute";
-					army_unit_count.style.left = `${unit_image_data.width/2}px`;
-					army_unit_count.style.top = `${(unit_image_data.height/2) - 10}px`;
-			
-					if (game_rules["worldwrap"]) {
-						army_unit_count_c.style.position = "absolute";
-						army_unit_count_c.style.left = `${unit_image_data.width/2}px`;
-						army_unit_count_c.style.top = `${(unit_image_data.height/2) - 10}px`;
-					
-						army_unit_count_r.style.position = "absolute";
-						army_unit_count_r.style.left = `${unit_image_data.width/2}px`;
-						army_unit_count_r.style.top = `${(unit_image_data.height/2) - 10}px`;
-
-						army_unit_count_c.style.color = "#FFFFFF";
-						army_unit_count_c.style.fontWeight = "bold";
-						army_unit_count_c.innerText = army.unit_ids.length;
-
-						army_unit_count_r.style.color = "#FFFFFF";
-						army_unit_count_r.style.fontWeight = "bold";
-						army_unit_count_r.innerText = army.unit_ids.length;
-						
-						console.log("Army unit count c");
-						console.log(army_unit_count_c);
-						console.log(army_div_c);
-
-						army_div_c.appendChild(army_unit_count_c);
-						army_div_r.appendChild(army_unit_count_r);
-					}
-
-					resolve(unit_images[army.unit_type].width);	
-					// We are doing this purely to make sure that the file is actually loaded. This actually became an issue specifically with trying to make refreshes show the currently open battle	
-				}
-			
-				unit_data_image.src = `static/games/${game_folder}/units/${army.owner}/${army.unit_type}.png`;
-			});
-			unit_data_images_temp.push(new_promise);
-		}
-		
-		army_unit_count.style.color = "#FFFFFF";
-		army_unit_count.style.fontWeight = "bold";
-		army_unit_count.innerText = army.unit_ids.length;
-		
-		army_div.style.position = "relative";
-		army_div.style.zIndex = "3";
-		army_div.id = army_id;
-		
-		army_images[army_id] = army_image;
-		
-		army_div.appendChild(army_image);
-
-		const army_div_c = army_div.cloneNode(true);
-		const army_div_r = army_div.cloneNode(true);
-
-		if (game_rules["worldwrap"]) {
-			army_divs_l[army_id] = army_div;
-			army_divs[army_id] = army_div_c;
-			army_divs_r[army_id] = army_div_r;
-		} else {
-			army_divs[army_id] = army_div;
-		}
-		
-		army_div.appendChild(army_unit_count);
-	
-		if (game_rules["worldwrap"]) {
-			tile_unit_l_container_divs[army.location].appendChild(army_div);
-			
-			army_div_c.style.position = "relative";
-			army_div_c.style.zIndex = "3";
-			army_div_c.id = `${army_id}c`;
-
-			army_div_r.style.position = "relative";
-			army_div_r.style.zIndex = "3";
-			army_div_r.id = `${army_id}r`;
-		
-			tile_unit_container_divs[army.location].appendChild(army_div_c);
-			tile_unit_r_container_divs[army.location].appendChild(army_div_r);
-		} else {
-			tile_unit_container_divs[army.location].appendChild(army_div);
-		}
-		// unit_image.addEventListener('mouseenter', (e) => {	
-			// if (current_turn["for"] == current_country) {
-				// const unit_here = e.currentTarget;
-				// if (current_country == units_per_id[unit_here.id]["owner"]) { 
-					// unit_here.src = hovered_unit_images[units_per_id[unit_here.id]["unit_type"]];
-				// }
-			// }
-		// });
-		// unit_image.addEventListener('mouseleave', (e) => {	
-			// const unit_here = e.currentTarget;
-			// unit_image.src = `static/games/${game_folder}/units/${unit.owner}/${unit.unit_type}.png`;
-		// });
+		createArmy(army_id, armies_per_id[army_id], push_on_tile=false);	
 	}
 
 	game_div.addEventListener('scroll', (e) => {	
@@ -610,6 +461,7 @@ async function loadGame(game_id) {
 		// Should not be clickable on units, if its not your turn
 		if (is_current_turn && (current_turn["type"] == "combat" || current_turn["type"] == "non-combat")) {		
 			const mouse_touching_army = getCollisionWithUnits(click_x, click_y);
+			console.log(mouse_touching_army);
 			if (mouse_touching_army != -1 && armies_per_id[mouse_touching_army]["owner"] == current_turn["for"]) {
 				got_click = true;
 				if (units_template_data[armies_per_id[mouse_touching_army]["unit_type"]]["Movement"] === 0) {
@@ -1148,7 +1000,7 @@ function getCollisionWithUnits(click_x, click_y) {
 	if (game_rules["worldwrap"]) {
 		click_x %= map_size[0];
 	}
-
+	
 	for (var army_id in armies_per_id) {
 		const army_data = armies_per_id[army_id];
 		
@@ -1159,12 +1011,13 @@ function getCollisionWithUnits(click_x, click_y) {
 		}
 		
 		const army_rect = army_divs[army_id].getBoundingClientRect();
+
 		var army_x = parseInt(army_rect.left);
 		var army_y = parseInt(army_rect.top);
 		
 		army_x = (game_div.scrollLeft + (army_x - 5)) % map_size[0];
 		army_y = (game_div.scrollTop + (army_y - 65));
-	
+		
 		if (click_x < army_x || click_y < army_y) {
 			continue;
 		}
@@ -1395,7 +1248,7 @@ function mapRespondToMouse(e) {
 						
 						const start_x = this_scaling * ((side * map_size[0]) + centers[path[i]][0] - game_div.scrollLeft);
 						const start_y = this_scaling * (centers[path[i]][1] - game_div.scrollTop);
-						const end_x = this_scaling * (centers[path[i + 1]][0] - game_div.scrollLeft);
+						const end_x = this_scaling * ((side * map_size[0]) + centers[path[i + 1]][0] - game_div.scrollLeft);
 						const end_y = this_scaling * (centers[path[i + 1]][1] - game_div.scrollTop);						
 
 						ctx.lineWidth = 5;
@@ -1451,6 +1304,7 @@ function mapRespondToMouse(e) {
 								}
 								ctx.fill();
 							}
+							ctx.closePath();
 						}
 					}
 				}

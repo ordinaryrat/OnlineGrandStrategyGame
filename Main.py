@@ -56,7 +56,9 @@ class Game:
 		
 		self.capitals = {}; 
 		self.country_capitals = {}; 
-		
+	
+		self.game_rules = {};
+	
 	def convertToDict(self):
 		# Is for getting rudimentary game data on lobby
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
@@ -337,7 +339,8 @@ def loadGameData():
 		units = data["units"];
 		turn_order = data["turnorder"];
 		diplomacy = data["diplomacy"];
-	
+		game_rules = data["rules"];
+		
 	for country in diplomacy.keys():
 		diplomacy[country][country] = "ALLY";
 	
@@ -459,6 +462,8 @@ def loadGameData():
 	game.diplomacy = diplomacy;
 	game.production_rules = production_rules;
 	
+	game.game_rules = game_rules;
+	
 	game.capitals = capitals;
 	game.country_capitals = dict(zip(list(capitals.values()), list(capitals.keys()))); #just a little helper dictionary to speed up finding country capitals 
 
@@ -501,6 +506,7 @@ def sendInitGameData():
 		"countries_current_purchases_placement": game.countries_current_purchases_placement, 
 		"production_rules": game.production_rules,
 		"capitals": game.capitals,
+		"game_rules": game.game_rules,
 	};
 	return data_dict;
 	
