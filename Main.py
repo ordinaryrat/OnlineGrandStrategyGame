@@ -750,7 +750,7 @@ def makeMove(data):
 			if army_id in armies_fully_selected:
 				game.army_locations[game.armies[army_id]["location"]].remove(army_id);
 				game.armies.pop(army_id);
-			commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": join_army, "units_to_move": selected_in_armies[army_id], "destroy_original": army_id in armies_fully_selected});
+			commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": join_army, "units_to_move": selected_in_armies[army_id], "destroy_original": army_id in armies_fully_selected, "add_to_end": True});
 			
 		else:
 			if army_id in armies_fully_selected:
@@ -775,7 +775,7 @@ def makeMove(data):
 				
 				game.army_locations[to_tile].append(new_army_id);
 				
-				commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False});
+				commands.append({"command": "UNIT_CHANGE_ARMIES", "original_army": army_id, "new_army": new_army_id, "units_to_move": selected_in_armies[army_id], "destroy_original": False, "add_to_end": False});
 		
 	attackers = {};
 	defenders = {};

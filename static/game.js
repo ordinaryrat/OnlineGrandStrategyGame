@@ -120,8 +120,8 @@ function addUnitsToBottomBar(units_to_add) {
 				new_unit_count_text.style.color = "#FFFFFF";
 				
 				new_units_moving_mouse_tooltip_count_text.style.position = "absolute";
-				new_units_moving_mouse_tooltip_count_text.style.left = `${unit_images[units_per_id[unit_here]["unit_type"]].width/2}px`;
-				new_units_moving_mouse_tooltip_count_text.style.top = `${(unit_images[units_per_id[unit_here]["unit_type"]].height/2) - 10}px`;
+				new_units_moving_mouse_tooltip_count_text.style.left = `${unit_images[units_per_id[unit_here]["owner"]][units_per_id[unit_here]["unit_type"]].width/2}px`;
+				new_units_moving_mouse_tooltip_count_text.style.top = `${(unit_images[units_per_id[unit_here]["owner"]][units_per_id[unit_here]["unit_type"]].height/2) - 10}px`;
 				new_units_moving_mouse_tooltip_count_text.style.color = "#FFFFFF";
 				
 				// Here put below into this text pos
@@ -369,9 +369,6 @@ async function loadGame(game_id) {
 			
 			const interface_scale = parseFloat(battle_holder_div.style.scale);
 			
-//			battle_bounding_rect.width *= interface_scale;
-//			battle_bounding_rect.height *= interface_scale;
-			
 			if (base_click_x > battle_bounding_rect.left && base_click_x < battle_bounding_rect.left + battle_bounding_rect.width && base_click_y > battle_bounding_rect.top && base_click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
 			
 				mouse_y_pos_on_interface = (base_click_y - battle_bounding_rect.top);
@@ -379,8 +376,6 @@ async function loadGame(game_id) {
 					holding_down_on_interface = 1;
 					mouse_x_pos_on_interface = (base_click_x - battle_bounding_rect.left);
 				}
-//				console.log(mouse_x_pos_on_interface);
-//				console.log(mouse_y_pos_on_interface);
 			}
 		}
 		if (casualty_selection_div_open) {
@@ -450,7 +445,14 @@ async function loadGame(game_id) {
 				return;
 			}
 		}
-		
+		if (unit_place_panel_open) {
+			const unit_place_panel_rect = unit_place_panel.getBoundingClientRect();
+			const interface_scale = parseFloat(unit_place_panel.style.scale);
+			if (base_click_x > unit_place_panel_rect.left && base_click_x < unit_place_panel_rect.left + unit_place_panel_rect.width && base_click_y > unit_place_panel_rect.top && base_click_y < unit_place_panel_rect.top + unit_place_panel_rect.height) {
+				return;			
+			
+			}
+		}	
 		const click_x = game_div.scrollLeft + (base_click_x - 5);
 		const click_y = game_div.scrollTop + (base_click_y - 65);
 		
@@ -549,7 +551,7 @@ async function loadGame(game_id) {
 				}
 	
 				// Tile being clicked on and its place mode, so we should open placement panel
-				unit_place_pnel_open = true;
+				unit_place_panel_open = true;
 				unit_place_panel.style.display = "flex";
 				
 				unit_placement_current_location = tile_selected;
@@ -666,10 +668,11 @@ async function loadGame(game_id) {
 						unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
 					}
 				}	
-			}
-			if (invalid_units === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
-				unit_place_panel_open = false;
-				unit_place_panel.style.display = "none";
+				if (invalid_units === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
+					console.log("THIS is happening");
+					unit_place_panel_open = false;
+					unit_place_panel.style.display = "none";
+				}
 			}
 			return;
 		}
@@ -1004,7 +1007,7 @@ function getCollisionWithUnits(click_x, click_y) {
 	for (var army_id in armies_per_id) {
 		const army_data = armies_per_id[army_id];
 		
-		const unit_image = unit_images[army_data.unit_type];
+		const unit_image = unit_images[army_data["owner"]][army_data.unit_type];
 		
 		if (!unit_image) {
 		    continue;
@@ -1066,6 +1069,8 @@ function getArmyLowestMovement(units) {
 function mapRespondToMouse(e) {
 	var click_x;
 	var click_y;
+
+		
 	
 	// We gotta have mouse_x_pos_on_interface to hold correct so replace specifics
 	if (holding_down_on_interface > 0) {
@@ -1090,6 +1095,59 @@ function mapRespondToMouse(e) {
 			current_mouse_y = e.pageY;
 		}
 		return;
+	}
+	if (e === -1) {
+		click_x = game_div.scrollLeft + (current_mouse_x);
+		click_y = game_div.scrollTop + (current_mouse_y);
+	} else {
+		current_mouse_x = e.pageX;
+		current_mouse_y = e.pageY;
+		click_x = game_div.scrollLeft + (e.pageX);
+		click_y = game_div.scrollTop + (e.pageY);
+	}
+
+	if (unit_production_panel_open) {
+		const unit_production_panel_rect = unit_production_panel.getBoundingClientRect();
+		const interface_scale = parseFloat(unit_production_panel.style.scale);
+		if (click_x > unit_production_panel_rect.left && click_x < unit_production_panel_rect.left + unit_production_panel_rect.width && click_y > unit_production_panel_rect.top && click_y < unit_production_panel_rect.top + unit_production_panel_rect.height) {
+			console.log("ending here");
+			return;			
+		}
+	}	
+	if (current_battle_open != -1) {
+		const battle_bounding_rect = battle_holder_div.getBoundingClientRect();
+		
+		const interface_scale = parseFloat(battle_holder_div.style.scale);
+		
+		if (click_x > battle_bounding_rect.left && click_x < battle_bounding_rect.left + battle_bounding_rect.width && click_y > battle_bounding_rect.top && click_y < battle_bounding_rect.top + battle_bounding_rect.height) {
+			return;			
+		}
+	}
+	if (casualty_selection_div_open) {
+		const casualty_selection_bounding_rect = casualty_selection_div.getBoundingClientRect();
+		const interface_scale = parseFloat(casualty_selection_div.style.scale);
+		
+		if (click_x > casualty_selection_bounding_rect.left && click_x < casualty_selection_bounding_rect.left + casualty_selection_bounding_rect.width && click_y > casualty_selection_bounding_rect.top && click_y < casualty_selection_bounding_rect.top + casualty_selection_bounding_rect.height) {
+			return;			
+		}
+	}
+
+	if (units_selected_div_open) {
+		const unit_selection_bounding_rect = units_selected_section.getBoundingClientRect();
+		const interface_scale = parseFloat(units_selected_section.style.scale);
+		
+		if (click_x > unit_selection_bounding_rect.left && click_x < unit_selection_bounding_rect.left + unit_selection_bounding_rect.width && click_y > unit_selection_bounding_rect.top && click_y < unit_selection_bounding_rect.top + unit_selection_bounding_rect.height) {
+			return;			
+		}
+	}
+	
+	if (unit_place_panel_open) {
+		const unit_place_panel_rect = unit_place_panel.getBoundingClientRect();
+		const interface_scale = parseFloat(unit_place_panel.style.scale);
+		if (click_x > unit_place_panel_rect.left && click_x < unit_place_panel_rect.left + unit_place_panel_rect.width && click_y > unit_place_panel_rect.top && click_y < unit_place_panel_rect.top + unit_place_panel_rect.height) {
+			return;			
+		
+		}
 	}
 	if (e === -1) {
 		click_x = game_div.scrollLeft + (current_mouse_x - 5);
@@ -1571,8 +1629,8 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
 	
 	new_unit_battle_count_text.style.position = "absolute";
-	new_unit_battle_count_text.style.left = `${unit_images[unit_type].width/2}px`;
-	new_unit_battle_count_text.style.top = `${(unit_images[unit_type].height/2) - 10}px`;
+	new_unit_battle_count_text.style.left = `${unit_images[owner][unit_type].width/2}px`;
+	new_unit_battle_count_text.style.top = `${(unit_images[owner][unit_type].height/2) - 10}px`;
 	new_unit_battle_count_text.style.color = "#FFFFFF";
 	new_unit_battle_count_text.innerText = count;
 			

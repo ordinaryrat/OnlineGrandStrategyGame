@@ -85,6 +85,6 @@
 		}
 	},
 	"rules":  {
-		"worldwrap": True,
+		"worldwrap": False,
 	}
 }
