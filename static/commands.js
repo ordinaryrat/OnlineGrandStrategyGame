@@ -45,14 +45,17 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 	army_image.classList.add("ignorepointerevents");
 	
 	const valid_image_preexists = (army_unit_type in unit_images);
-	if (!(army_unit_type in unit_images)) {
+	if (!(army_owner in unit_images)) {
+		unit_images[army_owner] = {};
+	}
+	if (!(army_unit_type in unit_images[army_owner])) {
 		// Might as well get the hovered ones from here as well	
 		let new_promise = new Promise((resolve, reject) => {
 			const unit_data_image = new Image();
 			const unit_promise_index = unit_data_images_temp.length + 1;	
 			unit_data_image.onload = function() {
 				[unit_image_data, hovered_source] = getDataTileColor(unit_data_image, -1, modifier=30);
-				unit_images[army_unit_type] = unit_image_data;
+				unit_images[army_owner][army_unit_type] = unit_image_data;
 			
 				if (hovered_unit_images[army_owner] === undefined) {
 					hovered_unit_images[army_owner] = {};
@@ -89,7 +92,7 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 					army_div_r.appendChild(army_unit_count_r);
 				}
 
-				resolve(unit_images[army_unit_type].width);	
+				resolve(unit_images[army_owner][army_unit_type].width);	
 				// We are doing this purely to make sure that the file is actually loaded. This actually became an issue specifically with trying to make refreshes show the currently open battle	
 			}
 		
@@ -99,14 +102,23 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 	} else {		
 		army_unit_count.classList.add("ignorepointerevents");
 		army_unit_count.style.position = "absolute";
-		army_unit_count.style.left = `${unit_images[army_unit_type].width/2}px`;
-		army_unit_count.style.top = `${(unit_images[army_unit_type].height/2) - 10}px`;
+		army_unit_count.style.left = `${unit_images[army_owner][army_unit_type].width/2}px`;
+		army_unit_count.style.top = `${(unit_images[army_owner][army_unit_type].height/2) - 10}px`;
 	}
 	
 	army_unit_count.style.color = "#FFFFFF";
 	army_unit_count.style.fontWeight = "bold";
 	army_unit_count.innerText = new_army_data.unit_ids.length;
-	
+
+	if (new_army_data.unit_ids.length === 1) {
+		army_unit_count.style.display = "none";
+
+		if (game_rules["worldwrap"]) {
+			army_unit_count_c.style.display = "none";
+			army_unit_count_r.style.display = "none";
+		}
+	}
+
 	army_div.style.position = "relative";
 	army_div.style.zIndex = "3";
 	army_div.id = new_army_id;
@@ -140,7 +152,7 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 		tile_unit_container_divs[new_army_location].appendChild(army_div_c);
 		tile_unit_r_container_divs[new_army_location].appendChild(army_div_r);
 
-		var unit_image_data = unit_images[army_unit_type];
+		var unit_image_data = unit_images[army_owner][army_unit_type];
 
 		if (valid_image_preexists) {
 			army_unit_count_c.style.position = "absolute";
@@ -174,7 +186,7 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 		army_div.appendChild(army_unit_count);
 	}
 }
-function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_original) {
+function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_original, add_to_end) {
 	removeUnitsToArmyDisplay(units_to_move, destroy_original);
 	for (var units_to_move_num = 0; units_to_move_num < units_to_move.length; units_to_move_num++) {
 		const unit_id_here = units_to_move[units_to_move_num];
@@ -183,7 +195,9 @@ function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_
 		armies_per_id[original_army_id]["unit_ids"].splice(armies_per_id[original_army_id]["unit_ids"].indexOf(unit_id_here), 1);
 		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
 	}
-	addUnitsToArmyDisplay(units_to_move); 
+	if (add_to_end) {
+		addUnitsToArmyDisplay(units_to_move); 
+	}
 }
 function addUnitsToArmy(new_army_id, units_to_add) {
 	for (var unit_to_add_num in units_to_add) {
@@ -363,6 +377,20 @@ function removeUnitsToArmyDisplay(units_to_remove, destroy_original = false) {
 					army_divs_r[units_per_id[unit_id]["army"]].style.display = "none";
 				}
 			}
+		} 
+		else if (army_size_value === 1) {
+			army_divs[units_per_id[unit_id]["army"]].children[1].style.display = "none";
+			if (game_rules["worldwrap"]) {
+				army_divs_l[units_per_id[unit_id]["army"]].children[1].style.display = "none";
+				army_divs_r[units_per_id[unit_id]["army"]].children[1].style.display = "none";
+			}		
+		}
+		else {
+			army_divs[units_per_id[unit_id]["army"]].children[1].style.removeProperty("display");
+			if (game_rules["worldwrap"]) {
+				army_divs_l[units_per_id[unit_id]["army"]].style.removeProperty("display");
+				army_divs_r[units_per_id[unit_id]["army"]].style.removeProperty("display");
+			}
 		}
 	}
 }
@@ -381,9 +409,24 @@ function addUnitsToArmyDisplay(units_to_add) {
 
 		const army_size_value = parseInt(unit_army_div.children[1].innerText) + 1;
 		unit_army_div.children[1].innerText = army_size_value;
+		
 		if (game_rules["worldwrap"]) {
 			army_divs_l[units_per_id[unit_id]["army"]].children[1].innerText = army_size_value;
-			army_divs_r[units_per_id[unit_id]["army"]].children[1].innerText = army_size_value;
+			army_divs_r[units_per_id[unit_id]["army"]].children[1].innerText = army_size_value;	
+		}
+
+		if (army_size_value === 1) {
+			unit_army_div.children[1].style.display = "none";
+			if (game_rules["worldwrap"]) {
+				army_divs_l[units_per_id[unit_id]["army"]].children[1].style.display = "none";
+				army_divs_r[units_per_id[unit_id]["army"]].children[1].style.display = "none";
+			}
+		} else {
+			unit_army_div.children[1].style.removeProperty("display");
+			if (game_rules["worldwrap"]) {
+				army_divs_l[units_per_id[unit_id]["army"]].style.removeProperty("display");
+				army_divs_r[units_per_id[unit_id]["army"]].style.removeProperty("display");
+			}
 		}
 	}
 }

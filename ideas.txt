@@ -225,42 +225,77 @@ Map Wrapping:
 4. Units are placed and selectable on all 3. ✅ (6/04)
 5. Make sure world wrap properly works with commands ✅ (6/04)
 
-Will need to take look at how units are created on tiles and then modify it to place on all three in all cases.
+Will need to take look at how units are created on tiles and then modify it to place on all three in all cases. ✅ (6/04)
 
+When dragging stuff some panels can have highlighting removed. ✅ (6/07)
+Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code. ✅ (6/07)
+Some interfaces should hide when end turn pressed. ✅ (6/07)
+When there is only 1 of a unit, it should not have a number next to it. This number can just be hidden but value/element can still be there. May involve implementing drawUnitSprite() for areas with duplicated and similar code. ✅ (6/07)
+
+Max button for general selection. So autoselects max of all units.
+Every point with max button could get min button.
+
+Hitpoints
+
+Add garnish whenever flags are shown
+
+Rightbar must have some panels containing info. Like resources/stats for each player and current round.
+
+Rightbar should say all things the player is doing
+History and undo?
+Battle panel lists new defender casualties in different section for 1 turn
+
+Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
+
+Support having decorations
+
+Support for multiple resources. Would require initializing some divs with the icons.
+
+Sounds?
+
+I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
+
+(THIS SHOULD BE SAVED FOR AROUND THE END. Once it is absolutely required to use a new map for like testing navy and stuff should this be done)
+Map Creation:
+Make a program in c++ with interface. Program can be downloaded from website. Uses sfml.
+Has multiple panels on top bar that users can click between:
+Introduction, Input Images (takes inputs), Tiles, Tiles Info, Countries, Initial Owners, Units, Initial Units Placement, Saving (names/folder stuff)
+
+Introduction: Gives info about how to use and credits.
+Input Images: I want to be able to input an image with blue, white and black colors. Has a button for processing map input. Input image for initial owners and processing.
+Tiles: Input Image is seperated into parts depending on borders. Users can click on a region to select it. Selected regions are red. Can select any number of regions and can add it to a tile which can be named. These selected regions then take on a random color to indicate a group and to show its already done.
+Tiles Info: All named tiles from previous section appear here in a scroll down list. Allows for setting name/production value. Has mini-image of tile (?). Unit location can be manually added or calculated based on center.
+Countries: List of countries. Can be added to. Contains color, flag, initial production, capital.
+Initial Owners: In input images can be set, but also has a list here, with name and the owner country name.
+Units: List of units. Can be added to. Contains image, attack, defense, movement, hitpoints, cost.
+Initial Units Placement: Placement of units initially.
+
+Final 4 panels are actually relatively simple to do naturally. Perhaps only the first four (intro/tiles) should be made initially and rest should say in progress for future update (obviously besides saving one).
 
 We should make a new scenario where all this stuff matters more
 Navies and worldwrap. Maybe allies.
 
 GAME:
-Map wrapping
-
-When dragging stuff some panels can have highlighting removed.
-Rightbar should say all things the player is doing
-When there is only 1 of a unit, it should not have a number next to it. This number can just be hidden but value/element can still be there. May involve implementing drawUnitSprite() for areas with duplicated and similar code.
-I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
-Every point with max button could get min button.
-Hitpoints
 Turns (various other turns that aren't filled out, like bidding).
-Developing interfaces ingame (like current round)
-History and undo?
-Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
-Sounds?
-Add garnish whenever flags are shown
+End round interfaces.
 Multiple capitals?
-Low luck setting
-Unit image data should contain a list for countries as well. Importantly if two countries have the same unit type but have a different graphic, we need to have a way of supporting that in code.
-Support for multiple resources. Would require initializing some divs with the icons.
-Have it so that mouse motion doesn't pass through the panels
-Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
-Support having decorations
 Ships
 Transport Ships
-Some interfaces should hide when end turn pressed.
 Territory is reconquered from allies
 Diplomacy panel
 Add a variety of miscellaneous rules
+Low luck setting
+
+Programming language ability to generate interfaces/run commands.
+
+While : can set to a value you can do +:, -:, /:, *:
+
+Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
 
 WEBSITE:
 Actually develop out lobby system. Allows for country selection.
 Develop profile personalization
 Forum Posts
+
+
+Developing interfaces ingame (like current round) (what does this mean???)

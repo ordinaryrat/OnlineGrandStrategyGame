@@ -1,7 +1,16 @@
 async function endTurn() {
 	units_selected_div_open = false;
 	units_selected_section.style.display = "none";
+	
+	unit_place_panel_open = false;
+	unit_place_panel.style.display = "none";
 
+	unit_production_panel_open = false;
+	unit_production_panel.style.display = "none";
+	
+	current_battle_open = -1;
+	battle_holder_div.style.display = "none";
+	
 	socket.emit("end_turn", 
 		({
 			game: game_id,
