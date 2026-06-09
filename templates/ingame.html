@@ -32,6 +32,7 @@
 				
 				</div>
 
+				<button class="getpointerevents" style="position: absolute; bottom: 25px; height: 20px; width: 100px; left: 50px;" onclick="getMaxSelectionOfUnits();">Select Max</button>
 				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitPlaceUnits();">Submit Units</button>
 			</div>
 			<div id="unitproductionsection" style="display: none; scale: 1;" class="unitproductionsection ignorepointerevents">	
@@ -55,6 +56,7 @@
 				
 				</div>
 
+				<button class="getpointerevents" style="position: absolute; bottom: 25px; height: 20px; width: 100px; left: 50px;" onclick="getMaxSelectionOfUnits();">Select Max</button>
 				<button class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitSelectedUnits();">Submit Selected Units</button>
 			</div>
 			<div id="casualtyselectionholder" style="display: none; scale: 1; " class="casualtyselectionholder ignorepointerevents">
@@ -64,7 +66,9 @@
 				<div id="selectcasualtiessection" class="selectcasualtiessection">
 				
 				</div>
+				<button class="getpointerevents" style="position: absolute; bottom: 45px; height: 20px; width: 100px; left: 50px;" onclick="getMaxOfCasualties();">Select Max</button>
 				<h6 id="casualtyselectionholderinfo" style="color: #FFFFFF; position: absolute; bottom: -5px; left: 5px; text-align: center;height: 15px;width: 200px;align-content: center;">Select _ more units</h6>
+				<button class="getpointerevents" style="position: absolute; bottom: 45px; height: 20px; width: 100px; left: 50px;" onclick="getMaxOfCasualties();">Select Max</button>
 				<button id="selectcasualtiessubmit" disabled="" class="getpointerevents" style="position: absolute; bottom: 0px; height: 20px; width: 200px;" onclick="submitSelectedCasualties();">Submit Selected Casualties</button>
 			</div>
 			<div id="battleholder" style="scale: 0.75;" class="battleholder ignorepointerevents">
@@ -347,7 +351,8 @@
 			
 			var casualty_selection_div_open = false;	
 			const casualty_selection_div = document.getElementById("casualtyselectionholder");	
-	
+			var casualty_selection_div_amount = 0;
+
 			var mouse_x_pos_on_interface = 0;
 			var mouse_y_pos_on_interface = 0;
 		
