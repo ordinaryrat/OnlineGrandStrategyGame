@@ -84,10 +84,6 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 					army_unit_count_r.style.fontWeight = "bold";
 					army_unit_count_r.innerText = new_army_data.unit_ids.length;
 				
-					console.log("Adding it for ");
-					console.log(army_div_c);
-					console.log(army_unit_count_c);
-	
 					army_div_c.appendChild(army_unit_count_c);
 					army_div_r.appendChild(army_unit_count_r);
 				}
@@ -170,11 +166,7 @@ function createArmy(new_army_id, new_army_data, push_on_tile=true) {
 			army_unit_count_r.style.color = "#FFFFFF";
 			army_unit_count_r.style.fontWeight = "bold";
 			army_unit_count_r.innerText = 0;
-			// army_unit_count_r.innerText = new_army_data.unit_ids.length;
-		
-			console.log("Adding it for ");
-			console.log(army_div_c);
-			console.log(army_unit_count_c);
+			// army_unit_count_r.innerText = new_army_data.unit_ids.length;	
 		} 
 
 		army_div_c.appendChild(army_unit_count_c);
@@ -429,4 +421,62 @@ function addUnitsToArmyDisplay(units_to_add) {
 			}
 		}
 	}
+}
+
+function getMaxSelectionOfUnits() {
+	for (var option_num in unit_selection_options) {
+		var unit_selection_option = unit_selection_options[option_num];
+
+		unit_selection_option.value = parseInt(unit_selection_option.max); 
+	}
+}
+function getMaxOfCasualties() {	
+	// Or by hitpoints first by which only units with extra hitpoints are hit initially
+	var ordered_options_by_cost = [];
+	
+	var sum_of_selected_options = 0;
+	for (var army_id_here in casualty_selection_options) {
+		sum_of_selected_options += parseInt(casualty_selection_options[army_id_here].value);
+		
+		var cost_here = 999;
+
+		const production_options_here = country_data[armies_per_id[army_id_here]["owner"]]["production_options"];
+
+		for (var production_option_num in production_options_here) {
+			var production_rule = production_options_here[production_option_num];
+		
+			var provides_here = production_rules[production_rule]["provides"];
+
+			for (var num_index in provides_here) {
+				if (armies_per_id[army_id_here]["unit_type"] ===  provides_here[num_index][0]) {
+					cost_here = production_rules[production_rule]["cost"];
+					break;
+				}
+			}
+		}
+		ordered_options_by_cost.push({"option": casualty_selection_options[army_id_here], "cost": cost_here});
+	}
+	ordered_options_by_cost.sort(function(a, b) {return a.cost - b.cost});
+
+	var units_left_to_select = casualty_selection_div_amount - sum_of_selected_options;
+
+	while (units_left_to_select > 0) {
+		for (var casualty_selection_option_num in ordered_options_by_cost) {
+			const casualty_selection_option = ordered_options_by_cost[casualty_selection_option_num];
+
+			const current_value = parseInt(casualty_selection_option.option.value);
+			const max_value = parseInt(casualty_selection_option.option.max);
+
+			if (units_left_to_select > max_value - current_value) {
+				casualty_selection_option.option.value = max_value;
+				units_left_to_select -= max_value - current_value; 
+			} else {
+				casualty_selection_option.option.value = max_value - ((max_value - current_value) - units_left_to_select);
+				units_left_to_select = 0;
+			}
+		}
+	}
+	// Gonna assume its always valid when this is done
+	select_casualties_submit.disabled = false;
+	casualty_selection_holder_info.style.display = "none";
 }

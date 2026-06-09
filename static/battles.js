@@ -8,6 +8,8 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 	casualty_selection_div.style.display = "flex";
 	casualty_selection_div_open = true;	
 
+	casualty_selection_div_amount = select_amount;
+
 	var casualty_armies_to_show = [];
 	select_casualties_section_div.innerHTML = "";
 	casualty_selection_options = {};
@@ -42,6 +44,7 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		const new_army_selection_number_input = document.createElement("input");
 	
 		const select_max_of_unit_type_button = document.createElement("button");
+		const select_min_of_unit_type_button = document.createElement("button");
 
 		new_army_selection_panel_div.classList.add("armycasselectionpanel");
 	
@@ -63,6 +66,7 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		
 		new_army_selection_number_input.classList.add("getpointerevents");
 		select_max_of_unit_type_button.classList.add("getpointerevents");
+		select_min_of_unit_type_button.classList.add("getpointerevents");
 		
 		casualty_selection_options[this_army_id_here] = new_army_selection_number_input;		
 		select_max_of_unit_type_button.innerText = "Max";
@@ -71,6 +75,38 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		select_max_of_unit_type_button.style.width = "40px";
 		select_max_of_unit_type_button.style.height = "20px";
 		
+		select_min_of_unit_type_button.innerText = "Min";
+		select_min_of_unit_type_button.style.position = "relative";
+		select_min_of_unit_type_button.style.left = "30px";
+		select_min_of_unit_type_button.style.width = "40px";
+		select_min_of_unit_type_button.style.height = "20px";
+		
+		select_min_of_unit_type_button.onclick = function() {
+			var new_value = 0;
+			
+			var sum_of_selected_options = 0;
+			for (var army_id_here in casualty_selection_options) {
+				if (army_id_here !== this_army_id_here) {
+					sum_of_selected_options += parseInt(casualty_selection_options[army_id_here].value);
+				}
+			}
+				
+			casualty_selection_options[this_army_id_here].value = new_value;
+			
+			var ender_here = "s";
+			if (select_amount - (sum_of_selected_options + new_value) == 1) {
+				ender_here = "";
+			}
+			casualty_selection_holder_info.innerText = `Select ${select_amount - (sum_of_selected_options + new_value)} more unit${ender_here}...`;
+		
+			if (sum_of_selected_options + new_value === select_amount) {
+				select_casualties_submit.disabled = false;
+				casualty_selection_holder_info.style.display = "none";
+			} else {
+				select_casualties_submit.disabled = true;
+				casualty_selection_holder_info.style.removeProperty("display");
+			}
+		}
 		select_max_of_unit_type_button.onclick = function() {
 			var new_value = 0;
 			
@@ -149,6 +185,7 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		
 		new_army_selection_panel_div.appendChild(new_army_selection_image);
 		new_army_selection_panel_div.appendChild(new_army_selection_number_input);
+		new_army_selection_panel_div.appendChild(select_min_of_unit_type_button);
 		new_army_selection_panel_div.appendChild(select_max_of_unit_type_button);
 		select_casualties_section_div.appendChild(new_army_selection_panel_div);
 
@@ -156,11 +193,12 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 			// So last one
 			const bounding_rect_at_bottom = (new_army_selection_panel_div.getBoundingClientRect());
 			const bounding_rect_at_top = casualty_selection_div.getBoundingClientRect();
-			casualty_selection_div.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 35}px`;
+			casualty_selection_div.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 65}px`;
 		} 
 	}	
 
 	// We also want to have it so that the weakest units are autoselected. Perhaps a setting for autoselecting weakest/cheapest units
+	getMaxOfCasualties();
 }
 async function submitSelectedCasualties() {
 	casualty_selection_div.style.display = "none";
@@ -189,8 +227,10 @@ async function openBattle(battle_location, battle_here) {
 	open_battle_info = battle_here;
 	console.log(battle_location);
 
-	battle_buttons[battle_location].remove();
-	delete battle_buttons[battle_location];
+	if (is_current_turn && battle_location in battle_buttons) {
+		battle_buttons[battle_location].remove();
+		delete battle_buttons[battle_location];
+	}
 
 	if (Object.keys(battle_here["attackers"]).length == 0 || (Object.keys(battle_here["defenders"]).length == 0 && Object.keys(battle_here["hit_back_casualties_defender"].length == 0 ))) {
 		socket.emit("progress_battle", 
@@ -295,8 +335,8 @@ function initializeBattlePanel(battle_location, battle_info) {
 			new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
 			
 			new_unit_battle_count_text.style.position = "absolute";
-			new_unit_battle_count_text.style.left = `${unit_images[this_army["unit_type"]].width/2}px`;
-			new_unit_battle_count_text.style.top = `${(unit_images[this_army["unit_type"]].height/2) - 10}px`;
+			new_unit_battle_count_text.style.left = `${unit_images[this_army["owner"]][this_army["unit_type"]].width/2}px`;
+			new_unit_battle_count_text.style.top = `${(unit_images[this_army["owner"]][this_army["unit_type"]].height/2) - 10}px`;
 			new_unit_battle_count_text.style.color = "#FFFFFF";
 			new_unit_battle_count_text.innerText = this_army["unit_ids"].length;
 			
