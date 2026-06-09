@@ -595,7 +595,7 @@ async function loadGame(game_id) {
 								bounding_rect_at_bottom = new_placement_panel_number_input.getBoundingClientRect();
 							}
 							const bounding_rect_at_top = select_placement_section.getBoundingClientRect();
-							unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+							unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 65}px`;
 						}
 						continue;
 					}
@@ -604,6 +604,7 @@ async function loadGame(game_id) {
 					new_placement_panel_number_input = document.createElement("input");
 
 					const select_max_of_unit_type_button = document.createElement("button");
+					const select_min_of_unit_type_button = document.createElement("button");
 
 					new_placement_panel_div.classList.add("armycasselectionpanel");
 
@@ -625,6 +626,7 @@ async function loadGame(game_id) {
 	
 					new_placement_panel_number_input.classList.add("getpointerevents");
 					select_max_of_unit_type_button.classList.add("getpointerevents");
+					select_min_of_unit_type_button.classList.add("getpointerevents");
 		
 					unit_selection_options.push(new_placement_panel_number_input);		
 					select_max_of_unit_type_button.innerText = "Max";
@@ -633,13 +635,23 @@ async function loadGame(game_id) {
 					select_max_of_unit_type_button.style.width = "40px";
 					select_max_of_unit_type_button.style.height = "20px";
 					
+					select_min_of_unit_type_button.innerText = "Min";
+					select_min_of_unit_type_button.style.position = "relative";
+					select_min_of_unit_type_button.style.left = "30px"; 
+					select_min_of_unit_type_button.style.width = "40px";
+					select_min_of_unit_type_button.style.height = "20px";
+					
+
 					const related_unit_selection_option = unit_selection_options.length - 1;					
 
 					select_max_of_unit_type_button.onclick = function() {
 						const related_option = unit_selection_options[related_unit_selection_option];
 						related_option.value = parseInt(related_option.max);	
 					}
-
+					select_min_of_unit_type_button.onclick = function() {
+						const related_option = unit_selection_options[related_unit_selection_option];
+						related_option.value = 0;	
+					}
 					
 					new_placement_panel_number_input.onchange = function() {
 						var our_value = parseInt(this.value);
@@ -657,6 +669,7 @@ async function loadGame(game_id) {
 					
 					new_placement_panel_div.appendChild(new_placement_panel_image);
 					new_placement_panel_div.appendChild(new_placement_panel_number_input);
+					new_placement_panel_div.appendChild(select_min_of_unit_type_button);
 					new_placement_panel_div.appendChild(select_max_of_unit_type_button);
 					
 					placement_selection_options[unit_type_here] = new_placement_panel_number_input;
@@ -665,11 +678,10 @@ async function loadGame(game_id) {
 					if (Object.keys(placement_selection_options).length === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
 						const bounding_rect_at_bottom = select_placement_section.getBoundingClientRect();
 						const bounding_rect_at_top = unit_place_panel.getBoundingClientRect();
-						unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+						unit_place_panel.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 65}px`;
 					}
 				}	
 				if (invalid_units === Object.keys(countries_current_purchases_placement[this_country_here]).length) {
-					console.log("THIS is happening");
 					unit_place_panel_open = false;
 					unit_place_panel.style.display = "none";
 				}
@@ -833,6 +845,7 @@ async function loadGame(game_id) {
 						const new_army_selection_number_input = document.createElement("input");
 	
 						const select_max_of_unit_type_button = document.createElement("button");
+						const select_min_of_unit_type_button = document.createElement("button");
 
 						new_army_selection_panel_div.classList.add("armycasselectionpanel");
 	
@@ -854,6 +867,7 @@ async function loadGame(game_id) {
 		
 						new_army_selection_number_input.classList.add("getpointerevents");
 						select_max_of_unit_type_button.classList.add("getpointerevents");
+						select_min_of_unit_type_button.classList.add("getpointerevents");
 			
 						unit_selection_options.push(new_army_selection_number_input);		
 						select_max_of_unit_type_button.innerText = "Max";
@@ -862,13 +876,23 @@ async function loadGame(game_id) {
 						select_max_of_unit_type_button.style.width = "40px";
 						select_max_of_unit_type_button.style.height = "20px";
    						
+						select_min_of_unit_type_button.innerText = "Min";
+						select_min_of_unit_type_button.style.position = "relative";
+						select_min_of_unit_type_button.style.left = "30px"; 
+						select_min_of_unit_type_button.style.width = "40px";
+						select_min_of_unit_type_button.style.height = "20px";
+						
+
 						const related_unit_selection_option = unit_selection_options.length - 1;					
 	
 						select_max_of_unit_type_button.onclick = function() {
 							const related_option = unit_selection_options[related_unit_selection_option];
 							related_option.value = parseInt(related_option.max);	
 						}
-
+						select_min_of_unit_type_button.onclick = function() {
+							const related_option = unit_selection_options[related_unit_selection_option];
+							related_option.value = 0; 
+						}
 						
 						new_army_selection_number_input.onchange = function() {
 							var our_value = parseInt(this.value);
@@ -886,6 +910,7 @@ async function loadGame(game_id) {
 						
 						new_army_selection_panel_div.appendChild(new_army_selection_image);
 						new_army_selection_panel_div.appendChild(new_army_selection_number_input);
+						new_army_selection_panel_div.appendChild(select_min_of_unit_type_button);
 						new_army_selection_panel_div.appendChild(select_max_of_unit_type_button);
 						select_units_section.appendChild(new_army_selection_panel_div);
 					}	
@@ -895,7 +920,7 @@ async function loadGame(game_id) {
 					// So last one
 					const bounding_rect_at_bottom = (unit_selection_options[unit_selection_options.length - 1].getBoundingClientRect());
 					const bounding_rect_at_top = units_selected_section.getBoundingClientRect();
-					units_selected_section.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 45}px`;
+					units_selected_section.style.height = `${(bounding_rect_at_bottom.bottom - bounding_rect_at_top.top) + 65}px`;
 				} 
 			}
 		}
@@ -1077,18 +1102,24 @@ function mapRespondToMouse(e) {
 		const game_div_bounding_rect = game_div.getBoundingClientRect();
 	
 		const this_interface = [0, battle_holder_div, casualty_selection_div, units_selected_section, unit_production_panel, unit_place_panel][holding_down_on_interface];
-		
+	
+		console.log(mouse_x_pos_on_interface);
+		console.log(mouse_y_pos_on_interface);
+
 		const this_interface_bounding_rect = this_interface.getBoundingClientRect();
 		const this_interface_scale = parseFloat(this_interface.style.scale);
 
-		click_x = current_mouse_x - mouse_x_pos_on_interface;	
+		click_x = current_mouse_x -  mouse_x_pos_on_interface;	
 		click_y = current_mouse_y - mouse_y_pos_on_interface;
+
+		console.log(click_x);
+		console.log(click_y);
 
 		const new_interface_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - this_interface_bounding_rect.width), game_div_bounding_rect.left);
 		const new_interface_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - this_interface_bounding_rect.height), game_div_bounding_rect.top);
 	
-		this_interface.style.left = `${new_interface_pos_x - (this_interface_bounding_rect.width/2 * (1 - this_interface_scale))}px`;
-		this_interface.style.top = `${new_interface_pos_y - (this_interface_bounding_rect.height/2 * (1 - this_interface_scale))}px`;
+		this_interface.style.left = `${new_interface_pos_x - (this_interface_bounding_rect.width/1.5 * (1 - this_interface_scale))}px`;
+		this_interface.style.top = `${new_interface_pos_y - (this_interface_bounding_rect.height/1.5 * (1 - this_interface_scale))}px`;
 //		console.log(new_battle_pos_x);
 		if (e != -1) {
 			current_mouse_x = e.pageX;
