@@ -500,6 +500,7 @@ def sendInitGameData():
 		"max_dice_roll": game.max_dice_roll,
 		"custom_dice": game.custom_dice,
 		"current_ongoing_battle": game.current_ongoing_battle,	
+		"select_casualty_panel_open": game.select_casualty_panel_open,
 		"select_casualty_panel_amount": game.select_casualty_panel_amount,
 		"current_round": game.current_round,
 		"countries_current_purchases": game.countries_current_purchases, 
@@ -1160,7 +1161,7 @@ def placeUnits(data):
 			commands.append({"command": "CREATE_UNIT", "new_unit_id": unit_id, "new_unit_dict": new_unit_dict});
 
 	# This is for modifying the interface
-		commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
+		#commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
 
 		# Decrement from production
 		game.countries_current_purchases_placement[country][unit_type] -= units_to_place[unit_type];

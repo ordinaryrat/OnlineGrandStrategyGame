@@ -232,12 +232,12 @@ Unit image data should contain a list for countries as well. Importantly if two 
 Some interfaces should hide when end turn pressed. ✅ (6/07)
 When there is only 1 of a unit, it should not have a number next to it. This number can just be hidden but value/element can still be there. May involve implementing drawUnitSprite() for areas with duplicated and similar code. ✅ (6/07)
 
-Max button for general selection. So autoselects max of all units.
-Every point with max button could get min button.
-
-Hitpoints
-
-Add garnish whenever flags are shown
+Every point with max button could get min button. ✅ (6/08)
+Max button for general selection. So autoselects max of all units. ✅ (6/08)
+When selecting casualties it autoselects units with cheapest. ✅ (6/08)
+Fix Battle Panel on click slightly offsets. ✅ (6/08)
+Fix issue with units wrong numbers for attacker on battle panel.
+Battle buttons do not show up if that is the currently open battle.
 
 Rightbar must have some panels containing info. Like resources/stats for each player and current round.
 
@@ -246,6 +246,8 @@ History and undo?
 Battle panel lists new defender casualties in different section for 1 turn
 
 Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
+
+Max units to place per tile.
 
 Support having decorations
 
@@ -274,13 +276,22 @@ Final 4 panels are actually relatively simple to do naturally. Perhaps only the 
 
 We should make a new scenario where all this stuff matters more
 Navies and worldwrap. Maybe allies.
+WW2 Scenario makes sense.
 
 GAME:
+Add garnish whenever flags are shown
+Hitpoints. Armies with different hitpoints are distinguished. You can use images for units that have taken damage. Different level of hitpoints are distinguished in each area (including selection/combat). Will probably require some changes to the main.py code as well.
+Repairing (in production)
+Blitzing.
 Turns (various other turns that aren't filled out, like bidding).
 End round interfaces.
 Multiple capitals?
 Ships
 Transport Ships
+
+Air planes
+Bombing
+
 Territory is reconquered from allies
 Diplomacy panel
 Add a variety of miscellaneous rules
