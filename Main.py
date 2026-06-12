@@ -46,6 +46,8 @@ class Game:
 		self.custom_dice = False;
 			
 		self.country_players = {}; # keys are player accounts, values are respective countries
+		self.player_countries = {}; 
+	   
 		self.select_casualty_panel_open = False; # Need to store this on the server in case screen refreshes. False if no country otherwise a string corresponding to the country
 		self.select_casualty_panel_amount = 0;
 
@@ -64,6 +66,15 @@ class Game:
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
 
 current_games = {};
+
+def flipDict(input_dict):
+	output_dict = {};
+	for item in input_dict:
+		this_value = input_dict[item];
+		if this_value not in output_dict:
+			output_dict[this_value] = [];
+		output_dict[this_value].append(item);
+	return output_dict;
 
 def processCookie(cookie):
 	output = {};
@@ -440,6 +451,8 @@ def loadGameData():
 		
 	game.turn_order = turn_order;
 	game.country_players = players_and_countries;
+	game.player_countries = flipDict(players_and_countries);
+
 	game.folder = folder;
 	game.map_size = map_size;
 	game.armies = armies_per_id;
@@ -493,7 +506,8 @@ def sendInitGameData():
 		"background_color": game.background_color,
 		"countries": game.countries,
 		"country_data": game.country_data,
-		"players_and_countries": game.country_players,
+		"country_players": game.country_players,
+		"player_countries": game.player_countries,
 		"current_turn": game.turn_order[game.current_turn],
 		"diplomacy": game.diplomacy,
 		"battles": game.battles,

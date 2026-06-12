@@ -90,11 +90,14 @@ async function refreshTurnSection() {
 				endTurn();
 			}
 			for (var battle_i = 0; battle_i < battles_list.length; battle_i++) {
-				console.log(`battle: ${battles_list[battle_i]}`);
 				const i = battle_i;
 				const battle_button_doc = document.createElement("button");
 				const location_here = battles_list[i][0];
 				const battle_here = battles_list[i][1];
+				if (current_battle_open === location_here) {
+					continue;
+				}
+
 				battle_button_doc.innerText = `Battle in ${tile_names[location_here]}`;
 				
 				battle_button_doc.onclick = function() {

@@ -324,30 +324,40 @@ function initializeBattlePanel(battle_location, battle_info) {
 		const defender_section_units_div = document.createElement("div");
 		
 		for (var defender_army_i = 0; defender_army_i < battle_info["defenders"][defender_country].length; defender_army_i++) {	
-			const this_army = armies_per_id[battle_info["defenders"][defender_country][defender_army_i]];
+			const this_army = battle_info["defenders"][defender_country][defender_army_i];
 			
-			const new_unit_battle_div = document.createElement("div");
-			const new_unit_battle_image = document.createElement("img");
-			const new_unit_battle_count_text = document.createElement("h5");
-			
-			new_unit_battle_div.classList.add("unitsbattlediv");
-			
-			new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
-			
-			new_unit_battle_count_text.style.position = "absolute";
-			new_unit_battle_count_text.style.left = `${unit_images[this_army["owner"]][this_army["unit_type"]].width/2}px`;
-			new_unit_battle_count_text.style.top = `${(unit_images[this_army["owner"]][this_army["unit_type"]].height/2) - 10}px`;
-			new_unit_battle_count_text.style.color = "#FFFFFF";
-			new_unit_battle_count_text.innerText = this_army["unit_ids"].length;
-			
-			new_unit_battle_div.appendChild(new_unit_battle_count_text);
-			new_unit_battle_div.appendChild(new_unit_battle_image);		
-			
+			const new_unit_battle_div = drawUnitSprite(this_army);
 			defender_section_units_div.appendChild(new_unit_battle_div);
 			battle_defender_units_divs[defender_country][battle_info["defenders"][defender_country][defender_army_i]] = new_unit_battle_div;
 			
 			defender_section_div.appendChild(defender_section_units_div);
 		}
+		
+//	for (var defender_army_i = 0; defender_army_i < battle_info["defenders"][defender_country].length; defender_army_i++) {	
+//		const this_army = armies_per_id[battle_info["defenders"][defender_country][defender_army_i]];
+//		
+//		const new_unit_battle_div = document.createElement("div");
+//		const new_unit_battle_image = document.createElement("img");
+//		const new_unit_battle_count_text = document.createElement("h5");
+//		
+//		new_unit_battle_div.classList.add("unitsbattlediv");
+//		
+//		new_unit_battle_image.src = `static/games/${game_folder}/units/${this_army["owner"]}/${this_army["unit_type"]}.png`;
+//		
+//		new_unit_battle_count_text.style.position = "absolute";
+//		new_unit_battle_count_text.style.left = `${unit_images[this_army["owner"]][this_army["unit_type"]].width/2}px`;
+//		new_unit_battle_count_text.style.top = `${(unit_images[this_army["owner"]][this_army["unit_type"]].height/2) - 10}px`;
+//		new_unit_battle_count_text.style.color = "#FFFFFF";
+//		new_unit_battle_count_text.innerText = this_army["unit_ids"].length;
+//		
+//		new_unit_battle_div.appendChild(new_unit_battle_count_text);
+//		new_unit_battle_div.appendChild(new_unit_battle_image);		
+//		
+//		defender_section_units_div.appendChild(new_unit_battle_div);
+//		battle_defender_units_divs[defender_country][battle_info["defenders"][defender_country][defender_army_i]] = new_unit_battle_div;
+//		
+//		defender_section_div.appendChild(defender_section_units_div);
+//	}
 		battle_defender_images_div.appendChild(defender_section_div);
 	}
 	attacker_casualty_section.innerHTML = "";
@@ -361,7 +371,7 @@ function initializeBattlePanel(battle_location, battle_info) {
 	attacker_dice_hits.style.display = "none";
 	defender_dice_hits.style.display = "none";
 
-	if (battle_info["round"] % 2 === 0 && players_countries[battle_info["attacking_country"]] == account || battle_info["round"] % 2 === 1 && players_countries[battle_info["defending_country"]] == account ) { // For now we can have that both cases we continue the battle.
+	if (battle_info["round"] % 2 === 0 && country_players[battle_info["attacking_country"]] == account || battle_info["round"] % 2 === 1 && country_players[battle_info["defending_country"]] == account ) { // For now we can have that both cases we continue the battle.
 		continue_battle_button.style.display = "flex";
 		continue_battle_button.innerText = "Roll";
 	} else {
@@ -413,7 +423,7 @@ function incrementBattleTurn(battle_location, battle_over) {
 		};
 	} else {
 		open_battle_info["round"] += 1;
-		if (open_battle_info["round"] % 2 === 0 && players_countries[open_battle_info["attacking_country"]] == account || open_battle_info["round"] % 2 === 1 && players_countries[open_battle_info["defending_country"]] == account ) { 
+		if (open_battle_info["round"] % 2 === 0 && country_players[open_battle_info["attacking_country"]] == account || open_battle_info["round"] % 2 === 1 && country_players[open_battle_info["defending_country"]] == account ) { 
 			continue_battle_button.style.display = "flex";
 			continue_battle_button.innerText = "Roll";
 		} else {

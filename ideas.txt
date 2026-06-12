@@ -236,10 +236,22 @@ Every point with max button could get min button. ✅ (6/08)
 Max button for general selection. So autoselects max of all units. ✅ (6/08)
 When selecting casualties it autoselects units with cheapest. ✅ (6/08)
 Fix Battle Panel on click slightly offsets. ✅ (6/08)
-Fix issue with units wrong numbers for attacker on battle panel.
-Battle buttons do not show up if that is the currently open battle.
+Fix issue with units wrong numbers for attacker on battle panel. ✅ (6/11)
+Battle buttons do not show up if that is the currently open battle. ✅ (6/11)
 
 Rightbar must have some panels containing info. Like resources/stats for each player and current round.
+- Make buttons for switching between panels. ✅ (6/11)
+Panels: 
+Actions Panel (current turn)
+Stats panel
+
+Players panel (gives list of players with respective countries and total production count)
+- Make table for players panel. ✅ (6/11)
+- Includes countries for each player. ✅ (6/11)
+- Includes total production for each player.
+- Updates after changes.
+
+Could do more later TODO
 
 Rightbar should say all things the player is doing
 History and undo?
@@ -279,6 +291,7 @@ Navies and worldwrap. Maybe allies.
 WW2 Scenario makes sense.
 
 GAME:
+Unit value should be calculated initially. 
 Add garnish whenever flags are shown
 Hitpoints. Armies with different hitpoints are distinguished. You can use images for units that have taken damage. Different level of hitpoints are distinguished in each area (including selection/combat). Will probably require some changes to the main.py code as well.
 Repairing (in production)

@@ -192,7 +192,11 @@ async function loadGame(game_id) {
 	tile_owners = data.owners;
 	countries = data.countries;
 	country_data = data.country_data;
-	players_countries = data.players_and_countries;
+	country_players = data.country_players;
+
+	current_players = new Set(Object.values(country_players));	
+	player_countries = data.player_countries;
+
 	units_template_data = data.units_template_data;
 	battles = data.battles;
 
@@ -777,7 +781,7 @@ async function loadGame(game_id) {
 					continue;
 				}
 
-				if (players_countries[armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"]] === account) {
+				if (country_players[armies_per_id[armies_per_tile[tile_selected][army_on_tile_i]]["owner"]] === account) {
 					const units_in_army = armies_per_id[army_here]["unit_ids"];
 					var movement_levels_in_army = [];
 					
@@ -959,7 +963,7 @@ async function loadGame(game_id) {
 	current_turn = data.current_turn;
 	
 	// We may need to have options at some points for having multiple countries for one player
-	is_current_turn = (account == players_countries[current_turn["for"]]);
+	is_current_turn = (account == country_players[current_turn["for"]]);
 
 	countries_current_purchases = data.countries_current_purchases;
 	countries_current_purchases_placement = data.countries_current_purchases_placement;
@@ -974,18 +978,24 @@ async function loadGame(game_id) {
 	}
 	console.log(unit_images);	
 	// So anything past this point will have all unit images loaded
-
+	
+	// Right Bar ----------
 	refreshTurnSection(); // We actually do need this here since these screens can display unit images
 	// TODO setting for disabling anonymous battles
 	current_battle_open = data.current_ongoing_battle;
 	if (current_battle_open !== -1) {
 		openBattle(current_battle_open, battles[current_battle_open]);
 	}
-	if (players_countries[data.select_casualty_panel_open] === account) {
+	if (country_players[data.select_casualty_panel_open] === account) {
 		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
 	}
-	initializeMinimap();
 
+	initializeMinimap();
+	
+	initializePlayerStats();
+	initializeCountryStats();
+
+	// ----------
 	minimap_holder_div.style.scale = map_minimap_scale;
 	minimap_holder_div.style.backgroundColor = "#000000";
 	minimap_holder_div.style.removeProperty("display");
@@ -1479,15 +1489,16 @@ function loadFlagImage(country) {
 }
 
 function initializeMinimap() {
-	const minimap_width = parseInt(minimap.style.width);
-	const minimap_height = parseInt(minimap.style.height);
-	
 	// Minimap must have correct dimensions.
 	map_minimap_scale = (right_bar.offsetWidth * 0.75)/Math.max(map_size[0], map_size[1]);
+	
+	const minimap_width = Math.round(map_size[0] * map_minimap_scale);
+	const minimap_height = Math.round(map_size[1] * map_minimap_scale);
+	
 	// Main constraint is width of interface div. assuming maps won't be so vertically large that they exceed the height but not the width.
 	
-	mini_map.style.width = `${Math.round(map_size[0] * map_minimap_scale)}px`;
-	mini_map.style.height = `${Math.round(map_size[1] * map_minimap_scale)}px`;
+	mini_map.style.width = `${minimap_width}px`;
+	mini_map.style.height = `${minimap_height}px`;
 	
 	map_location_box_width = game_div.offsetWidth * map_minimap_scale;
 	map_location_box_height = game_div.offsetHeight * map_minimap_scale;
@@ -1527,6 +1538,8 @@ function initializeMinimap() {
 	minimap_holder_div.style.scale = map_minimap_scale;
 
 	game_div.onscroll();
+
+	right_bar_game_info_panel.style.top = `${minimap_height + 10 + 10}px`;
 }
 
 function getDataTileColor(image, color, modifier=-1) {	
@@ -1650,7 +1663,6 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 		owner = armies_per_id[army_id]["owner"];
 		count = armies_per_id[army_id]["unit_ids"].length;
 	}
-	console.log(unit_type);
 	const new_unit_battle_div = document.createElement("div");
 	const new_unit_battle_image = document.createElement("img");
 	const new_unit_battle_count_text = document.createElement("h5");
