@@ -4,6 +4,7 @@
 	<link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='battles.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='production.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='rightbar.css') }}">
 	<!-- <link rel="stylesheet" href="{{ url_for('static', filename='buttons2.css') }}"> -->
 	<script src="{{ url_for('static', filename='lobby.js') }}"></script>
 	<script src="{{ url_for('static', filename='cookies.js') }}"></script>
@@ -13,6 +14,7 @@
 	<script src="{{ url_for('static', filename='turns.js') }}"></script>
 	<script src="{{ url_for('static', filename='battles.js') }}"></script>
 	<script src="{{ url_for('static', filename='production.js') }}"></script>
+	<script src="{{ url_for('static', filename='rightbar.js') }}"></script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 	<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
 	<head>
@@ -129,10 +131,33 @@
 					<div id="maplocationbox1" class="maplocationbox"></div>
 					<div id="maplocationbox2" class="maplocationbox" style="display: none;"></div>
 				</div>
-				<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
-				<div id="battlesection" class="battlesection"></div>
-				<div id="turninfo"> </div>
-				<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
+				<div id="rightbargameinfo" style="position: absolute; background-color: #111111; left: 10px; top: 20px; bottom: 10px; right: 10px; border: 1px solid #FFFFFF;">
+					<div style="top: 0px; display: flex; padding: 1px; overflow: scroll;"> 
+						<button class="rightbarpanelbutton" onclick='rightbar_panel_actions.style.removeProperty("display"); rightbar_panel_stats.style.display = "none"; rightbar_panel_players.style.display = "none";' > Actions </button>
+						<button class="rightbarpanelbutton" onclick='rightbar_panel_stats.style.removeProperty("display"); rightbar_panel_players.style.display = "none"; rightbar_panel_actions.style.display = "none";'> Stats </button>
+						<button class="rightbarpanelbutton" onclick='rightbar_panel_players.style.display = "flex"; rightbar_panel_stats.style.display = "none"; rightbar_panel_actions.style.display = "none";'> Players </button>
+					</div>
+					<div id="rightbarpanelactions">
+						<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
+						<div id="battlesection" class="battlesection"></div>
+						<div id="turninfo"> </div>
+						<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
+					</div>
+					<div id="rightbarpanelstats" style="display: none;">
+						<table id="countrystatsdiv"> </table>
+					</div>
+					<div id="rightbarpanelplayers" style="display: none; justify-content: center;">
+						<div style="max-width: 95%; overflow: scroll; bottom: 10px; top: 30px; position: absolute;">
+							<table id="playersstatsdiv" style="top: 5px;">
+								<tr>
+									<th> Player </th>
+									<th> Countries </th>
+									<th> Total Production </th>
+								</tr>
+							</table>
+						</div>
+					</div>
+				</div>
 			</div>
 			<div class="bottombar">
 				<div id="bottombar">
@@ -184,7 +209,7 @@
 				</div>
 			</div>
 			<div id="rightbottombar" class="rightbottombar">
-				<button id="chatpanelbutton" style="position: absolute; left: 5px;">
+				<button id="chatpanelbutton" style="position: absolute; left: 5px; height: 30px;">
 					<svg xmlns="http://www.w3.org/2000/svg" width="25px" height= "25px" viewBox="0 0 24 24" fill="none">	
 						<path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" fill="#000000"/>
 					</svg>
@@ -217,6 +242,7 @@
 			const tiles_section = document.getElementById("tiles");
 			const units_section = document.getElementById("units");
 			const right_bar = document.getElementById("rightbar");
+			const right_bar_game_info_panel = document.getElementById("rightbargameinfo");
 			const mini_map = document.getElementById("minimap");
 			const map_location_box_1 = document.getElementById("maplocationbox1");
 			const map_location_box_2 = document.getElementById("maplocationbox2");
@@ -292,7 +318,8 @@
 	
 			var game_folder;
 			var countries;
-			var players_countries;
+			var country_players;
+			var player_countries;
 			var selected_units = [];
 			var battle_buttons = {};
 			
@@ -378,7 +405,15 @@
 			var production_rules;
 
 			var rightbar_production_divs = {};
+			var current_right_bar_panel = 1;
+			
+			var rightbar_panel_actions = document.getElementById("rightbarpanelactions");
+			var rightbar_panel_stats = document.getElementById("rightbarpanelstats");
+			var rightbar_panel_players = document.getElementById("rightbarpanelplayers");
 
+			var country_stats_table = document.getElementById("countrystatsdiv");
+			var player_stats_table = document.getElementById("playersstatsdiv");
+			
 			var units_selected_div_open = false;	
 			const units_selected_section = document.getElementById("unitsselectedsection");	
 			const select_units_section = document.getElementById("selectunitssection");	
@@ -402,7 +437,9 @@
 			
 			var custom_dice;
 			var max_dice_roll;
-		
+	
+			var current_players = [];
+
 			const right_bottom_bar = document.getElementById("rightbottombar");
 			const flag_image = document.getElementById("flagimage");
 
@@ -482,7 +519,7 @@
 							break;
 						
 						case "BATTLE_SELECT_CASUALTIES":
-							if (current_battle_open === command["location"] && players_countries[command["country"]] === account) {
+							if (current_battle_open === command["location"] && country_players[command["country"]] === account) {
 								battleSelectCasualties(command["location"], command["amount"], command["side"]);	
 							} else if (current_battle_open === command["location"]) {
 								continue_battle_button.style.display = "none";	

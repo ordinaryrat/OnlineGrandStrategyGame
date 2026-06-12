@@ -185,7 +185,9 @@ function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_
 		units_per_id[unit_id_here]["army"] = new_army_id;
 		units_per_id[unit_id_here]["location"] = armies_per_id[new_army_id]["location"];
 		armies_per_id[original_army_id]["unit_ids"].splice(armies_per_id[original_army_id]["unit_ids"].indexOf(unit_id_here), 1);
-		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
+		if (add_to_end) {
+			armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
+		}
 	}
 	if (add_to_end) {
 		addUnitsToArmyDisplay(units_to_move); 
@@ -258,7 +260,7 @@ function changeTurn(new_turn, new_round) {
 	current_turn = new_turn;
 	current_round = new_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
-	is_current_turn = (account == players_countries[current_turn["for"]]);
+	is_current_turn = (account == country_players[current_turn["for"]]);
 	refreshTurnSection();
 }
 function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
@@ -299,7 +301,7 @@ function changeResourceAmount(country_to_change, new_amount) {
 
 function addProductionUnits(country, purchased_units) {
 	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
-	if (players_countries[country] != account) {
+	if (country_players[country] != account) {
 		return;
 	}
 		
@@ -319,7 +321,7 @@ function addProductionUnits(country, purchased_units) {
 }
 function removeProductionUnits(country, unit_type, amount) {
 	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
-	if (players_countries[country] != account) {
+	if (country_players[country] != account) {
 		return;
 	}
 
