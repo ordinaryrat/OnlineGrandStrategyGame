@@ -197,7 +197,7 @@ function battleSelectCasualties(battle_location, select_amount, side) {
 		} 
 	}	
 
-	// We also want to have it so that the weakest units are autoselected. Perhaps a setting for autoselecting weakest/cheapest units
+	// We may also want to have it so that the weakest units are autoselected. Perhaps a setting for autoselecting weakest/cheapest units
 	getMaxOfCasualties();
 }
 async function submitSelectedCasualties() {
@@ -496,11 +496,16 @@ function battleDeleteUnits(battle_location, units_to_remove, side) {
 	if (current_battle_open === battle_location) {
 		console.log(`Deleting units: `);
 		console.log(units_to_remove);
+		var countries_removing_from = [];
+
 		for (var unit_to_remove_i = 0; unit_to_remove_i < units_to_remove.length; unit_to_remove_i++) {
 			var unit_to_remove = units_to_remove[unit_to_remove_i];
 			
 			var from_army = units_per_id[unit_to_remove]["army"];
-			
+		
+			if (countries_removing_from.indexOf(armies_per_id[from_army]["owner"]) !== -1) {
+				countries_removing_from.push(armies_per_id[from_army]["owner"]);
+			}
 			if (side === 1) {
 				const unit_count_here = parseInt(battle_attacker_units_divs[armies_per_id[from_army]["owner"]][from_army].children[0].innerText) - 1;
 				battle_attacker_units_divs[armies_per_id[from_army]["owner"]][from_army].children[0].innerText = unit_count_here;
@@ -547,6 +552,10 @@ function battleDeleteUnits(battle_location, units_to_remove, side) {
 					this_cas_div.children[0].innerText = army_count_here + 1;
 				}
 			}
+		}
+
+		for (var i = 0; i < countries_removing_from.length; i++) {
+			calculateUnitCounts(countries_removing_from[i]);
 		}
 	}
 	removeUnitsToArmyDisplay(units_to_remove, destroy_original = true);

@@ -194,8 +194,10 @@ function unitChangeArmies(original_army_id, new_army_id, units_to_move, destroy_
 	}
 }
 function addUnitsToArmy(new_army_id, units_to_add) {
+	console.log(new_army_id);
+	console.log(units_to_add);
 	for (var unit_to_add_num in units_to_add) {
-	const unit_id_here = units_to_add[unit_to_add_num];
+		const unit_id_here = units_to_add[unit_to_add_num];
 		units_per_id[unit_id_here]["army"] = new_army_id;
 		units_per_id[unit_id_here]["location"] = armies_per_id[new_army_id]["location"];
 		armies_per_id[new_army_id]["unit_ids"].push(unit_id_here);
@@ -225,10 +227,14 @@ function changeTileOwner(tile_to_change, to_owner) {
 	if (tile_owners[tile_to_change] === current_turn["for"] || to_owner === current_turn["for"]) {
 		effects_current_turnholder = true;
 	}
+	const loser_of_tile = tile_owners[tile_to_change];
 	tile_owners[tile_to_change] = to_owner;
+	
+	calculatePlayerProductionGain(current_turn["for"]);
+	calculatePlayerProductionGain(loser_of_tile);
 
 	if (effects_current_turnholder) {
-		player_current_production.innerText = `${country_data[current_turn["for"]]["production"]} (+${calculatePlayerProductionGain(current_turn["for"])})`;
+		player_current_production.innerText = `${country_data[current_turn["for"]]["production"]} (+${countries_production[current_turn["for"]]})`;
 	}
 }
 function initiateBattleCosmetics(tile_to_change, attacker, defender, direct_data=-1) {
@@ -257,6 +263,11 @@ function clearBattle(location) {
 	}
 }
 function changeTurn(new_turn, new_round) {
+	if (current_turn["type"] === "purchase") {
+		unit_production_selected_amounts = {};	
+		new_units_purchased_section.innerHTML = "";
+		rightbar_production_divs = {};	
+	}
 	current_turn = new_turn;
 	current_round = new_round;
 	current_round_text.innerText = `Round: ${current_round}`;	
@@ -296,7 +307,8 @@ function submitSelectedUnits() {
 }
 function changeResourceAmount(country_to_change, new_amount) {
 	country_data[country_to_change]["production"] = new_amount;
-	// Potential interface changes when this occurs
+	// Potential interface changes when this occurs	
+	country_stats_table_elements[country_to_change]["pu"].innerText = new_amount;
 }
 
 function addProductionUnits(country, purchased_units) {
@@ -340,6 +352,25 @@ function calculatePlayerProductionGain(for_country) {
 		if (tile_owners[tile_id_num] === for_country) {
 			production_gain += tile_data[tile_id_num]["value"];
 		}
+	}
+
+	// We might as well use this for an updated measure
+	countries_production[for_country] = production_gain;
+	
+	country_stats_table_elements[for_country]["production"].innerText = production_gain;
+	
+	const this_player = country_players[for_country];
+
+	if (this_player !== undefined) {	
+		var calculated_production = 0;
+
+		for (const country_num in player_countries[this_player]) {
+			const this_country = player_countries[this_player][country_num];
+		
+			calculated_production += countries_production[this_country]; 
+		}
+	
+		players_production_table_elements[this_player].innerText = calculated_production;
 	}
 
 	return production_gain;
@@ -440,23 +471,7 @@ function getMaxOfCasualties() {
 	for (var army_id_here in casualty_selection_options) {
 		sum_of_selected_options += parseInt(casualty_selection_options[army_id_here].value);
 		
-		var cost_here = 999;
-
-		const production_options_here = country_data[armies_per_id[army_id_here]["owner"]]["production_options"];
-
-		for (var production_option_num in production_options_here) {
-			var production_rule = production_options_here[production_option_num];
-		
-			var provides_here = production_rules[production_rule]["provides"];
-
-			for (var num_index in provides_here) {
-				if (armies_per_id[army_id_here]["unit_type"] ===  provides_here[num_index][0]) {
-					cost_here = production_rules[production_rule]["cost"];
-					break;
-				}
-			}
-		}
-		ordered_options_by_cost.push({"option": casualty_selection_options[army_id_here], "cost": cost_here});
+		ordered_options_by_cost.push({"option": casualty_selection_options[army_id_here], "cost": units_value[armies_per_id[army_id_here]["unit_type"]]});
 	}
 	ordered_options_by_cost.sort(function(a, b) {return a.cost - b.cost});
 
@@ -481,4 +496,27 @@ function getMaxOfCasualties() {
 	// Gonna assume its always valid when this is done
 	select_casualties_submit.disabled = false;
 	casualty_selection_holder_info.style.display = "none";
+}
+function calculateUnitValue() {
+	for (var unit_type in units_template_data) {
+		var cost_here = undefined;
+
+		for (var production_rule in production_rules) {
+			var provides_here = production_rules[production_rule]["provides"];
+
+			for (var num_index in provides_here) {
+				if (unit_type === provides_here[num_index][0]) {
+					cost_here = production_rules[production_rule]["cost"];
+					break;
+				}
+			}
+			if (cost_here !== undefined) {
+				units_value[unit_type] = cost_here;
+				break;
+			}
+		}
+		if (cost_here === undefined) {
+			units_value[unit_type] = 1;
+		}
+	}
 }

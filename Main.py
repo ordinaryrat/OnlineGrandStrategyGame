@@ -25,7 +25,7 @@ class Game:
 		self.centers = {};
 		self.turn_order = [];
 		self.current_turn = 0;
-		self.current_round = 0;
+		self.current_round = 1; # Rounds start at 1
 			
 		self.connections = [];
 		
@@ -684,7 +684,11 @@ def endTurn(data):
 		game.countries_current_purchases[this_country] = {};
 		commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": new_player_resources}); 
 		commands.append({"command": "RESET_COUNTRY_PURCHASES", "country": this_country}); 
-	
+
+	if game.turn_order[game.current_turn]["type"] == "place":
+		this_country = game.turn_order[game.current_turn]["for"];
+		game.countries_current_purchases_placement[this_country] = {};
+
 	if game.turn_order[game.current_turn]["type"] == "endturn":	
 		# We gotta add to players current production units.
 		this_country = game.turn_order[game.current_turn]["for"];	
@@ -1111,7 +1115,7 @@ def buyUnits(data):
 
 	commands = [];
 
-	print(bought_amounts);
+	print(f"bought amounts: {bought_amounts}");
 	game_current_purchase_options = game.production_rules;
 	
 	leftover_money = verifyCurrentProduction(game, country, bought_amounts);
@@ -1128,6 +1132,7 @@ def buyUnits(data):
 		
 		commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": country, "bought_productions": game.countries_current_purchases[country], "bought_units": game.countries_current_purchases_placement[country]});	
 
+	print(f"now commands: {commands}");
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 @socket_io.on("place_units")
@@ -1174,8 +1179,9 @@ def placeUnits(data):
 			game.units[unit_id] = new_unit_dict;
 			commands.append({"command": "CREATE_UNIT", "new_unit_id": unit_id, "new_unit_dict": new_unit_dict});
 
-	# This is for modifying the interface
-		#commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
+		if not army_is_new:
+			# This is for modifying the interface
+			commands.append({"command": "ADD_UNITS_TO_ARMY", "to_army_id": army_to_add_to, "unit_ids": unit_ids});
 
 		# Decrement from production
 		game.countries_current_purchases_placement[country][unit_type] -= units_to_place[unit_type];

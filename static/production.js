@@ -38,15 +38,13 @@ function openProductionPanel() {
 
 		// var new_unit_production_selected
 	
-		
-
 		if (unit_production_selected_amounts[production_option] === undefined) {
 			new_unit_production_selected = document.createElement("input");
 			
 			new_unit_production_selected.classList.add("getpointerevents");
 			new_unit_production_selected.classList.add("productionselectorfield");
 			new_unit_production_selected.type = "number";
-			
+			console.log(countries_current_purchases[this_current_country][production_option]);	
 			if (countries_current_purchases[this_current_country][production_option] === undefined) {
 				new_unit_production_selected.value = 0;
 			} else {
@@ -155,9 +153,9 @@ function buySelectedUnits() {
 		production_bought_unit_amounts[production_rule] = parseInt(unit_production_selected_amounts[production_rule].value);
 	}
 	console.log(production_bought_unit_amounts);	
-	if (Math.sumPrecise(Object.values(production_bought_unit_amounts)) === 0) {
-		return;
-	}
+	// if (Math.sumPrecise(Object.values(production_bought_unit_amounts)) === 0) {
+	//	return;
+	//}
 	socket.emit("buy_units", 
 		({
 			game: game_id,
