@@ -133,18 +133,29 @@
 				</div>
 				<div id="rightbargameinfo" style="position: absolute; background-color: #111111; left: 10px; top: 20px; bottom: 10px; right: 10px; border: 1px solid #FFFFFF;">
 					<div style="top: 0px; display: flex; padding: 1px; overflow: scroll;"> 
-						<button class="rightbarpanelbutton" onclick='rightbar_panel_actions.style.removeProperty("display"); rightbar_panel_stats.style.display = "none"; rightbar_panel_players.style.display = "none";' > Actions </button>
-						<button class="rightbarpanelbutton" onclick='rightbar_panel_stats.style.removeProperty("display"); rightbar_panel_players.style.display = "none"; rightbar_panel_actions.style.display = "none";'> Stats </button>
-						<button class="rightbarpanelbutton" onclick='rightbar_panel_players.style.display = "flex"; rightbar_panel_stats.style.display = "none"; rightbar_panel_actions.style.display = "none";'> Players </button>
+						<button id="rightbarpanelbuttonactions" class="rightbarpanelbutton" onclick='moveToPanel("actions");'> Actions </button>
+						<button id="rightbarpanelbuttonstats" class="rightbarpanelbutton" onclick='moveToPanel("stats");'> Stats </button>
+						<button id="rightbarpanelbuttonplayers" class="rightbarpanelbutton" onclick='moveToPanel("players");'> Players </button>
 					</div>
-					<div id="rightbarpanelactions">
+					<div id="rightbarpanelactions" style="display: none;">
 						<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
 						<div id="battlesection" class="battlesection"></div>
 						<div id="turninfo"> </div>
 						<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
 					</div>
-					<div id="rightbarpanelstats" style="display: none;">
-						<table id="countrystatsdiv"> </table>
+					<div id="rightbarpanelstats" style="display: none; justify-content: center;">
+						<div style="max-width: 95%; overflow: scroll; bottom: 10px; top: 30px; position: absolute;">
+							<table id="countrystatsdiv" style="top: 5px;">
+								<tr>
+									<th> Flag </th>
+									<th> Country </th>
+									<th> PUs </th>
+									<th> Production </th>
+									<th> Units </th>
+									<th> Total Unit Value </th>
+								</tr>
+							</table>
+						</div>
 					</div>
 					<div id="rightbarpanelplayers" style="display: none; justify-content: center;">
 						<div style="max-width: 95%; overflow: scroll; bottom: 10px; top: 30px; position: absolute;">
@@ -322,7 +333,11 @@
 			var player_countries;
 			var selected_units = [];
 			var battle_buttons = {};
-			
+		
+			var countries_production = {};
+			var players_production_table_elements = {};
+			var country_stats_table_elements = {};
+
 			var current_mouse_x;
 			var current_mouse_y;
 			
@@ -335,7 +350,9 @@
 			var capitals = {};
 
 			var current_round;
-			
+		
+			var units_value = {};
+
 			var current_battle_open = -1;
 			var holding_down_on_interface = 0; // 0 means none, 1 means battle interface, 2 means casualty selection interface
 			
@@ -406,7 +423,12 @@
 
 			var rightbar_production_divs = {};
 			var current_right_bar_panel = 1;
-			
+
+			const rightbar_panel_button_actions = document.getElementById("rightbarpanelbuttonactions"); 
+			const rightbar_panel_button_stats = document.getElementById("rightbarpanelbuttonstats"); 
+			const rightbar_panel_button_players = document.getElementById("rightbarpanelbuttonplayers"); 
+
+
 			var rightbar_panel_actions = document.getElementById("rightbarpanelactions");
 			var rightbar_panel_stats = document.getElementById("rightbarpanelstats");
 			var rightbar_panel_players = document.getElementById("rightbarpanelplayers");
@@ -534,6 +556,7 @@
 							break;
 
 						case "PLAYER_BOUGHT_UNITS":
+							console.log(command["bought_units"]);	
 							addProductionUnits(command["country"], command["bought_units"]);
 							countries_current_purchases[command["country"]] = command["bought_productions"];	
 							countries_current_purchases_placement[command["country"]] = command["bought_units"];
@@ -546,10 +569,9 @@
 						case "PLAYER_REMOVE_FROM_PLACE":
 							// Just going to be removing from possible production
 							removeProductionUnits(command["country"], command["unit_type"], command["amount"]);
-							console.log(countries_current_purchases_placement);	
-							console.log(command["country"]);	
+
+							calculateUnitCounts(command["country"]); // Technically this function is always called when units are placed so we do not have to look at specific placements for refreshing 
 							
-							console.log(countries_current_purchases_placement[command["country"]]);	
 							if (is_current_turn && Math.sumPrecise(Object.values(countries_current_purchases_placement[command["country"]])) === 0) {
 								endTurn();
 							}
@@ -560,6 +582,7 @@
 							break;
 					
 						case "ADD_UNITS_TO_ARMY":
+							console.log(command["unit_ids"]);
 							addUnitsToArmy(command["to_army_id"], command["unit_ids"]);
 							break;
 

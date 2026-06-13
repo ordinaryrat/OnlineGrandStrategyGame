@@ -241,19 +241,30 @@ Battle buttons do not show up if that is the currently open battle. ✅ (6/11)
 
 Rightbar must have some panels containing info. Like resources/stats for each player and current round.
 - Make buttons for switching between panels. ✅ (6/11)
+- Indication for users for which panel is being currently open. ✅ (6/12)
+
 Panels: 
-Actions Panel (current turn)
-Stats panel
+Actions Panel (current turn will be filled out more later) ✅ (6/11)
 
 Players panel (gives list of players with respective countries and total production count)
 - Make table for players panel. ✅ (6/11)
 - Includes countries for each player. ✅ (6/11)
-- Includes total production for each player.
-- Updates after changes.
+- Includes total production for each player. ✅ (6/12)
+- Updates after changes. ✅ (6/12)
+
+Stats panel
+- Make table for countries stats panel. ✅ (6/12)
+- Make basic elements (name, flag, pu, production). ✅ (6/12)
+- Calculate unit counts. ✅ (6/12)
+- Find total unit value of each unit. ✅ (6/12)
+- Calculate total unit value. ✅ (6/12)
+- Have it update. ✅ (6/12)
 
 Could do more later TODO
 
-Rightbar should say all things the player is doing
+Possible issues with production? ✅ (6/12)
+
+Rightbar should say all things the player is doing in actions panel for the current turn
 History and undo?
 Battle panel lists new defender casualties in different section for 1 turn
 
@@ -291,7 +302,7 @@ Navies and worldwrap. Maybe allies.
 WW2 Scenario makes sense.
 
 GAME:
-Unit value should be calculated initially. 
+Option to have bought units carry over if not placed. 
 Add garnish whenever flags are shown
 Hitpoints. Armies with different hitpoints are distinguished. You can use images for units that have taken damage. Different level of hitpoints are distinguished in each area (including selection/combat). Will probably require some changes to the main.py code as well.
 Repairing (in production)

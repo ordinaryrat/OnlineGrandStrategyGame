@@ -974,13 +974,20 @@ async function loadGame(game_id) {
 	console.log(unit_data_images_temp);	
 	for (var image_index_i = 0; image_index_i < unit_data_images_temp.length; image_index_i++) {
 		await unit_data_images_temp[image_index_i];
-		console.log(unit_data_images_temp[image_index_i].width);
 	}
 	console.log(unit_images);	
 	// So anything past this point will have all unit images loaded
-	
+
 	// Right Bar ----------
+	initializeMinimap();
+	
+	initializePlayerStats();
+	initializeCountryStats();
+	
 	refreshTurnSection(); // We actually do need this here since these screens can display unit images
+
+	calculateUnitValue();
+
 	// TODO setting for disabling anonymous battles
 	current_battle_open = data.current_ongoing_battle;
 	if (current_battle_open !== -1) {
@@ -990,11 +997,14 @@ async function loadGame(game_id) {
 		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
 	}
 
-	initializeMinimap();
+	moveToPanel("actions");
 	
-	initializePlayerStats();
-	initializeCountryStats();
+	for (const this_country_i in countries) {
+		const this_country_here = countries[this_country_i];
 
+		calculatePlayerProductionGain(this_country_here); // Just initialize production amounts
+		calculateUnitCounts(this_country_here);
+	}
 	// ----------
 	minimap_holder_div.style.scale = map_minimap_scale;
 	minimap_holder_div.style.backgroundColor = "#000000";
