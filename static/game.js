@@ -1005,6 +1005,14 @@ async function loadGame(game_id) {
 		calculatePlayerProductionGain(this_country_here); // Just initialize production amounts
 		calculateUnitCounts(this_country_here);
 	}
+	current_actions_taken = data.current_actions_taken;
+
+	for (const action_num in current_actions_taken) {
+		const action = current_actions_taken[action_num];
+		
+		addToCurrentActionsTaken(action, parseInt(action_num) + 1);
+	}
+
 	// ----------
 	minimap_holder_div.style.scale = map_minimap_scale;
 	minimap_holder_div.style.backgroundColor = "#000000";
@@ -1667,7 +1675,7 @@ function getPixelAlpha(image, x, y) {
 	return imageData.data;
 }
 
-function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
+function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1, use_class=true) {
 	if (army_id !== -1) { // So this way this function can be called with either just the army_id or the actual info 
 		unit_type = armies_per_id[army_id]["unit_type"];
 		owner = armies_per_id[army_id]["owner"];
@@ -1676,9 +1684,12 @@ function drawUnitSprite(army_id=-1, owner=-1, unit_type=-1, count=-1) {
 	const new_unit_battle_div = document.createElement("div");
 	const new_unit_battle_image = document.createElement("img");
 	const new_unit_battle_count_text = document.createElement("h5");
-			
-	new_unit_battle_div.classList.add("unitsbattlediv");
-			
+	
+	if (use_class) {
+		new_unit_battle_div.classList.add("unitsbattlediv");
+	} else {
+		new_unit_battle_div.style.position = "relative";
+	}
 	new_unit_battle_image.src = `static/games/${game_folder}/units/${owner}/${unit_type}.png`;
 	
 	new_unit_battle_count_text.style.position = "absolute";

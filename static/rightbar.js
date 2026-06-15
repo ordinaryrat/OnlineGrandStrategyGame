@@ -82,6 +82,10 @@ function moveToPanel(rightbar_panel) {
 		rightbar_panel_players.style.display = "none"; 
 		rightbar_panel_button_players.style.backgroundColor = "#888888";
 	}
+	if (rightbar_panel !== "notes") {
+		rightbar_panel_notes.style.display = "none"; 
+		rightbar_panel_button_notes.style.backgroundColor = "#888888";
+	}
 	switch (rightbar_panel) {
 		case "actions":
 			rightbar_panel_actions.style.removeProperty("display");
@@ -94,6 +98,10 @@ function moveToPanel(rightbar_panel) {
 		case "players":
 			rightbar_panel_players.style.display = "flex";
 			rightbar_panel_button_players.style.backgroundColor = "#666666";
+			break;
+		case "notes":
+			rightbar_panel_notes.style.display = "flex";
+			rightbar_panel_button_notes.style.backgroundColor = "#666666";
 			break;
 	}
 }
@@ -113,4 +121,90 @@ function calculateUnitCounts(country) {
 
 	country_stats_table_elements[country]["unit_count"].innerText = total_unit_count;
 	country_stats_table_elements[country]["unit_value"].innerText = total_unit_value;
+}
+
+function addToCurrentActionsTaken(action, action_num=-1) {
+	const new_action_interface = document.createElement("div");
+	new_action_interface.style.height = "80px";
+	new_action_interface.style.position = "relative";
+	//new_action_interface.style.border = "1px dotted #FFFFFF";
+
+	const new_action_count = document.createElement("h6");
+	if (action_num === -1) {
+		new_action_count.innerText = current_actions_taken.length;
+	} else {
+		new_action_count.innerText = action_num;
+	}
+
+	new_action_count.style.color = "#FFFFFF";
+	new_action_count.style.position = "absolute";
+	new_action_count.style.top = "0px";
+
+	switch (action["type"]) {
+		case "UNIT_MOVEMENT":
+			const units_being_moved = document.createElement("div");
+			units_being_moved.style.display = "flex";
+			units_being_moved.style.alignItems = "center";
+			units_being_moved.style.height = "100%";
+			units_being_moved.style.left = "5px";
+			units_being_moved.style.position = "relative";
+			var units_to_draw = {};
+
+			const units_being_moved_to = document.createElement("h6");
+			units_being_moved_to.style.color = "#FFFFFF";
+			units_being_moved_to.style.position = "absolute";
+			units_being_moved_to.style.bottom = "0px";
+			units_being_moved_to.style.marginBottom = "0px";
+			
+			const units_moved = action["moved_units"];
+			for (const unit_id_num in units_moved) {
+				const unit_id = units_moved[unit_id_num];
+				
+				const unit_type = units_per_id[unit_id]["unit_type"];
+				if (units_to_draw[unit_type] === undefined) {
+					units_to_draw[unit_type] = 1;
+				} else {
+					units_to_draw[unit_type] += 1;
+				}
+			}
+
+			for (var unit_type in units_to_draw) {
+				const new_army_sprite = drawUnitSprite(army_id=-1, owner=current_turn["for"], unit_type=unit_type, count=units_to_draw[unit_type], use_class=false);
+		
+				units_being_moved.appendChild(new_army_sprite);
+			}
+
+			units_being_moved_to.innerText = `moved to ${tile_names[action["to"]]}`;
+
+			if (is_current_turn) {
+				const this_action = action;
+
+				const undo_button = document.createElement("button");
+				undo_button.innerText = "Undo";
+
+				undo_button.style.position = "absolute";
+				undo_button.style.right = "20px";
+				undo_button.style.top = "inherit";
+
+				undo_button.onclick = function() {
+
+				};
+				
+				units_being_moved.appendChild(undo_button);
+			}
+			
+			new_action_interface.appendChild(units_being_moved);
+			new_action_interface.appendChild(units_being_moved_to);
+			
+			break;
+	}
+
+	new_action_interface.appendChild(new_action_count);
+	interface_div_current_actions_taken.prepend(new_action_interface); 	
+	
+	// Need to make interface changes here
+}
+function removeFromCurrentActionsTaken(action_num) {
+	
+	// Need to make interface changes here
 }

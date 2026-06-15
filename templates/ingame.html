@@ -131,17 +131,19 @@
 					<div id="maplocationbox1" class="maplocationbox"></div>
 					<div id="maplocationbox2" class="maplocationbox" style="display: none;"></div>
 				</div>
-				<div id="rightbargameinfo" style="position: absolute; background-color: #111111; left: 10px; top: 20px; bottom: 10px; right: 10px; border: 1px solid #FFFFFF;">
+				<div id="rightbargameinfo" style="position: absolute; background-color: #111111; left: 10px; top: 20px; bottom: 10px; right: 10px; border: 2px solid #FFFFFF;">
 					<div style="top: 0px; display: flex; padding: 1px; overflow: scroll;"> 
 						<button id="rightbarpanelbuttonactions" class="rightbarpanelbutton" onclick='moveToPanel("actions");'> Actions </button>
 						<button id="rightbarpanelbuttonstats" class="rightbarpanelbutton" onclick='moveToPanel("stats");'> Stats </button>
 						<button id="rightbarpanelbuttonplayers" class="rightbarpanelbutton" onclick='moveToPanel("players");'> Players </button>
+						<button id="rightbarpanelbuttonnotes" class="rightbarpanelbutton" onclick='moveToPanel("notes");'> Notes </button>
 					</div>
 					<div id="rightbarpanelactions" style="display: none;">
 						<h3 id="countryplayingtext" style="color: #FFFFFF;" class="offleft"></h3>
 						<div id="battlesection" class="battlesection"></div>
+						<div id="currentactionstaken" style="overflow-y: scroll; overflow-x: hidden; position: absolute; background-color: #111111; left: 5px; top: 60px; bottom: 25px; right: 15px;"> </div>
 						<div id="turninfo"> </div>
-						<button id="endturnbutton" style="display: none;" onclick="endTurn();">End Turn</button>
+						<button id="endturnbutton" style="display: none; position: absolute; bottom: 5px; left: 5px;" onclick="endTurn();">End Turn</button>
 					</div>
 					<div id="rightbarpanelstats" style="display: none; justify-content: center;">
 						<div style="max-width: 95%; overflow: scroll; bottom: 10px; top: 30px; position: absolute;">
@@ -167,6 +169,8 @@
 								</tr>
 							</table>
 						</div>
+					</div>
+					<div id="rightbarpanelnotes" style="display: none;">
 					</div>
 				</div>
 			</div>
@@ -427,11 +431,16 @@
 			const rightbar_panel_button_actions = document.getElementById("rightbarpanelbuttonactions"); 
 			const rightbar_panel_button_stats = document.getElementById("rightbarpanelbuttonstats"); 
 			const rightbar_panel_button_players = document.getElementById("rightbarpanelbuttonplayers"); 
+			const rightbar_panel_button_notes = document.getElementById("rightbarpanelbuttonnotes"); 
 
-
-			var rightbar_panel_actions = document.getElementById("rightbarpanelactions");
-			var rightbar_panel_stats = document.getElementById("rightbarpanelstats");
-			var rightbar_panel_players = document.getElementById("rightbarpanelplayers");
+			const rightbar_panel_actions = document.getElementById("rightbarpanelactions");
+			const rightbar_panel_stats = document.getElementById("rightbarpanelstats");
+			const rightbar_panel_players = document.getElementById("rightbarpanelplayers");
+			const rightbar_panel_notes = document.getElementById("rightbarpanelnotes");
+			
+			const interface_div_current_actions_taken = document.getElementById("currentactionstaken"); 
+			var current_actions_taken_divs = [];	
+			var current_actions_taken = [];
 
 			var country_stats_table = document.getElementById("countrystatsdiv");
 			var player_stats_table = document.getElementById("playersstatsdiv");
@@ -589,6 +598,17 @@
 						case "ADD_UNITS_TO_ARMY_DISPLAY":
 							addUnitsToArmyDisplay(command["unit_ids"]); 
 							break;
+
+						case "ADD_TO_CURRENT_ACTIONS_TAKEN":
+							current_actions_taken.push(command["action"]);	
+							addToCurrentActionsTaken(command["action"]);
+							break;
+					
+						case "REMOVE_FROM_CURRENT_ACTIONS_TAKEN":
+							current_actions_taken.splice(command["action_num"], 1);
+							removeFromCurrentActionsTaken(command["action_num"]);
+							break;
+
 					}
 				}
 			});

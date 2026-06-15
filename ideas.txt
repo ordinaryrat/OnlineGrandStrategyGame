@@ -261,11 +261,24 @@ Stats panel
 - Have it update. ✅ (6/12)
 
 Could do more later TODO
+- Make description panel when programming language is made?? (it could be fully in html with script tag disabled)
 
 Possible issues with production? ✅ (6/12)
 
-Rightbar should say all things the player is doing in actions panel for the current turn
-History and undo?
+So actions panel should say all actions made by the player in this round. These are visible for all players:
+ - For combat moves lists all moves made. ✅ (6/14)
+ - For non-combat moves lists all moves made.
+ - For placement lists all units placed and respective tile.
+ - For battles we just need to list current tile that is being fought in.
+ - For purchases we just need to show the player currently has bought.
+
+If it is the turn of the player taking these actions they additionally all have an undo button next to them (that works):
+ - For combat moves.
+ - For non-combat moves.
+ - For placement lists. 
+ - For battles.
+ - For purchases.
+
 Battle panel lists new defender casualties in different section for 1 turn
 
 Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
@@ -316,6 +329,8 @@ Transport Ships
 Air planes
 Bombing
 
+History and ability to save games 
+
 Territory is reconquered from allies
 Diplomacy panel
 Add a variety of miscellaneous rules
@@ -326,6 +341,9 @@ Programming language ability to generate interfaces/run commands.
 While : can set to a value you can do +:, -:, /:, *:
 
 Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
+
+Chat panel?
+Players panel.
 
 WEBSITE:
 Actually develop out lobby system. Allows for country selection.
