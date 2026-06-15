@@ -60,7 +60,9 @@ class Game:
 		self.country_capitals = {}; 
 	
 		self.game_rules = {};
-	
+
+		self.current_actions_taken = [];
+
 	def convertToDict(self):
 		# Is for getting rudimentary game data on lobby
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
@@ -522,6 +524,7 @@ def sendInitGameData():
 		"production_rules": game.production_rules,
 		"capitals": game.capitals,
 		"game_rules": game.game_rules,
+		"current_actions_taken": game.current_actions_taken,
 	};
 	return data_dict;
 	
@@ -725,17 +728,23 @@ def makeMove(data):
 	game = current_games[data["game"]];
 	selected_units = data["selected_units"];
 	to_tile = data["to_tile"];
-	path_length = data["path_length"]; # Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result.
+	path_length = data["path_length"]; 
+	# Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result. (THIS IS TERRIBLE PRACTICE FIX when doing the cybersecurity)
 	
 	commands = [];
-	
+
 	commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": -path_length});
 	
 	armies_fully_selected = [];
 	selected_in_armies = {};
    
 	print(game.units);
- 
+
+	original_location = -1;
+	if len(selected_units) > 0:
+		original_location = game.units[selected_units[0]]["location"];
+	previous_tile_owner = game.owners[to_tile];
+
 	for unit_id in selected_units:
 		unit_id = str(unit_id);
 		in_army = game.units[unit_id]["army"];
@@ -837,9 +846,12 @@ def makeMove(data):
 			for attacker_country in attackers.keys():
 				game.battles[to_tile]["attackers"][attacker_country].extend(attackers[attacker_country]);
 				game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[to_tile]["attackers"][attacker_country]));
-		
 		commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
 	
+	action_data = {"type": "UNIT_MOVEMENT", "moved_units": selected_units, "from": original_location,"to": to_tile, "previous_tile_owner": previous_tile_owner};
+	commands.append({"command": "ADD_TO_CURRENT_ACTIONS_TAKEN", "action": action_data});
+	game.current_actions_taken.append(action_data);
+
 	print(f"Sending back commands: {commands}");
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
