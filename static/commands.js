@@ -262,18 +262,6 @@ function clearBattle(location) {
 		delete battle_buttons[location];
 	}
 }
-function changeTurn(new_turn, new_round) {
-	if (current_turn["type"] === "purchase") {
-		unit_production_selected_amounts = {};	
-		new_units_purchased_section.innerHTML = "";
-		rightbar_production_divs = {};	
-	}
-	current_turn = new_turn;
-	current_round = new_round;
-	current_round_text.innerText = `Round: ${current_round}`;	
-	is_current_turn = (account == country_players[current_turn["for"]]);
-	refreshTurnSection();
-}
 function selectPartOfEachArmy(selected_unit_groups_temp, chosen_amounts_temp) {
 	const selected_unit_groups = selected_unit_groups_temp;
 	const chosen_amounts = chosen_amounts_temp;
@@ -312,11 +300,6 @@ function changeResourceAmount(country_to_change, new_amount) {
 }
 
 function addProductionUnits(country, purchased_units) {
-	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
-	if (country_players[country] != account) {
-		return;
-	}
-		
 	new_units_purchased_section.innerHTML = "";
 	rightbar_production_divs = {};
 
@@ -332,11 +315,6 @@ function addProductionUnits(country, purchased_units) {
 	}
 }
 function removeProductionUnits(country, unit_type, amount) {
-	// TODO For now lets assume that this country is the current purchasing country. We need to add content for menus regardless but lets do that later.
-	if (country_players[country] != account) {
-		return;
-	}
-
 	countries_current_purchases_placement[country][unit_type] -= amount;
 	if (countries_current_purchases_placement[country][unit_type] === 0) {
 		rightbar_production_divs[unit_type].remove();

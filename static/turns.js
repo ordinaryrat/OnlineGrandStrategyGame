@@ -1,3 +1,20 @@
+function changeTurn(new_turn, new_round) {
+	if (current_turn["type"] === "purchase") {
+		unit_production_selected_amounts = {};	
+		new_units_purchased_section.innerHTML = "";
+		rightbar_production_divs = {};	
+	}
+	current_turn = new_turn;
+	current_round = new_round;
+	current_round_text.innerText = `Round: ${current_round}`;	
+	is_current_turn = (account == country_players[current_turn["for"]]);
+	
+	interface_div_current_actions_taken.innerHTML = "";
+	current_actions_taken = [];
+	current_actions_taken_divs = [];
+
+	refreshTurnSection();
+}
 async function endTurn() {
 	units_selected_div_open = false;
 	units_selected_section.style.display = "none";
@@ -38,6 +55,16 @@ async function getBattlesList() {
 
 async function refreshTurnSection() {
 	country_playing_text.innerText = current_turn["name"];
+	if (current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "place") {
+		interface_div_current_actions_taken.style.removeProperty("display");
+		if (current_turn["type"] === "place") {	
+			interface_div_current_actions_taken.style.top = "150px";
+		} else {
+			interface_div_current_actions_taken.style.top = "60px";
+		}
+	} else {
+		interface_div_current_actions_taken.style.display = "none";
+	}
 	if (is_current_turn) {
 		end_turn_button.style.display = "flex";
 		if (current_turn["type"] == "combat" || current_turn["type"] == "non-combat" || current_turn["type"] == "purchase" || current_turn["type"] == "place") {
@@ -48,6 +75,7 @@ async function refreshTurnSection() {
 					endTurn();
 				} else {
 					new_units_purchased_section = document.createElement("div");
+					new_units_purchased_section.style.display = "flex";
 					turn_info_div.appendChild(new_units_purchased_section);
 					
 					addProductionUnits(this_country_here, countries_current_purchases_placement[this_country_here]);
@@ -65,13 +93,9 @@ async function refreshTurnSection() {
 
 				const this_country_here = current_turn["for"];
 
-				const country_production_amount = document.createElement("h5");
-				country_production_amount.innerText = `Current Resource Amount: ${country_data[this_country_here]["production"]}`;	
-				country_production_amount.style.color = "#FFFFFF";
-
 				new_units_purchased_section = document.createElement("div");
+				new_units_purchased_section.style.display = "flex";
 			
-				turn_info_div.appendChild(country_production_amount);
 				turn_info_div.appendChild(new_units_purchased_section);
 
 				if (Object.keys(countries_current_purchases_placement[this_country_here]).length === 0) {
@@ -122,7 +146,20 @@ async function refreshTurnSection() {
 			endTurn();
 		}
 	} else {
-	
+		if (current_turn["type"] === "purchase") {
+			new_units_purchased_section = document.createElement("div");
+			new_units_purchased_section.style.display = "flex";
+			turn_info_div.appendChild(new_units_purchased_section);
+			
+			addProductionUnits(current_turn["for"], countries_current_purchases_placement[current_turn["for"]]);
+		}
+		if (current_turn["type"] === "place") {
+			new_units_purchased_section = document.createElement("div");
+			new_units_purchased_section.style.display = "flex";
+			turn_info_div.appendChild(new_units_purchased_section);
+			
+			addProductionUnits(current_turn["for"], countries_current_purchases_placement[current_turn["for"]]);
+		}
 		if (end_turn_button) {
 			end_turn_button.style.display = "none";
 		}
