@@ -705,6 +705,7 @@ def endTurn(data):
 				
 				game.country_data[this_country]["production"] = total_production;
 				commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": this_country, "new_amount": total_production});
+	game.current_actions_taken = [];
 	game.current_turn += 1;
 
 	# Final one
@@ -1158,6 +1159,7 @@ def placeUnits(data):
 	place_location = data["place_location"];
 
 	commands = [];
+	new_unit_ids = [];
 
 	for unit_type in units_to_place:
 		if units_to_place[unit_type] <= 0:
@@ -1176,6 +1178,7 @@ def placeUnits(data):
 		unit_ids = [];
 		for _ in range(units_to_place[unit_type]):
 			unit_ids.append(str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)));		
+			new_unit_ids.append(unit_ids[-1]);
 
 		if army_to_add_to == -1:
 			army_to_add_to = str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99)) + str(randint(10, 99));
@@ -1199,6 +1202,9 @@ def placeUnits(data):
 		game.countries_current_purchases_placement[country][unit_type] -= units_to_place[unit_type];
 		commands.append({"command": "PLAYER_REMOVE_FROM_PLACE", "country": country, "unit_type": unit_type, "amount": units_to_place[unit_type]});
 		
+	action_data = {"type": "UNIT_PLACE", "placed_units": units_to_place, "where": place_location, "unit_ids": new_unit_ids};
+	commands.append({"command": "ADD_TO_CURRENT_ACTIONS_TAKEN", "action": action_data});
+	game.current_actions_taken.append(action_data);
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 

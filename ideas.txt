@@ -267,10 +267,10 @@ Possible issues with production? ✅ (6/12)
 
 So actions panel should say all actions made by the player in this round. These are visible for all players:
  - For combat moves lists all moves made. ✅ (6/14)
- - For non-combat moves lists all moves made.
- - For placement lists all units placed and respective tile.
+ - For non-combat moves lists all moves made. ✅ (6/15)
+ - For placement lists all units placed and respective tile. ✅ (6/15)
  - For battles we just need to list current tile that is being fought in.
- - For purchases we just need to show the player currently has bought.
+ - For purchases we just need to show the player currently has bought. ✅ (6/15)
 
 If it is the turn of the player taking these actions they additionally all have an undo button next to them (that works):
  - For combat moves.
@@ -349,6 +349,6 @@ WEBSITE:
 Actually develop out lobby system. Allows for country selection.
 Develop profile personalization
 Forum Posts
-
+Admin roles
 
 Developing interfaces ingame (like current round) (what does this mean???)
