@@ -27,7 +27,9 @@ async function endTurn() {
 	
 	current_battle_open = -1;
 	battle_holder_div.style.display = "none";
-	
+
+	battle_being_fought_text.remove();
+
 	socket.emit("end_turn", 
 		({
 			game: game_id,
@@ -71,7 +73,8 @@ async function refreshTurnSection() {
 			turn_info_div.innerHTML = "";
 			if (current_turn["type"] === "place") {
 				const this_country_here = current_turn["for"];
-				if (Math.sumPrecise(Object.values(countries_current_purchases_placement[this_country_here])) === 0) {
+				console.log(current_actions_taken);
+				if (current_actions_taken.length === 0 && Math.sumPrecise(Object.values(countries_current_purchases_placement[this_country_here])) === 0) {
 					endTurn();
 				} else {
 					new_units_purchased_section = document.createElement("div");
@@ -125,17 +128,19 @@ async function refreshTurnSection() {
 				battle_button_doc.innerText = `Battle in ${tile_names[location_here]}`;
 				
 				battle_button_doc.onclick = function() {
-					if (!(Object.keys(battle_here["attackers"]).length == 0 || Object.keys(battle_here["defenders"]).length == 0)) {
-						socket.emit("open_battle", // tells server this battle has begun. We can have all players view this (or all players who have a setting enabled to view external battles)
-							({
-								game: game_id,
-								account: account,
-								battle_location: location_here,
-								battle_info: battle_here
-							})
-						);
+					if (current_battle_open === -1) {
+						if (!(Object.keys(battle_here["attackers"]).length == 0 || Object.keys(battle_here["defenders"]).length == 0)) {
+							socket.emit("open_battle", // tells server this battle has begun. We can have all players view this (or all players who have a setting enabled to view external battles)
+								({
+									game: game_id,
+									account: account,
+									battle_location: location_here,
+									battle_info: battle_here
+								})
+							);
+						}
+						openBattle(location_here, battle_here);
 					}
-					openBattle(location_here, battle_here);
 				};
 				
 				battle_buttons[location_here] = battle_button_doc;

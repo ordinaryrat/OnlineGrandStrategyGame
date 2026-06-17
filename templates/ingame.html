@@ -280,6 +280,9 @@
 			var country_data;
 	
 			const battle_being_fought_text = document.createElement("h6"); 
+			battle_being_fought_text.style.color = "#FFFFFF";
+			battle_being_fought_text.classList.add("offleft"); 
+			battle_being_fought_text.style.top = "-30px";
 
 			const battle_attacker_units_divs = {};
 			const battle_defender_units_divs = {};
@@ -538,6 +541,11 @@
 							battleDeleteUnits(command["location"], command["units"], command["side"]);
 							break;
 						
+						case "DELETE_UNITS":
+							console.log("DELETING UNITS??");
+							deleteUnits(command["units"]);
+							break;
+
 						case "INCREMENT_BATTLE_TURN":
 							if (current_battle_open === command["location"]) {
 								incrementBattleTurn(command["location"], command["battle_over"]);
@@ -550,10 +558,14 @@
 							if (current_battle_open !== command["location"]) {
 								openBattle(command["location"], command["battle"]);
 							}
-							battle_being_fought_text.innerText = `Battle in ${tile_names[command["location"]]} `;
+							battle_being_fought_text.innerText = `Currently fighting in ${tile_names[command["location"]]}`;
 							rightbar_panel_actions.appendChild(battle_being_fought_text);
 							break;
-						
+					
+						case "END_CURRENT_BATTLE":
+							battle_being_fought_text.remove();
+							break;
+	
 						case "BATTLE_SELECT_CASUALTIES":
 							if (current_battle_open === command["location"] && country_players[command["country"]] === account) {
 								battleSelectCasualties(command["location"], command["amount"], command["side"]);	
@@ -586,9 +598,9 @@
 
 							calculateUnitCounts(command["country"]); // Technically this function is always called when units are placed so we do not have to look at specific placements for refreshing 
 							
-							//if (is_current_turn && Math.sumPrecise(Object.values(countries_current_purchases_placement[command["country"]])) === 0) {
-							//	endTurn();
-							//}
+							if (Math.sumPrecise(Object.values(countries_current_purchases_placement[command["country"]])) === 0) {
+								interface_div_current_actions_taken.style.top = "60px";
+							}
 							break;
 						
 						case "CREATE_UNIT":
@@ -613,7 +625,6 @@
 							current_actions_taken.splice(command["action_num"], 1);
 							removeFromCurrentActionsTaken(command["action_num"]);
 							break;
-
 					}
 				}
 			});

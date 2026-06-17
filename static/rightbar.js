@@ -1,3 +1,13 @@
+async function undoAction(action_num) {
+	// Main.py will check if this is a valid move to undo and can return back any failing
+	socket.emit("undo_action", 
+		({
+			game: game_id,
+			account: account,
+			action_num: action_num
+		})
+	);
+}
 function initializePlayerStats() {
 	for (const player in player_countries) {
 		const this_tr = document.createElement("tr");
@@ -153,6 +163,7 @@ function addToCurrentActionsTaken(action, action_num=-1) {
 	const new_action_count = document.createElement("h6");
 	if (action_num === -1) {
 		new_action_count.innerText = current_actions_taken.length;
+		action_num = current_actions_taken.length;
 	} else {
 		new_action_count.innerText = action_num;
 	}
@@ -207,7 +218,7 @@ function addToCurrentActionsTaken(action, action_num=-1) {
 	
 
 	if (is_current_turn) {
-		const this_action = action;
+		const interface_action = new_action_interface;
 
 		const undo_button = document.createElement("button");
 		undo_button.innerText = "Undo";
@@ -217,7 +228,7 @@ function addToCurrentActionsTaken(action, action_num=-1) {
 		undo_button.style.top = "inherit";
 
 		undo_button.onclick = function() {
-
+			undoAction(parseInt(interface_action.innerText) - 1);	
 		};
 		
 		units_being_moved.appendChild(undo_button);
@@ -228,8 +239,19 @@ function addToCurrentActionsTaken(action, action_num=-1) {
 	
 	new_action_interface.appendChild(new_action_count);
 	interface_div_current_actions_taken.prepend(new_action_interface); 	
+	current_actions_taken_divs.push(new_action_interface);
 }
 function removeFromCurrentActionsTaken(action_num) {
-	
-	// Need to make interface changes here
+	current_actions_taken_divs[action_num].remove();
+	current_actions_taken_divs.splice(action_num, 1);
+
+	for (var i = 0; i < current_actions_taken_divs.length; i++) {
+		if (i >= action_num) {
+			current_actions_taken_divs[i].children[2].innerText = parseInt(current_actions_taken_divs[i].children[2].innerText) - 1; 
+		}
+	}
+
+	if (current_turn["type"] == "place") {
+		interface_div_current_actions_taken.style.top = "150px";
+	}
 }

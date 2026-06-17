@@ -908,6 +908,9 @@ def progressBattle(data):
 				game.country_data[game.capitals[battle_location]]["production"] = 0;
 				commands.append({"command": "CHANGE_COUNTRY_RESOURCES", "country": game.capitals[battle_location], "new_amount": 0});
 		game.battles.pop(battle_location);
+		
+		commands.append({"command": "END_CURRENT_BATTLE"});
+		
 		battle_over = True;
 	else:
 		# this would be actual battle
@@ -1006,13 +1009,16 @@ def progressBattle(data):
 					
 				if (len(enemy_unit_ids) <= hits):	
 					hit_units = enemy_unit_ids;
-					
+				
+					print(enemy_units);
+					print(game.army_locations[battle_location]);
 					for army_owner in enemy_units.keys():
 						for this_army in enemy_units[army_owner]:
 							game.armies[this_army]["unit_ids"] = [];
 							game.army_locations[battle_location].remove(this_army);
 										
 					commands.append({"command": "BATTLE_DELETE_UNITS", "location": battle_location, "units": hit_units, "side": battle["round"] % 2});
+					side = battle["round"] % 2;
 					if (side == 0):	
 						game.battles[battle_location]["hit_back_casualties_defender"] = generateUnitHitBackSection(hit_units, game);
 						game.battles[battle_location]["casualties_defender"] = addCasualties(game.battles[battle_location]["casualties_defender"], hit_units, game);
@@ -1056,6 +1062,8 @@ def progressBattle(data):
 			else:
 				commands.append({"command": "CHANGE_TILE_OWNER", "tile": battle_location, "to_owner": battle["defending_country"]});
 			game.battles.pop(battle_location);
+			
+			commands.append({"command": "END_CURRENT_BATTLE"});
 			
 			game.current_ongoing_battle = -1;
 			commands.append({"command": "INCREMENT_BATTLE_TURN", "location": battle_location, "battle_over": True, "battle_info": {}});
@@ -1208,6 +1216,46 @@ def placeUnits(data):
 
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
+@socket_io.on("undo_action")
+def undoAction(data):
+	global games
+	# needs some more work to verify this is possible
+	game = current_games[data["game"]];
+	action_num = data["action_num"];
+
+	for_country = game.turn_order[game.current_turn]["for"];
+
+	commands = [];
+	valid = True;
+
+	# Check for validity
+	if valid:
+		action_to_undo = game.current_actions_taken[action_num];
+		
+		if (action_to_undo["type"] == "UNIT_PLACE"):
+			commands.append({"command": "DELETE_UNITS", "units": action_to_undo["unit_ids"]});
+
+			units_to_remove = action_to_undo["unit_ids"];
+
+			for unit_id in units_to_remove:
+				from_army = game.units[unit_id]["army"];
+
+				game.armies[from_army]["unit_ids"].remove(unit_id);
+
+				if (len(game.armies[from_army]["unit_ids"]) == 0):
+					game.army_locations[game.armies[from_army]["location"]].remove(from_army);
+					game.armies.pop(from_army);
+				game.countries_current_purchases_placement[for_country][game.units[unit_id]["unit_type"]] += 1;
+				
+				game.units.pop(unit_id);
+
+			commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": for_country, "bought_productions": [], "bought_units": game.countries_current_purchases_placement[for_country]});
+
+			commands.append({"command": "REMOVE_FROM_CURRENT_ACTIONS_TAKEN", "action_num": action_num});
+		
+		game.current_actions_taken.pop(action_num);
+	print(commands);
+	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 if __name__ == '__main__':
 	socket_io.run(app, debug=True)
