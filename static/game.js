@@ -210,7 +210,9 @@ async function loadGame(game_id) {
 	
 	tile_names = data.tiles;
 	diplomacy = data.diplomacy;
-	
+
+	battle_being_fought_text.remove();	
+
 	window.onkeyup = function(e) { 
 		pressedKeys[e.keyCode] = false; 
 	}
@@ -984,6 +986,7 @@ async function loadGame(game_id) {
 	initializePlayerStats();
 	initializeCountryStats();
 	
+	current_actions_taken = data.current_actions_taken;
 	refreshTurnSection(); // We actually do need this here since these screens can display unit images
 
 	calculateUnitValue();
@@ -992,7 +995,10 @@ async function loadGame(game_id) {
 	current_battle_open = data.current_ongoing_battle;
 	if (current_battle_open !== -1) {
 		openBattle(current_battle_open, battles[current_battle_open]);
+		battle_being_fought_text.innerText = `Currently fighting in ${tile_names[current_battle_open]}`;
 	}
+	rightbar_panel_actions.appendChild(battle_being_fought_text);
+
 	if (country_players[data.select_casualty_panel_open] === account) {
 		battleSelectCasualties(current_battle_open, data.select_casualty_panel_amount, battles[current_battle_open]["round"] % 2);
 	}
@@ -1005,7 +1011,6 @@ async function loadGame(game_id) {
 		calculatePlayerProductionGain(this_country_here); // Just initialize production amounts
 		calculateUnitCounts(this_country_here);
 	}
-	current_actions_taken = data.current_actions_taken;
 
 	for (const action_num in current_actions_taken) {
 		const action = current_actions_taken[action_num];
@@ -1131,17 +1136,11 @@ function mapRespondToMouse(e) {
 	
 		const this_interface = [0, battle_holder_div, casualty_selection_div, units_selected_section, unit_production_panel, unit_place_panel][holding_down_on_interface];
 	
-		console.log(mouse_x_pos_on_interface);
-		console.log(mouse_y_pos_on_interface);
-
 		const this_interface_bounding_rect = this_interface.getBoundingClientRect();
 		const this_interface_scale = parseFloat(this_interface.style.scale);
 
 		click_x = current_mouse_x -  mouse_x_pos_on_interface;	
 		click_y = current_mouse_y - mouse_y_pos_on_interface;
-
-		console.log(click_x);
-		console.log(click_y);
 
 		const new_interface_pos_x = Math.max(Math.min(click_x, (game_div_bounding_rect.left + game_div_bounding_rect.width) - this_interface_bounding_rect.width), game_div_bounding_rect.left);
 		const new_interface_pos_y = Math.max(Math.min(click_y, (game_div_bounding_rect.top + game_div_bounding_rect.height) - this_interface_bounding_rect.height), game_div_bounding_rect.top);

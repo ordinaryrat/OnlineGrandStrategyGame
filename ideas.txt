@@ -269,17 +269,13 @@ So actions panel should say all actions made by the player in this round. These 
  - For combat moves lists all moves made. ✅ (6/14)
  - For non-combat moves lists all moves made. ✅ (6/15)
  - For placement lists all units placed and respective tile. ✅ (6/15)
- - For battles we just need to list current tile that is being fought in.
+ - For battles we just need to list current tile that is being fought in. ✅ (6/16)
  - For purchases we just need to show the player currently has bought. ✅ (6/15)
 
 If it is the turn of the player taking these actions they additionally all have an undo button next to them (that works):
- - For combat moves.
+ - For combat moves. ✅ (6/16)
  - For non-combat moves.
  - For placement lists. 
- - For battles.
- - For purchases.
-
-Battle panel lists new defender casualties in different section for 1 turn
 
 Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
 
@@ -315,6 +311,7 @@ Navies and worldwrap. Maybe allies.
 WW2 Scenario makes sense.
 
 GAME:
+Battle panel lists new defender casualties in different section for 1 turn
 Option to have bought units carry over if not placed. 
 Add garnish whenever flags are shown
 Hitpoints. Armies with different hitpoints are distinguished. You can use images for units that have taken damage. Different level of hitpoints are distinguished in each area (including selection/combat). Will probably require some changes to the main.py code as well.
@@ -328,6 +325,8 @@ Transport Ships
 
 Air planes
 Bombing
+
+Not produce on tiles with battle?
 
 History and ability to save games 
 

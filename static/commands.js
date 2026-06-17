@@ -498,3 +498,18 @@ function calculateUnitValue() {
 		}
 	}
 }
+
+function deleteUnits(units_to_remove) {
+	removeUnitsToArmyDisplay(units_to_remove, destroy_original = true);
+	for (var unit_to_remove_i = 0; unit_to_remove_i < units_to_remove.length; unit_to_remove_i++) {
+		var unit_to_remove = units_to_remove[unit_to_remove_i];
+		
+		var from_army = units_per_id[unit_to_remove]["army"];
+		
+		armies_per_id[from_army]["unit_ids"].splice(armies_per_id[from_army]["unit_ids"].indexOf(unit_to_remove), 1);
+		if (armies_per_id[from_army]["unit_ids"].length == 0) {
+			armies_per_tile[armies_per_id[from_army]["location"]].splice(armies_per_tile[armies_per_id[from_army]["location"]].indexOf(from_army), 1);
+			delete armies_per_id[from_army];
+		}
+	}
+}
