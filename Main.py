@@ -63,6 +63,8 @@ class Game:
 
 		self.current_actions_taken = [];
 
+		self.previous_tile_owners = []; # This does not need to be shared with the frontend
+
 	def convertToDict(self):
 		# Is for getting rudimentary game data on lobby
 		return {"name": self.name, "host": self.host, "players": self.players, "game_id": self.game_id, "map_type": self.map_type, "currently_ongoing": self.currently_ongoing};
@@ -482,6 +484,8 @@ def loadGameData():
 	game.capitals = capitals;
 	game.country_capitals = dict(zip(list(capitals.values()), list(capitals.keys()))); #just a little helper dictionary to speed up finding country capitals 
 
+	game.previous_tile_owners = game.owners.copy();
+
 	return {};
 	
 @app.route('/get_init_game_data', methods=['POST'])
@@ -720,22 +724,18 @@ def endTurn(data):
 
 	commands.append({"command": "CHANGE_TURN", "new_turn": game.turn_order[game.current_turn], "new_round": game.current_round});
 	
+	game.previous_tile_owner = game.owners.copy();
+
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
-	
-@socket_io.on("make_move")
-def makeMove(data):
-	global games
-	game = current_games[data["game"]];
-	selected_units = data["selected_units"];
-	to_tile = data["to_tile"];
-	path_length = data["path_length"]; 
-	# Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result. (THIS IS TERRIBLE PRACTICE FIX when doing the cybersecurity)
-	
+def unitMovement(game, selected_units, to_tile, path_length, reverse_move=False):
 	commands = [];
 
-	commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": -path_length});
-	
+	if (reverse_move):
+		commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": path_length});
+	else:
+		commands.append({"command": "CHANGE_UNITS_MOVEMENT", "units_to_change": selected_units, "movement_points": -path_length});
+
 	armies_fully_selected = [];
 	selected_in_armies = {};
    
@@ -744,7 +744,6 @@ def makeMove(data):
 	original_location = -1;
 	if len(selected_units) > 0:
 		original_location = game.units[selected_units[0]]["location"];
-	previous_tile_owner = game.owners[to_tile];
 
 	for unit_id in selected_units:
 		unit_id = str(unit_id);
@@ -757,8 +756,11 @@ def makeMove(data):
 		if len(game.armies[in_army]["unit_ids"]) == len(selected_in_armies[in_army]):
 			armies_fully_selected.append(in_army);
 		
-		game.units[unit_id]["movement_points"] -= path_length;
-		
+		if (reverse_move):
+			game.units[unit_id]["movement_points"] += path_length;
+		else:
+			game.units[unit_id]["movement_points"] -= path_length;
+
 	for army_id in selected_in_armies:
 		this_army = game.armies[army_id];
 		
@@ -820,7 +822,8 @@ def makeMove(data):
 	if len(list(attackers.keys())) > 0 and len(list(defenders.keys())) == 0:
 		new_owner = game.turn_order[game.current_turn]["for"];
 		game.owners[to_tile] = new_owner; # Because it was moved to the tile just now. Otherwise we would need to actually look into the battle.
-		commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
+		if not reverse_move:
+			commands.append({"command": "CHANGE_TILE_OWNER", "tile": to_tile, "to_owner": new_owner});
 		
 		if to_tile in game.capitals:
 			game.country_data[new_owner]["production"] += game.country_data[game.capitals[to_tile]]["production"]; 
@@ -849,10 +852,24 @@ def makeMove(data):
 				game.battles[to_tile]["attackers"][attacker_country] = list(set(game.battles[to_tile]["attackers"][attacker_country]));
 		commands.append({"command": "INITIATE_BATTLE", "tile": to_tile, "attacking_country": game.battles[to_tile]["attacking_country"], "defending_country": game.battles[to_tile]["defending_country"]}); # Does cosmetic aspects. A list of all battles will instead be fetched by every battle round.
 	
-	action_data = {"type": "UNIT_MOVEMENT", "moved_units": selected_units, "from": original_location,"to": to_tile, "previous_tile_owner": previous_tile_owner};
-	commands.append({"command": "ADD_TO_CURRENT_ACTIONS_TAKEN", "action": action_data});
-	game.current_actions_taken.append(action_data);
+	action_data = {"type": "UNIT_MOVEMENT", "moved_units": selected_units, "from": original_location,"to": to_tile};
+	
+	if (not reverse_move):
+		commands.append({"command": "ADD_TO_CURRENT_ACTIONS_TAKEN", "action": action_data});
+		game.current_actions_taken.append(action_data);
 
+	return commands;
+
+@socket_io.on("make_move")
+def makeMove(data):
+	global games
+	game = current_games[data["game"]];
+	selected_units = data["selected_units"];
+	to_tile = data["to_tile"];
+	path_length = data["path_length"]; 
+	# Done just so I don't have to do this computation again. Its already done on the front end and we can just use that result. (THIS IS TERRIBLE PRACTICE, FIX when doing the cybersecurity)
+	
+	commands = unitMovement(game, selected_units, to_tile, path_length); 
 	print(f"Sending back commands: {commands}");
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
@@ -1251,10 +1268,33 @@ def undoAction(data):
 
 			commands.append({"command": "PLAYER_BOUGHT_UNITS", "country": for_country, "bought_productions": [], "bought_units": game.countries_current_purchases_placement[for_country]});
 
-			commands.append({"command": "REMOVE_FROM_CURRENT_ACTIONS_TAKEN", "action_num": action_num});
-		
+		elif (action_to_undo["type"] == "UNIT_MOVEMENT"):
+			commands = unitMovement(game, action_to_undo["moved_units"], action_to_undo["from"], 1, reverse_move=True); #TODO at somepoint will need to add a-star search to python so it's not just 1.
+			from_tile = action_to_undo["to"];
+			if (game.previous_tile_owners[from_tile] != game.owners[from_tile]):
+				found_another_army = False;
+				for army in game.army_locations[from_tile]:
+					if game.armies[army]["owner"] == game.owners[from_tile]:
+						found_another_army = True;
+				if not found_another_army:
+					game.owners[from_tile] = game.previous_tile_owners[from_tile];
+					commands.append({"command": "CHANGE_TILE_OWNER", "tile": from_tile, "to_owner": game.previous_tile_owners[from_tile]});
+			
+			if from_tile in game.battles:
+				for attacking_country in list(game.battles[from_tile]["attackers"].keys()).copy():
+					for attacker in game.battles[from_tile]["attackers"][attacking_country].copy():
+						if attacker not in game.army_locations[from_tile]:
+							game.battles[from_tile]["attackers"][attacking_country].remove(attacker);
+							if not len(game.battles[from_tile]["attackers"][attacking_country]):
+								game.battles[from_tile]["attackers"].pop(attacking_country);
+				if not len(list(game.battles[from_tile]["attackers"].keys())):
+					commands.append({"command": "CHANGE_TILE_OWNER", "tile": from_tile, "to_owner": game.owners[from_tile]});
+					del game.battles[from_tile];
+
+					# In the case of defenders abandoning, it still appears as a battle that needs to be resolved on the attackers turn.
+
+		commands.append({"command": "REMOVE_FROM_CURRENT_ACTIONS_TAKEN", "action_num": action_num});
 		game.current_actions_taken.pop(action_num);
-	print(commands);
 	emit("game_update", {"game": data["game"], "commands": commands}, broadcast=True);
 
 if __name__ == '__main__':

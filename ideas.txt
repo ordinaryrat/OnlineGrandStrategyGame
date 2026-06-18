@@ -273,9 +273,9 @@ So actions panel should say all actions made by the player in this round. These 
  - For purchases we just need to show the player currently has bought. ✅ (6/15)
 
 If it is the turn of the player taking these actions they additionally all have an undo button next to them (that works):
- - For combat moves. ✅ (6/16)
- - For non-combat moves.
- - For placement lists. 
+ - For combat moves. ✅ (6/17)
+ - For non-combat moves.  ✅ (6/17)
+ - For placement lists. ✅ (6/16)
 
 Programming language. Recall how it is. Also need default values. Going to kinda store like an sql thing.
 
@@ -334,6 +334,7 @@ Territory is reconquered from allies
 Diplomacy panel
 Add a variety of miscellaneous rules
 Low luck setting
+Limited round battles setting
 
 Programming language ability to generate interfaces/run commands.
 
