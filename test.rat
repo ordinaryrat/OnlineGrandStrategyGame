@@ -1,0 +1,21 @@
+INIT : [
+	$_ -> TYPE : NULL, DOMAIN : NULL, SPEED : NULL,$
+]; // These two are really like any other values except they can be stored outside of elements
+RULES : 
+[
+	$TYPE == "BOAT" -> DOMAIN = "SEA"$,
+	$TYPE == "CAR", "TRUCK" -> DOMAIN = "LAND"$,
+	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR", SPEED *= 2$
+]
+
+// Comments can be done with this
+TYPE : "BOAT" (
+	{SPEED : 100}; // 1
+	{SPEED : 10, DOMAIN : "SEA"}; // 2
+)
+/*
+	Multi-line comments
+*/
+{TYPE : "BOAT", SPEED : 50}; // 3
+
+
