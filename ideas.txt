@@ -282,7 +282,8 @@ Ideas ✅ (6/18)
 Token List ✅ (6/18)
 Lexer ✅ (6/19)
 CFG Parser ✅ (6/18)
-Parser
+Parser checks syntax ✅ (6/20)
+Parser stores data
 Executer
 
 Max units to place per tile.

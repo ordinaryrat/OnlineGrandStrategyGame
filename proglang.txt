@@ -85,34 +85,32 @@ AND, (&&)
 OR, (||)
 
 CFG:
-START -> 
-START -> section nextsection
+START -> nextsection
 
 nextsection -> section nextsection
 nextsection -> 
 
-section -> VARS bracesection
-section -> RULES setvalue 
-section -> ELEMENTS setvalue 
-section -> setvarvalue parensection 
+section -> INIT set value 
+section -> RULES set value 
+section -> ELEMENTS set value 
+(removing this for now) section -> VAR setvalue // Technically valid to override default init (or at least for now).
+section -> content parensection 
 section -> bracesection 
 
 bracesection -> LBRACE content RBRACE 
-parensection -> LPAREN content RPAREN
+parensection -> LPAREN structuredcontent RPAREN
 
-content -> setvarvalue morecontent
-morecontent -> COMMA setvarvalue morecontent
+structuredcontent -> content parensection 
+structuredcontent -> bracesection structuredcontent
+structuredcontent ->
+
+content -> setvalue morecontent
+content -> 
+
+morecontent -> COMMA setvalue morecontent
 morecontent -> 
 
-setvarvalue -> VAR setvalue
-setvalue -> set value
-
-set -> SET
-set -> PSET
-set -> SSET
-set -> MSET
-set -> DSET
-set -> MODSET
+setvalue -> VAR SET value
 
 value -> collection 
 collection -> LBRACK value nextvalue RBRACK
@@ -124,27 +122,35 @@ value -> STRING
 value -> BOOL
 value -> rule
 value -> VAR 
-value -> bracesection
+value -> NULL 
+//value -> bracesection
 
 rule -> DOLLAR if ARROW then DOLLAR
 
 if -> checkvalue nextcheck
-checkvalue -> _
+checkvalue -> UNDERSCORE 
 checkvalue -> LPAREN checkvalue RPAREN
-checkvalue -> value equivalence value // Technically allowing user to compare collections or rules. We should have those always be false for now and let user know. 
+checkvalue -> value equivalence value nextvalue // Technically allowing user to compare collections or rules. We should have those always be false for now and let user know. 
+
 nextcheck -> connector checkvalue nextcheck
 nextcheck -> 
 connector -> AND
 connector -> OR
 
-then -> modifyvalue nextmodify
-modifyvalue -> VAR modify value
-nextmodify -> COMMA modifyvalue nextmodify
+then -> VAR nextvar modify value nextmodify
+then -> UNDERSCORE
+
+nextvar -> COMMA VAR nextvar
+nextvar -> 
+
+nextmodify -> COMMA VAR modify value nextmodify
 nextmodify ->
 
 equivalence -> EQUALEQUAL
 equivalence -> GREATEREQUAL 
 equivalence -> LESSEQUAL 
+equivalence -> LESS 
+equivalence -> GREATER 
 equivalence -> NOTEQUAL
 
 modify -> EQUAL 
