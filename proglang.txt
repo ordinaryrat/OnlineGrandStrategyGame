@@ -1,0 +1,155 @@
+Components of *formatting* language. (not technically a programming language although perhaps can be).
+List of variables (formatted with all caps, although not technically required)
+Relations between variables
+Set of elements with set variable values
+Variable values can be set to numbers (with/o decimal), strings, collection, booleans, or rules.
+
+Three built-in keywords or vars: INIT, RULES, and ELEMENTS.
+Everything is loaded in first. Then all components setting INIT are run. Then everything else is interpreted.
+
+INIT is called first
+
+Example use of built ins:
+INIT : [
+	$_ -> TYPE : NULL, DOMAIN : NULL, SPEED : NULL,$
+]; // These two are really like any other values except they can be stored outside of elements
+
+RULES : 
+[
+	$TYPE == "BOAT" -> DOMAIN = "SEA"$,
+	$TYPE == "CAR", "TRUCK" -> DOMAIN = "LAND"$,
+	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR", SPEED *= 2$
+]
+
+$ surround a rule. Rules can use modifiers like +=, -=, *=, /=, %= 
+_ is shorthand for TRUE == TRUE (or just always run).
+
+Rule 'ifs' can use &&, ||. They can use () to seperate logic.
+
+The RULES set defines rules that are called for each initalized set member.
+
+Now any file can technically access these rules and modify them. Sets can only be expanded, never shrunk.
+The ELEMENTS keyword is not required.
+
+// Comments can be done with this
+TYPE : "BOAT" (
+	{SPEED : 100}; // 1
+	{SPEED : 10, DOMAIN : "SEA"}; // 2
+)
+/*
+	Multi-line comments
+*/
+{TYPE : "BOAT", SPEED : 50}; // 3
+
+The semicolon is a submit key. It adds the value currently held in the brace to the set of elements. 
+In the first two cases the TYPE : "BOAT" is preset.
+The first brace comes with SPEED set to 100. It also comes with TYPE set to "BOAT". When the ';' is reached it is processed. This processing means it goes through the set of rules. In the first rule, if TYPE == "BOAT" then DOMAIN = "SEA". So the elements list gets expanded by {TYPE : "BOAT", DOMAIN : "SEA", SPEED : 100}.
+Second one is the same. Domain is already set but rules run regardless. Perhaps a notice to user that value they are setting is getting replaced.
+
+Third one presets TYPE AND SPEED. As before DOMAIN is automatically set to "SEA".
+
+From this we can also figure out the elements and syntax cfg.
+
+ELEMENTS:
+
+NUMBER,
+STRING,
+BOOL,
+NULL,
+RBRACE,
+LBRACE,
+RPAREN,
+LPAREN,
+LBRACK,
+RBRACK,
+VARS,
+RULES,
+ELEMENTS,
+ARROW,
+VAR, (no quotes and its a string)
+UNDERSCORE,
+COMMA,
+SET, (:)
+EQUAL, (=)
+PEQUAL, (+=)
+SEQUAL, (-=)
+MEQUAL, (*=)
+DEQUAL, (/=)
+MODEQUAL, (%=)
+DOLLAR,
+EQUALEQUAL,
+LESSEQUAL,
+GREATEREQUAL,
+NOTEQUAL,
+AND, (&&)
+OR, (||)
+
+CFG:
+START -> 
+START -> section nextsection
+
+nextsection -> section nextsection
+nextsection -> 
+
+section -> VARS bracesection
+section -> RULES setvalue 
+section -> ELEMENTS setvalue 
+section -> setvarvalue parensection 
+section -> bracesection 
+
+bracesection -> LBRACE content RBRACE 
+parensection -> LPAREN content RPAREN
+
+content -> setvarvalue morecontent
+morecontent -> COMMA setvarvalue morecontent
+morecontent -> 
+
+setvarvalue -> VAR setvalue
+setvalue -> set value
+
+set -> SET
+set -> PSET
+set -> SSET
+set -> MSET
+set -> DSET
+set -> MODSET
+
+value -> collection 
+collection -> LBRACK value nextvalue RBRACK
+nextvalue -> COMMA value nextvalue
+nextvalue ->
+
+value -> NUMBER
+value -> STRING 
+value -> BOOL
+value -> rule
+value -> VAR 
+value -> bracesection
+
+rule -> DOLLAR if ARROW then DOLLAR
+
+if -> checkvalue nextcheck
+checkvalue -> _
+checkvalue -> LPAREN checkvalue RPAREN
+checkvalue -> value equivalence value // Technically allowing user to compare collections or rules. We should have those always be false for now and let user know. 
+nextcheck -> connector checkvalue nextcheck
+nextcheck -> 
+connector -> AND
+connector -> OR
+
+then -> modifyvalue nextmodify
+modifyvalue -> VAR modify value
+nextmodify -> COMMA modifyvalue nextmodify
+nextmodify ->
+
+equivalence -> EQUALEQUAL
+equivalence -> GREATEREQUAL 
+equivalence -> LESSEQUAL 
+equivalence -> NOTEQUAL
+
+modify -> EQUAL 
+modify -> PEQUAL 
+modify -> SEQUAL 
+modify -> MEQUAL 
+modify -> DEQUAL 
+modify -> MODEQUAL 
