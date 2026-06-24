@@ -283,8 +283,9 @@ Token List ✅ (6/18)
 Lexer ✅ (6/19)
 CFG Parser ✅ (6/18)
 Parser checks syntax ✅ (6/20)
-Parser stores data
+Parser stores data ✅ (6/24)
 Executer
+Make this all apply for the actual game
 
 Max units to place per tile.
 

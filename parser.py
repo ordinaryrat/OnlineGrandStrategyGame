@@ -22,6 +22,8 @@ class Parser():
 		self.currently_built_tree = {};
 
 		self.current_pair = [];
+		
+		self.current_context = [];
 
 		self.expanding_set = 0;
 		self.current_set_value = []; # Used for lists/rules
@@ -72,6 +74,17 @@ class Parser():
 				self.init = current_value;
 			elif (self.currently_adding_to == "RULES"):
 				self.rules = current_value;
+			elif (self.currently_adding_to == "CONTEXT"):
+				self.current_pair.append(current_value);
+
+	def combineContext(self, onto):
+		current_dictionary_value = self.current_context[-1];
+		for context_index in range(len(self.current_context)):
+			this_context = self.current_context[-1 - context_index] if context_index < len(self.current_context) - 1 else self.currently_built_tree;
+			for key in current_dictionary_value.keys():
+				this_context[key] = current_dictionary_value[key];
+			current_dictionary_value = this_context;
+		return current_dictionary_value;
 	def parse(self):
 		''' 
 			START -> nextsection
@@ -99,14 +112,21 @@ class Parser():
 			else:
 				self.currently_adding_to = "GENERAL";
 			
-			self.parseValue();
+			self.parseCollection();
 		elif (current_token == Token.VAR):
+			self.currently_adding_to = "CONTEXT";
+			self.current_context.append({});
 			self.parseContent();
+			self.currently_adding_to = "GENERAL";
 			self.parseParenSection();
+			self.current_context.pop(-1);
+			self.parseNextSection();
 		elif (current_token == Token.LPAREN):
 			self.parseParenSection();
+			self.parseNextSection();
 		elif (current_token == Token.LBRACE):
 			self.parseBraceSection();
+			self.parseNextSection();
 		else:
 			self.raiseException("Start of Content");		
 
@@ -119,8 +139,11 @@ class Parser():
 
 		self.expectToken(Token.SET);	
 		self.parseValue();
-	
-		self.formatted_tree.append(self.current_pair);
+		
+		if (self.currently_adding_to == "GENERAL"):
+			self.currently_built_tree[self.current_pair[0]] = self.current_pair[1];
+		elif (self.currently_adding_to == "CONTEXT"):
+			self.current_context[-1][self.current_pair[0]] = self.current_pair[1];
 
 	def parseBraceSection(self):
 		'''
@@ -129,6 +152,12 @@ class Parser():
 		self.expectToken(Token.LBRACE);
 		self.parseContent();
 		self.expectToken(Token.RBRACE);
+		
+		if (len(self.current_context) > 0):
+			self.formatted_tree.append(self.combineContext(self.currently_built_tree));
+		else:
+			self.formatted_tree.append(self.currently_built_tree);
+		self.currently_built_tree = {};
 
 	def parseParenSection(self):
 		'''
@@ -140,14 +169,22 @@ class Parser():
 	
 	def parseStructuredContent(self):
 		'''
-			structuredcontent -> content parensection 
+			structuredcontent -> content parensection nextsection 
 			structuredcontent -> bracesection structuredcontent
 			structuredcontent ->
 		'''
 		current_token = self.tokens[self.current_token_index];
-		if (current_token == Token.VAR or current_token == Token.LPAREN):
+		if (current_token == Token.VAR):
+			self.currently_adding_to = "CONTEXT";
+			self.current_context.append({});
 			self.parseContent();
+			self.currently_adding_to = "GENERAL";
 			self.parseParenSection();
+			self.current_context.pop(-1);
+			self.parseNextSection();
+		elif (current_token == Token.LPAREN):
+			self.parseParenSection();
+			self.parseNextSection();
 		elif (current_token == Token.LBRACE):
 			self.parseBraceSection();
 			self.parseStructuredContent();
@@ -182,7 +219,7 @@ class Parser():
 			nextsection -> section nextsection
 			nextsection -> 
 		'''
-		if len(self.tokens) <= self.current_token_index: # Equivalent to EOF
+		if self.tokens[self.current_token_index] in [Token.EOF, Token.RPAREN]: 
 		   return;
 		else:
 			self.parseSection();
@@ -287,7 +324,7 @@ class Parser():
 		'''
 		current_token = self.tokens[self.current_token_index];
 		
-		if (current_token != Token.UNDERSCORE):
+		if (current_token != Token.UNDERSCORE and current_token != Token.LPAREN):
 			self.current_set_value[-1][2].append([]);	
 		self.parseCheckValue();
 		self.parseNextCheck();
@@ -295,8 +332,8 @@ class Parser():
 	def parseCheckValue(self):
 		'''
 			checkvalue -> UNDERSCORE 
-			checkvalue -> LPAREN checkvalue RPAREN
-			checkvalue -> value equivalence value
+			checkvalue -> LPAREN checkvalue RPAREN nextcheck
+			checkvalue -> value equivalence value nextcheck
 		'''
 		current_token = self.tokens[self.current_token_index];
 		
@@ -304,15 +341,18 @@ class Parser():
 			self.expectToken(Token.UNDERSCORE);
 		elif (current_token == Token.LPAREN):
 			self.expectToken(Token.LPAREN);
-			self.current_set_value[-1][2][-1].append("(");
+			self.current_set_value[-1][2].append(Token.LPAREN);
+			self.current_set_value[-1][2].append([]);
 			self.parseCheckValue();
 			self.expectToken(Token.RPAREN);
-			self.current_set_value[-1][2][-1].append(")");
+			self.current_set_value[-1][2].append(Token.RPAREN);
+			self.parseNextCheck();
 		else:
 			self.parseValue();
 			self.parseNextValue();
 			self.parseEquivalence();
 			self.parseValue();
+			self.parseNextCheck();
 
 	def parseNextCheck(self):
 		'''
@@ -327,7 +367,6 @@ class Parser():
 
 			self.parseConnector();
 			self.parseCheckValue();
-			self.parseNextCheck();
 		else:
 			return;
 
@@ -433,7 +472,6 @@ if __name__ == "__main__":
 		code_to_lex = (code_file.read());
 
 	tokens, token_contents, token_positions = lexer(code_to_lex);
-
 	parser = Parser(tokens, token_contents, token_positions);
 	parser.parse();
 

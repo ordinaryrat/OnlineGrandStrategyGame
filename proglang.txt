@@ -90,9 +90,9 @@ START -> nextsection
 nextsection -> section nextsection
 nextsection -> 
 
-section -> INIT set value 
-section -> RULES set value 
-section -> ELEMENTS set value 
+section -> INIT set collection 
+section -> RULES set collection 
+section -> ELEMENTS set collection 
 (removing this for now) section -> VAR setvalue // Technically valid to override default init (or at least for now).
 section -> content parensection 
 section -> bracesection 

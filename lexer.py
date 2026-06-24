@@ -38,6 +38,7 @@ class Token(Enum):
 	LESS = 33 
 	LINECOMMENT = 34 
 	MULTILINECOMMENT = 35 
+	EOF = 36 
 
 token_regex = {
 	Token.NUMBER: "(?:[0-9]*)|(?:[0-9]*.[0-9]*)",
@@ -78,8 +79,6 @@ token_regex = {
 	Token.MULTILINECOMMENT: "/\\*(?:.|[ \n\t])*\\*/",
 };
 
-# MAKE POSITIONS OF TOKENS
-
 def lexer(input_text):
 	''' Typically a lexer would return next token. It seems more efficient here to just grab them all at once initially.'''
 	found_tokens = [];
@@ -98,6 +97,9 @@ def lexer(input_text):
 				current_line_number += 1;
 			text_string = text_string[1:];
 			if len(text_string) == 0:
+				found_tokens.append(Token.EOF);
+				token_values.append("");
+				token_positions.append(token_positions[-1]);
 				return found_tokens, token_values, token_positions;
 		token_options = [];
 		token_options_length = [];
@@ -119,4 +121,9 @@ def lexer(input_text):
 		else:
 			# We should throw an error for invalid tokens. 
 			raise Exception(f"LEXICAL ERROR on line {current_line_number}. Invalid character: '{text_string[0]}'");
+	
+	found_tokens.append(Token.EOF);
+	token_values.append("");
+	token_positions.append(token_positions[-1]);
+
 	return found_tokens, token_values, token_positions; 
