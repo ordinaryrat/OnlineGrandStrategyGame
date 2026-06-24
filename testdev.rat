@@ -1,0 +1,5 @@
+INIT : [
+	$RAT == 3 && PERSON, RAT > 5 -> TYPE = NULL; DOMAIN, RATS = NULL; SPEED = NULL; $
+] // These two are really like any other values except they can be stored outside of elements
+// Can grab list of all vars to change with [:-2], equal sign with [-2] and to with [-1]
+// Similar can be done for conditionals. TODO next paranthees in conditionals.
