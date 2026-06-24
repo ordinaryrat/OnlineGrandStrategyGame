@@ -5,7 +5,7 @@ RULES :
 [
 	$TYPE == "BOAT" -> DOMAIN = "SEA"$,
 	$TYPE == "CAR", "TRUCK" -> DOMAIN = "LAND"$,
-	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR", SPEED *= 2$
+	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR", SPEED, TYPE *= 2$
 ]
 
 // Comments can be done with this

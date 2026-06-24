@@ -2,7 +2,7 @@ Components of *formatting* language. (not technically a programming language alt
 List of variables (formatted with all caps, although not technically required)
 Relations between variables
 Set of elements with set variable values
-Variable values can be set to numbers (with/o decimal), strings, collection, booleans, or rules.
+Variable values can be set to numbers (with/o decimal), strings, lists (they are ordered), booleans, or rules.
 
 Three built-in keywords or vars: INIT, RULES, and ELEMENTS.
 Everything is loaded in first. Then all components setting INIT are run. Then everything else is interpreted.
@@ -11,14 +11,14 @@ INIT is called first
 
 Example use of built ins:
 INIT : [
-	$_ -> TYPE : NULL, DOMAIN : NULL, SPEED : NULL,$
-]; // These two are really like any other values except they can be stored outside of elements
+	$_ -> TYPE = NULL; DOMAIN = NULL; SPEED = NULL$
+] // These two are really like any other values except they can be stored outside of elements
 
 RULES : 
 [
 	$TYPE == "BOAT" -> DOMAIN = "SEA"$,
 	$TYPE == "CAR", "TRUCK" -> DOMAIN = "LAND"$,
-	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR", SPEED *= 2$
+	$TYPE == "PLACE" && SPEED > 100 -> DOMAIN = "AIR"; SPEED *= 2$
 ]
 
 $ surround a rule. Rules can use modifiers like +=, -=, *=, /=, %= 
@@ -62,7 +62,7 @@ RPAREN,
 LPAREN,
 LBRACK,
 RBRACK,
-VARS,
+INIT,
 RULES,
 ELEMENTS,
 ARROW,
@@ -143,7 +143,7 @@ then -> UNDERSCORE
 nextvar -> COMMA VAR nextvar
 nextvar -> 
 
-nextmodify -> COMMA VAR modify value nextmodify
+nextmodify -> SEMICOLON VAR nextvar modify value nextmodify
 nextmodify ->
 
 equivalence -> EQUALEQUAL
