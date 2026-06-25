@@ -284,7 +284,7 @@ Lexer ✅ (6/19)
 CFG Parser ✅ (6/18)
 Parser checks syntax ✅ (6/20)
 Parser stores data ✅ (6/24)
-Executer
+Executer ✅ (6/24)
 Make this all apply for the actual game
 
 Max units to place per tile.
@@ -317,6 +317,10 @@ Navies and worldwrap. Maybe allies.
 WW2 Scenario makes sense to do.
 
 GAME:
+Upload map interface where maps can be uploaded. Also interface which says errors when starting a game.
+Immediate information related to a game like playable countries and name should be stored in a json.
+More possible conditional elements to get value of. length_units_on_tile for instance will always happen to have the value of the number of units per tile. Such functions can be flagged.
+
 I want to add a settings panel. This hides when not open (but can be pinned). This can control stuff related to the arrow, and zoom of the map. Perhaps other settings as well in the future. These settings should have an option to set to default. Default settings can be changed in account settings. 
 
 Battle panel lists new defender casualties in different section for 1 turn
@@ -349,10 +353,13 @@ Most of the cybersecurity work is going to center around having the server calls
 Chat panel?
 Players panel.
 
+
 WEBSITE:
 Actually develop out lobby system. Allows for country selection.
 Develop profile personalization
 Forum Posts
 Admin roles
 
-Developing interfaces ingame (like current round) (what does this mean???)
+Further error correction and helpful stuff for programming language.
+
+// Developing interfaces ingame (like current round) (what does this mean???)

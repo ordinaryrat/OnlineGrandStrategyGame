@@ -33,13 +33,13 @@ The ELEMENTS keyword is not required.
 
 // Comments can be done with this
 TYPE : "BOAT" (
-	{SPEED : 100}; // 1
-	{SPEED : 10, DOMAIN : "SEA"}; // 2
+	{SPEED : 100} // 1
+	{SPEED : 10, DOMAIN : "SEA"} // 2
 )
 /*
 	Multi-line comments
 */
-{TYPE : "BOAT", SPEED : 50}; // 3
+{TYPE : "BOAT", SPEED : 50} // 3
 
 The semicolon is a submit key. It adds the value currently held in the brace to the set of elements. 
 In the first two cases the TYPE : "BOAT" is preset.
@@ -94,13 +94,14 @@ section -> INIT set collection
 section -> RULES set collection 
 section -> ELEMENTS set collection 
 (removing this for now) section -> VAR setvalue // Technically valid to override default init (or at least for now).
-section -> content parensection 
+section -> content parensection nextsection 
+section -> parensection nextsection 
 section -> bracesection 
 
 bracesection -> LBRACE content RBRACE 
 parensection -> LPAREN structuredcontent RPAREN
 
-structuredcontent -> content parensection 
+structuredcontent -> content parensection nextsection 
 structuredcontent -> bracesection structuredcontent
 structuredcontent ->
 

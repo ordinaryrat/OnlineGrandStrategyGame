@@ -1,10 +1,16 @@
-RAT : 5 (
-	BAT : 10, CAT : 30 (
-		{RAT: 30, THING : 2, STUFF: 2}
-		{THING : [1, 2, 3], STUFF: [$_ -> RAT = 3$], CAT: 10}
-	)
-	{THING : 2, STUFF: 1}
-	{THING : 2, STUFF: 1}
-)
-{THING : "rats", STUFF: 1}
-// Create object that comes from init rules and that can be copied/modified/set from other rules
+INIT : [
+	$_ -> TYPE = NULL; DOMAIN = NULL; SPEED = NULL$
+] // These two are really like any other values except they can be stored outside of elements
+
+RULES : 
+[
+	$(TYPE == "CAR" && SPEED > 200) || (TYPE == "BOAT" && DOMAIN == "SEA" && SPEED > 300) -> DOMAIN = "AIR"; SPEED *= 3$
+]
+
+{TYPE: "BOAT", DOMAIN: "SEA", SPEED : 800}
+
+/*
+	Multi-line comments
+*/
+
+

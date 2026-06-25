@@ -1,4 +1,4 @@
-from lexer import lexer, Token
+from lexer import Token
 
 # Use runner python file which stores current code contents also initializes and updates.
 
@@ -15,11 +15,11 @@ class Parser():
 		self.rules = [];
 		
 		self.formatted_tree = [];
-		self.converted_rules = {};
 
 		# Intermediaries
 		self.currently_adding_to = "GENERAL";
 		self.currently_built_tree = {};
+		self.currently_built_tree_start_line = -1;
 
 		self.current_pair = [];
 		
@@ -70,10 +70,6 @@ class Parser():
 		else:
 			if (self.currently_adding_to == "GENERAL"):
 				self.current_pair.append(current_value);
-			elif (self.currently_adding_to == "INIT"):
-				self.init = current_value;
-			elif (self.currently_adding_to == "RULES"):
-				self.rules = current_value;
 			elif (self.currently_adding_to == "CONTEXT"):
 				self.current_pair.append(current_value);
 
@@ -96,7 +92,8 @@ class Parser():
 			section -> INIT set value 
 			section -> RULES set value 
 			section -> ELEMENTS set value 
-			section -> VAR set value parensection 
+			section -> VAR set value parensection nextsection 
+			section -> parensection nextsection 
 			section -> bracesection 
 		'''
 		current_token = self.tokens[self.current_token_index];
@@ -125,6 +122,7 @@ class Parser():
 			self.parseParenSection();
 			self.parseNextSection();
 		elif (current_token == Token.LBRACE):
+			self.currently_adding_to = "GENERAL";
 			self.parseBraceSection();
 			self.parseNextSection();
 		else:
@@ -149,14 +147,15 @@ class Parser():
 		'''
 			bracesection -> LBRACE content RBRACE 
 		'''
+		self.currently_built_tree_start_line = self.token_positions[self.current_token_index];
 		self.expectToken(Token.LBRACE);
 		self.parseContent();
 		self.expectToken(Token.RBRACE);
 		
 		if (len(self.current_context) > 0):
-			self.formatted_tree.append(self.combineContext(self.currently_built_tree));
+			self.formatted_tree.append((self.currently_built_tree_start_line, self.combineContext(self.currently_built_tree)));
 		else:
-			self.formatted_tree.append(self.currently_built_tree);
+			self.formatted_tree.append((self.currently_built_tree_start_line, self.currently_built_tree));
 		self.currently_built_tree = {};
 
 	def parseParenSection(self):
@@ -339,6 +338,7 @@ class Parser():
 		
 		if (current_token == Token.UNDERSCORE):
 			self.expectToken(Token.UNDERSCORE);
+			self.current_set_value[-1][2].append(Token.UNDERSCORE);
 		elif (current_token == Token.LPAREN):
 			self.expectToken(Token.LPAREN);
 			self.current_set_value[-1][2].append(Token.LPAREN);
@@ -352,6 +352,7 @@ class Parser():
 			self.parseNextValue();
 			self.parseEquivalence();
 			self.parseValue();
+			self.parseNextValue();
 			self.parseNextCheck();
 
 	def parseNextCheck(self):
@@ -363,7 +364,9 @@ class Parser():
 		
 		if (current_token == Token.AND or current_token == Token.OR):	
 			self.current_set_value[-1][2].append(current_token);
-			self.current_set_value[-1][2].append([]);
+			
+			if len(self.tokens) > self.current_token_index and self.tokens[self.current_token_index + 1] != Token.LPAREN:
+				self.current_set_value[-1][2].append([]);
 
 			self.parseConnector();
 			self.parseCheckValue();
@@ -465,17 +468,3 @@ class Parser():
 			self.current_set_value[-1][-1][-1].append(current_token);
 		else:
 			self.raiseException("EQUAL");
-
-if __name__ == "__main__":
-	code_to_lex = "";
-	with open("testdev.rat", 'r') as code_file:
-		code_to_lex = (code_file.read());
-
-	tokens, token_contents, token_positions = lexer(code_to_lex);
-	parser = Parser(tokens, token_contents, token_positions);
-	parser.parse();
-
-	print(f"Init: {parser.init}");
-	print(f"Rules: {parser.rules}");
-	print(f"Tree: {parser.formatted_tree}");
-	print(f"Converted Rules: {parser.converted_rules}");
