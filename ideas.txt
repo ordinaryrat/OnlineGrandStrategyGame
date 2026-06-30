@@ -285,7 +285,26 @@ CFG Parser ✅ (6/18)
 Parser checks syntax ✅ (6/20)
 Parser stores data ✅ (6/24)
 Executer ✅ (6/24)
+
+Ok so I think we will use a relational database, probably sql. This makes this programming language a fully interpreted language but that is fine. This can be used to store data about the game.
+With this Framework:
+	- Init: Creates the database. Further modifications to it can edit database default parameters/parameters.
+	- Initial Rules: We can convert this to a series of SQL where commands and then set commands. After all elements are initially in, these rules can be run.
+	- New Rules: Can just be applied to all elements currently in set like initial rules.
+	- Elements: Just stored in the sql database.
+	- New Elements: We will see when we get there, but potentially will need to apply rules for each new element, fully in python, but that is a potential bottleneck. Possibly in sql as well though not sure.
+
+Should remove lists for generic parameters from programming language in general (throw error).
+
+We want:
+ - Easy to initially format (yes).
+ - Able to provide modifications (yes).
+ - Able to easily change, rapidly with things like new units (hopefully)
+
 Make this all apply for the actual game
+
+In future may want to go to the other sql thing. For now let's use the current one.
+This could also allow us to store current state of all games potentially?? So resetting the server doesn't remove stuff? Not sure if that is a good thing or not but it is something that could be done. Potentially if a major bug/issue is found and needs to be addressed while games are going on.
 
 Max units to place per tile.
 
@@ -349,6 +368,9 @@ Low luck setting
 Limited round battles setting
 
 Most of the cybersecurity work is going to center around having the server calls only work if its valid. Current turn can be changed locally. Just gotta make sure ccountry making call is correct.
+
+AVOID sql injection with log in.
+Generally see if I am able to do anything malicious.
 
 Chat panel?
 Players panel.

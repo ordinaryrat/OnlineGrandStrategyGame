@@ -1,5 +1,6 @@
 from lexer import lexer, Token 
 from parser import Parser
+import sqlite3
 
 def processRules(rules, element, where="GENERAL"):
 	for rule in rules:
@@ -180,24 +181,107 @@ def joinElements(init_element, next_element):
 	# Possible warning if next_element has an element init_element doesn't have?
 
 	for key in next_element[1].keys():
+		if key not in init_element:
+			raise Exception(f"PROCESSING ERROR: var '{key}' not initially set in INIT");
 		init_element[key] = next_element[1][key];
 	next_element = {};
+	
+	# Removing quotes is done here.
+	for key in init_element.keys():
+		value = init_element[key];
+		if type(value) == str and len(value) > 0 and value[0] == '"':
+			init_element[key] = value[1:-1];
+
 	return init_element;
 
+def convertRuleToSQL(table, rule):
+	if_conditions = rule[2];
+	actions = rule[3];
+	
+	# Where actions is empty
+
+	where_section = "";
+	set_section = "";
+
+	set_options = {
+		Token.PEQUAL: "+",
+		Token.SEQUAL: "-",
+		Token.MEQUAL: "*",
+		Token.DEQUAL: "/",
+		Token.MODEQUAL: "+",
+	};
+	compare_options = {
+		Token.EQUALEQUAL: "=",
+		Token.GREATEREQUAL: ">=",
+		Token.LESSEQUAL: "<=",
+		Token.GREATER: ">",
+		Token.LESS: "<",
+		Token.NOTEQUAL: "!=",
+		Token.RPAREN: ")",
+		Token.LPAREN: "(",
+		Token.AND: "AND",
+		Token.OR: "OR",
+	};
+
+	if if_conditions == [Token.UNDERSCORE]:
+		where_section = "True";
+	else:
+		for item in if_conditions:
+			if type(item) == list:
+				for this_item in item:
+					if this_item in compare_options:
+						where_section += compare_options[this_item ];
+					else:
+						where_section += this_item;
+			elif item in compare_options:
+				where_section += compare_options[item];
+			else:
+				where_section += item;
+
+	for action in actions:
+		if (action[1] == Token.EQUAL):
+			set_section += f"{action[0]} = {action[2]},";
+		else:
+			set_section += f"{action[0]} = {action[0]} {set_options[action[1]]}  {action[2]},";
+	set_section = set_section[:-1];
+
+	sql_command = f"UPDATE {table} SET {set_section} WHERE {where_section}";
+	return sql_command;	
+	
 class CodeBase:
-	def __init__(self, init, rules, tree):
-		#print(init);
+	def __init__(self, init, rules, tree, game_id="rats"):
+		print(init);
 		#print(rules);
 
 		self.init = init[1];
-		self.rules = rules[1];
 		#print(self.rules);
 		self.generic_element = processRules(self.init, {}, where="INIT");
 		
-		self.tree = [];
+		from random import randint
+		self.game_id = f"a{randint(0, 9)}{randint(0, 9)}";
 
+		game_parameters = "";
+		for parameter in self.generic_element.keys():
+			game_parameters += f"{parameter}, ";
+		game_parameters = game_parameters[:-2];
+		cursor.execute(f"CREATE TABLE {self.game_id}({game_parameters})");
+		
+		init_elements = [];
 		for element in tree:
-			self.tree.append(processRules(self.rules, joinElements(self.generic_element.copy(), element)));
+			init_elements.append(joinElements(self.generic_element.copy(), element).values());
+		
+		question_marks = f"{'?,' * len(self.generic_element.keys())}"[:-1];
+		cursor.executemany(f"INSERT INTO {self.game_id} VALUES({question_marks})", init_elements);
+
+		# We need to convert rules to some SQL equivalent
+		rule_i = 0;
+		self.rules = [];
+		rules = rules[1];
+		print(rules);
+		while (rule_i < len(rules)):
+			self.rules.append(convertRuleToSQL(self.game_id, rules[rule_i])); 
+			print(self.rules[rule_i]);
+			rule_i += 1;
 
 	# In order to apply a rule after things have been initially set.
 	def parseRuleForAll(self, rule):
@@ -212,10 +296,34 @@ class CodeBase:
 			else:
 				self.tree[element_id] = processRules(rules, element);
 			element_id += 1;
+	
+	def addElements(self, init, rules, tree, is_init=True):
+		self.init += init;
+		self.rules += rules;
+		question_marks = f"{'?,' * len(self.generic_element.keys())}"[:-1];
+		print(tree);
+
+		init_elements = [];
+		for element in tree:
+			init_elements.append(tuple(joinElements(self.generic_element.copy(), element).values()));
+		
+		print(f"init elements: {init_elements}");
+		cursor.executemany(f'INSERT INTO {self.game_id} VALUES({question_marks})', init_elements);
+		connection.commit();
+
+	def processWithRules(self):
+		# Will be called after initial loading
+		# Sort of like a submit button for changes.
+		for rule in self.rules:
+			cursor.execute(rule);
+		connection.commit();
+
+connection = sqlite3.connect("GameData.db");
+cursor = connection.cursor();
 
 if __name__ == "__main__":
 	code_to_lex = "";
-	with open("testdev.rat", 'r') as code_file:
+	with open("init", 'r') as code_file:
 		code_to_lex = (code_file.read());
 
 	parser = Parser(*lexer(code_to_lex));
@@ -223,4 +331,13 @@ if __name__ == "__main__":
 	#print(f"PARSER RULES: {parser.rules}");
 	code_base = CodeBase(parser.init, parser.rules, parser.formatted_tree);
 
-	#print(code_base.tree);
+	# Would instead go for every file in game directory.
+	code_to_lex = "";
+	with open("other_file", 'r') as code_file:
+		code_to_lex = (code_file.read());
+
+	parser = Parser(*lexer(code_to_lex));
+	parser.parse();
+	code_base.addElements(parser.init, parser.rules, parser.formatted_tree);
+
+	code_base.processWithRules();	

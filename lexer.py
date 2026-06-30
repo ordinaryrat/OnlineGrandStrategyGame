@@ -113,7 +113,10 @@ def lexer(input_text):
 			chosen_option = token_options_length.index(max_option_length); 
 			if chosen_option < 34: # As in, not a comment.
 				found_tokens.append(Token(chosen_option));
-				token_values.append(token_options[chosen_option][0]);
+				if chosen_option == 1: # Strings need the quote marks cut off.
+					token_values.append(token_options[chosen_option][0]);
+				else:
+					token_values.append(token_options[chosen_option][0]);
 				token_positions.append(current_line_number);
 			else:
 				current_line_number += token_options[chosen_option][0].count("\n"); 

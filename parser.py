@@ -149,7 +149,8 @@ class Parser():
 		'''
 		self.currently_built_tree_start_line = self.token_positions[self.current_token_index];
 		self.expectToken(Token.LBRACE);
-		self.parseContent();
+		if (self.tokens[self.current_token_index] != Token.RBRACE):
+			self.parseContent();
 		self.expectToken(Token.RBRACE);
 		
 		if (len(self.current_context) > 0):
